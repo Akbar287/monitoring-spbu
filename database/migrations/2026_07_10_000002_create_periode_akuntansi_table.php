@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('periode_akuntansi', function (Blueprint $table) {
-            $table->char('periode_akuntansi_id', 36)->primary();
-            $table->char('spbu_id', 36);
+            $table->uuid('periode_akuntansi_id')->primary();
+            $table->uuid('spbu_id');
             $table->smallInteger('tahun');
             $table->smallInteger('bulan');
             $table->boolean('is_closed')->default(false);
             $table->timestamp('closed_at')->nullable();
-            $table->char('closed_by', 36)->nullable();
+            $table->uuid('closed_by')->nullable();
             $table->timestamps();
 
             $table->unique(['spbu_id', 'tahun', 'bulan']);

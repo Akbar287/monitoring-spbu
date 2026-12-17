@@ -243,10 +243,10 @@
                             @if(!$dombakTransfer->is_confirmation && Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                             {{-- <a type="button" href="{{ route('stok-transfer.edit', $dombakTransfer->dombak_transfer_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a> --}}
                             <form action="{{ route('stok-transfer.delete', $dombakTransfer->dombak_transfer_id) }}" method="POST">@csrf @method('delete')
-                                <button type="submit" onclick="return confirm('Stok Transfer akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
+                                <button type="submit" data-confirm-message="Stok Transfer akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
                             </form>
                             <form action="{{ route('stok-transfer.confirmation', $dombakTransfer->dombak_transfer_id) }}" method="POST">@csrf @method('put')
-                                <button type="submit" onclick="return confirm('Stok Transfer akan dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-info"><i class="fas fa-check"></i> Konfirmasi</button>
+                                <button type="submit" data-confirm-message="Stok Transfer akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-info"><i class="fas fa-check"></i> Konfirmasi</button>
                             </form>
                             @endif
                         </div>

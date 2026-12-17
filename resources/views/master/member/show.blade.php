@@ -180,10 +180,10 @@
                                         @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
                                         <a type="button" href="{{ route('member.edit', $member->member_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                         <form action="{{ route('member.reset_pw', $member->member_id) }}" method="POST">@csrf @method('put')
-                                            <button type="submit" onclick="return confirm('Password Pegawai akan di reset ke 12345678!\n Lanjutkan?')" title="Reset Password" class="btn btn-info mx-2"><i class="fas fa-unlock"></i> Reset</button>
+                                            <button type="submit" data-confirm-message="Password Pegawai akan di reset ke 12345678!" title="Reset Password" class="btn btn-info mx-2"><i class="fas fa-unlock"></i> Reset</button>
                                         </form>
                                         <form action="{{ route('member.destroy', $member->member_id) }}" method="POST">@csrf @method('delete')
-                                            <button type="submit" onclick="return confirm('Spbu akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                            <button type="submit" data-confirm-message="Spbu akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                         </form>
                                         @endif
                                     </div>

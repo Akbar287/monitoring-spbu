@@ -9,10 +9,15 @@ use Ramsey\Uuid\Uuid;
 class Pembayaran extends Model
 {
     use HasFactory;
+
     protected $table = 'pembayaran';
+
     protected $primaryKey = 'pembayaran_id';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
+
     protected static function boot()
     {
         parent::boot();
@@ -29,6 +34,7 @@ class Pembayaran extends Model
 
     protected $fillable = [
         'rencana_pembelian_id',
+        'ms2_id',
         'member_id',
         'tanggal',
         'no_cek_bg',
@@ -42,6 +48,16 @@ class Pembayaran extends Model
     public function member()
     {
         return $this->belongsTo(Member::class, 'member_id', 'member_id');
+    }
+
+    public function pengiriman()
+    {
+        return $this->hasMany(Pengiriman::class, 'pembayaran_id', 'pembayaran_id');
+    }
+
+    public function ms2()
+    {
+        return $this->belongsTo(Ms2::class, 'ms2_id', 'ms2_id');
     }
 
     public function rencana_pembelian()

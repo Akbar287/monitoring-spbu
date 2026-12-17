@@ -1,3 +1,4 @@
+import { confirmAction } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -148,8 +149,8 @@ export default function Index({
                                                     key={a.label}
                                                     type="button"
                                                     className={`btn btn-${a.color || 'danger'} mr-2`}
-                                                    onClick={() => {
-                                                        if (window.confirm(a.confirm || 'Yakin ingin menghapus? Tindakan ini tidak bisa dibatalkan.')) {
+                                                    onClick={async () => {
+                                                        if (await confirmAction(a.confirm || 'Data ini akan dihapus secara permanen.', true)) {
                                                             router.delete(a.url);
                                                         }
                                                     }}

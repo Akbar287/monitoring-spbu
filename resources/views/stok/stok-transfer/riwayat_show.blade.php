@@ -139,10 +139,10 @@
                                     @if(!$stok->is_confirmation)
                                     <a type="button" href="{{ route('stok-taking.edit', $stok->dokumen_stok_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('stok-taking.delete', $stok->dokumen_stok_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Stok Inventory akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Stok Inventory akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     <form action="{{ route('stok-taking.confirmation', $stok->dokumen_stok_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Stok Inventory akan dihapus!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-info"><i class="fas fa-check"></i> Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Stok Inventory akan dihapus!" title="Konfirmasi Data" class="btn btn-info"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>
                                     @endif
                                 </div>

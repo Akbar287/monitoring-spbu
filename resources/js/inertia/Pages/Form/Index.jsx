@@ -1,4 +1,5 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { confirmAction } from '../../../confirmation';
+import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import FileDropzone from '../../Components/FileDropzone';
 
@@ -9,7 +10,7 @@ import FileDropzone from '../../Components/FileDropzone';
 //   fields: [{name, label, type: text|number|date|time|textarea|select,
 //             value, options?: [{value,label}], placeholder?, hint?, rows?}]
 // Error validasi Laravel otomatis tampil per-field lewat shared prop `errors`.
-export default function Index({ title, breadcrumbs = [], backUrl, method = 'post', action, fields = [], downloads = [] }) {
+export default function Index({ title, breadcrumbs = [], backUrl, method = 'post', action, fields = [], downloads = [], deleteUrl }) {
     const { urls } = usePage().props;
     const { data, setData, post, put, processing, errors, transform } = useForm(
         Object.fromEntries(fields.map((f) => [f.name, f.value ?? '']))
@@ -33,7 +34,14 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
 
     const renderField = (f) => {
         const value = data[f.name] ?? '';
-        const onChange = (e) => setData(f.name, e.target.value);
+        const onChange = (e) => {
+            const dependentFields = fields.filter((field) => field.filterBy === f.name || field.when?.[f.name] !== undefined);
+            setData({
+                ...data,
+                ...Object.fromEntries(dependentFields.map((field) => [field.name, ''])),
+                [f.name]: e.target.value,
+            });
+        };
 
         if (f.type === 'textarea') {
             return (
@@ -76,7 +84,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                         value={selected}
                         onChange={(e) => setData(f.name, Array.from(e.target.selectedOptions).map((o) => o.value))}
                     >
-                        {(f.options || []).map((o) => (
+                        {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
                             <option key={String(o.value)} value={String(o.value)}>
                                 {o.label}
                             </option>
@@ -96,7 +104,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                     onChange={onChange}
                 >
                     <option value="">— Silakan Pilih —</option>
-                    {(f.options || []).map((o) => (
+                    {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
                         <option key={String(o.value)} value={String(o.value)}>
                             {o.label}
                         </option>
@@ -157,8 +165,11 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                                     </div>
                                 )}
                                 <form onSubmit={submit}>
+                                    {Object.entries(errors).filter(([key]) => !fields.some((field) => key === field.name)).map(([key, message]) => (
+                                        <div className="alert alert-danger" key={key}>{message}</div>
+                                    ))}
                                     <div className="row">
-                                        {fields.filter((f) => f.type !== 'hidden').map((f) => (
+                                        {fields.filter((f) => f.type !== 'hidden' && Object.entries(f.when || {}).every(([key, value]) => data[key] === value)).map((f) => (
                                             <div key={f.name} className={f.col || 'col-12'}>
                                                 <div className="form-group">
                                                     <label htmlFor={f.name}>{f.label}</label>
@@ -173,6 +184,11 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                                     </div>
 
                                     <div className="d-flex align-items-center mt-2" style={{ gap: 10 }}>
+                                        {deleteUrl && (
+                                            <button type="button" className="btn btn-outline-danger mr-2" onClick={async () => {
+                                                if (await confirmAction('Produk ini akan dihapus.', true)) router.delete(deleteUrl);
+                                            }}>Hapus</button>
+                                        )}
                                         <button type="submit" className="btn btn-primary" disabled={processing}>
                                             {processing ? (
                                                 <>

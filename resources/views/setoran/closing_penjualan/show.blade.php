@@ -243,11 +243,11 @@
                         <div class="col-md-8 offset-md-4 d-flex align-items-end">
                             @if($dp->is_confirmed)
                             <form action="{{ route('setoran.closing.update.confirmed_from',[ $penjualan->penjualan_id, $dp->detail_penjualan_id]) }}" method="POST">@csrf @method('put')
-                                <button type="submit" onclick="return confirm('Yakin ingin membatalkan konfirmasi')" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                <button type="submit" data-confirm-message="Yakin ingin membatalkan konfirmasi" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                             </form>
                             @else
                             <form action="{{ route('setoran.closing.update.confirmed_to',[ $penjualan->penjualan_id, $dp->detail_penjualan_id]) }}" method="POST">@csrf @method('put')
-                                <button type="submit" onclick="return confirm('Periksa kembali nominal uang sebelum di konfirmasi')" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Terkonfirmasi Nilai Uang</button>
+                                <button type="submit" data-confirm-message="Periksa kembali nominal uang sebelum di konfirmasi" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Terkonfirmasi Nilai Uang</button>
                             </form>
                             @endif
                         </div>
@@ -272,13 +272,13 @@
                             @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                             <form action="{{ route('setoran.penitipan.update_closing_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                 <input type="hidden" name="type" value="top">
-                                <button type="submit" onclick="return confirm('Closing dikembalikan ke penitipan?')" title="Konfirmasi Data" class="btn mr-2 btn-danger"><i class="fas fa-arrow-left"></i> Kembali ke Penitipan</button>
+                                <button type="submit" data-confirm-message="Closing dikembalikan ke penitipan?" title="Konfirmasi Data" class="btn mr-2 btn-danger"><i class="fas fa-arrow-left"></i> Kembali ke Penitipan</button>
                             </form>
 
                             @if($penjualan->detail_penjualan()->where('is_confirmed', false)->count() == 0)
                             <form action="{{ route('setoran.closing.confirm.confirmed_to', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                 <input type="hidden" name="type" value="top">
-                                <button type="submit" onclick="return confirm('Closing dilanjutkan ke Setoran Bank?')" title="Konfirmasi Data" class="btn mr-2 btn-success"><i class="fas fa-arrow-right"></i> Konfirmasi Ke Setoran Bank</button>
+                                <button type="submit" data-confirm-message="Closing dilanjutkan ke Setoran Bank?" title="Konfirmasi Data" class="btn mr-2 btn-success"><i class="fas fa-arrow-right"></i> Konfirmasi Ke Setoran Bank</button>
                             </form>
                             @endif
                             @endif

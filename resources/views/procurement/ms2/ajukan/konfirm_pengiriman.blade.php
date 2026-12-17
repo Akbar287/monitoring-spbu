@@ -130,7 +130,7 @@
 
                                         @if(!$ms2->is_done)
                                         <form action="{{ route('ms2.pengiriman.update_pengiriman_to_delivery', $ms2->ms2_id) }}" method="POST">@csrf @method('put')
-                                            <button type="submit" onclick="return confirm('MS2 akan dikonfirmasi!\nPindahkan ke Pengiriman Delivery? \nPastikan Produk yang dikirim sudah sesuai!')" title="Simpan Data dan lanjutkan ke halaman upload" class="btn btn-success mr-2"><i class="fas fa-check"></i> Simpan</button>
+                                            <button type="submit" data-confirm-message="MS2 akan dikonfirmasi!\nPindahkan ke Pengiriman Delivery? \nPastikan Produk yang dikirim sudah sesuai!" title="Simpan Data dan lanjutkan ke halaman upload" class="btn btn-success mr-2"><i class="fas fa-check"></i> Simpan</button>
                                         </form>
                                         @endif
                                     </div>

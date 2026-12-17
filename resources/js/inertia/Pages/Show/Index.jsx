@@ -1,3 +1,4 @@
+import { confirmAction, confirmNavigation } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
@@ -7,6 +8,7 @@ import DataTable from '../../Components/DataTable';
 //   title, breadcrumbs: [{label,url?}], backUrl,
 //   fields: [{label, value}],
 //   actions?: [{label, url, color?, icon?, method?: 'put'|'post'|'delete', confirm?}]
+//   confirm pada tombol method bisa berupa teks atau {title, text, confirmButtonText} untuk SweetAlert.
 //     - tanpa method: link biasa; dengan method: tombol router[method] + konfirmasi
 //   deleteUrl?: url DELETE (tombol Hapus + konfirmasi)
 //   deleteConfirm?: pesan konfirmasi kustom
@@ -27,17 +29,17 @@ export default function Index({
     tables = [],
     table,
 }) {
-    const { urls } = usePage().props;
+    const { errors = {}, urls } = usePage().props;
 
-    const onDelete = () => {
-        if (window.confirm(deleteConfirm || 'Yakin ingin menghapus data ini? Tindakan ini tidak bisa dibatalkan.')) {
+    const onDelete = async () => {
+        if (await confirmAction(deleteConfirm || 'Data ini akan dihapus secara permanen.', true)) {
             router.delete(deleteUrl);
         }
     };
 
-    const runAction = (a) => {
-        if (!a.confirm || window.confirm(a.confirm)) {
-            router[a.method](a.url);
+    const runAction = async (action) => {
+        if (await confirmAction(action.confirm, action.method === 'delete')) {
+            router[action.method](action.url);
         }
     };
 
@@ -59,6 +61,10 @@ export default function Index({
             </div>
 
             <div className="section-body">
+                {Object.entries(errors).map(([key, message]) => (
+                    <div className="alert alert-danger" key={key}>{message}</div>
+                ))}
+
                 <div className="row justify-content-center">
                     <div className="col-12 col-lg-9">
                         <div className="card">
@@ -80,9 +86,7 @@ export default function Index({
                                             <a
                                                 key={a.label}
                                                 href={a.url}
-                                                onClick={(e) => {
-                                                    if (a.confirm && !window.confirm(a.confirm)) e.preventDefault();
-                                                }}
+                                                onClick={(event) => confirmNavigation(event, event.currentTarget, a.confirm)}
                                                 className={`btn btn-${a.color || 'primary'} mr-2`}
                                             >
                                                 {a.icon && <i className={`fas fa-${a.icon} mr-1`}></i>}
@@ -133,7 +137,7 @@ export default function Index({
                                                         t.rows.map((r, ri) => (
                                                             <tr key={ri}>
                                                                 {r.map((cell, ci) => (
-                                                                    <td key={ci}>{cell}</td>
+                                                                    <td key={ci}>{cell?.url ? <a href={cell.url}>{cell.label}</a> : cell}</td>
                                                                 ))}
                                                             </tr>
                                                         ))

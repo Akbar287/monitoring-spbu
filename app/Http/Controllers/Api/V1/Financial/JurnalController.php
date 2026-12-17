@@ -9,6 +9,7 @@ use App\Support\ApiResponse;
 use App\Support\Uang;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Jurnal Umum & Bagan Akun (COA) — baca-saja.
@@ -22,7 +23,7 @@ class JurnalController extends Controller
     {
         $request->validate([
             'cari' => ['nullable', 'string', 'max:100'],
-            'spbu_id' => ['nullable', 'exists:spbu,spbu_id'],
+            'spbu_id' => ['nullable', 'uuid', 'exists:spbu,spbu_id'],
             'tipe_sumber' => ['nullable', 'string', 'max:32'],
             'dari' => ['nullable', 'date_format:Y-m-d'],
             'sampai' => ['nullable', 'date_format:Y-m-d'],
@@ -51,7 +52,7 @@ class JurnalController extends Controller
 
     public function show(string $id)
     {
-        $j = Jurnal::find($id);
+        $j = Str::isUuid($id) ? Jurnal::find($id) : null;
         if (is_null($j)) {
             return ApiResponse::fail('Jurnal tidak ditemukan.', 404);
         }

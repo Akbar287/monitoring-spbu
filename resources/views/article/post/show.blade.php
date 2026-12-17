@@ -80,7 +80,7 @@
                                     <a type="button" href="{{ route('file.post.index', $post->post_id) }}" class="btn mx-2 btn-info"><i class="fas fa-file"></i> File</a>
                                     <a type="button" href="{{ route('post.edit', $post->post_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('post.delete', $post->post_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Post akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Post akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

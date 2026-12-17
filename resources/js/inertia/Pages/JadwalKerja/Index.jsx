@@ -1,3 +1,4 @@
+import { confirmAction } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -82,8 +83,8 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
             .finally(() => setBusy(false));
     };
 
-    const onEventClick = (ev) => {
-        if (!window.confirm('Ingin Menghapus Jadwal Kerja Terpilih?')) return;
+    const onEventClick = async (ev) => {
+        if (!await confirmAction('Jadwal kerja terpilih akan dihapus.', true)) return;
         apiPost(api.delete, {
             date: String(ev.start).slice(0, 10),
             title: ev.title,

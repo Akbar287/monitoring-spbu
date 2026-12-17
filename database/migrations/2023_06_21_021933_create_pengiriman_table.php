@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('pengiriman', function (Blueprint $table) {
             $table->uuid('pengiriman_id')->primary();
             $table->uuid('member_id');
+            $table->uuid('pembayaran_id');
             $table->date('tanggal');
             $table->string('no_do', 32)->nullable();
             $table->string('no_pol', 16);
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->boolean('is_done');
             $table->text('catatan')->nullable();
 
+            $table->foreign('pembayaran_id')->references('pembayaran_id')->on('pembayaran')->cascadeOnDelete();
             $table->foreign('member_id')->references('member_id')->on('member')->cascadeOnDelete();
         });
     }

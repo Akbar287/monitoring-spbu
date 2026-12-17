@@ -50,11 +50,11 @@ class Navigation
 
         if ($pj || $direksi || $operator) {
             $menu[] = ['label' => 'Procurement', 'icon' => 'filter', 'url' => url('/procurement'), 'children' => self::ringkasan(url('/procurement'), [
-                ['label' => 'Perencanaan', 'url' => url('/procurement/perencanaan')],
-                ['label' => 'Pembelian', 'url' => url('/procurement/pembelian')],
-                ['label' => 'Pembayaran', 'url' => url('/procurement/pembayaran')],
-                ['label' => 'MS2', 'url' => url('/procurement/ms2')],
-                ['label' => 'Delivery', 'url' => url('/procurement/delivery')],
+                ['label' => 'Kitir', 'url' => route('kitir.index')],
+                ['label' => 'Perencanaan', 'url' => route('perencanaan.index')],
+                ['label' => 'MS2', 'url' => route('ms2.produk.index')],
+                ['label' => 'Pembayaran', 'url' => route('pembayaran.index')],
+                ['label' => 'Pengiriman', 'url' => route('pengiriman.index')],
             ])];
 
             $stok = [];

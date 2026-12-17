@@ -87,6 +87,9 @@ class DetailPembelianController extends Controller
      */
     public function edit(RencanaPembelian $pembelian, DetailRencanaPembelian $detail)
     {
+        abort_unless($detail->rencana_pembelian_id === $pembelian->getKey(), 404);
+        abort_unless($pembelian->status_purchase?->nama_status === 'Pembelian', 409);
+
         return Inertia::render('Pembelian/DetailEdit', [
             'title' => 'Ubah Harga Produk',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembelian', 'url' => route('pembelian.index')], ['label' => $pembelian->kode_pembelian, 'url' => route('pembelian.show', $pembelian->rencana_pembelian_id)]],
@@ -107,6 +110,9 @@ class DetailPembelianController extends Controller
      */
     public function update(Request $request, RencanaPembelian $pembelian, DetailRencanaPembelian $detail)
     {
+        abort_unless($detail->rencana_pembelian_id === $pembelian->getKey(), 404);
+        abort_unless($pembelian->status_purchase?->nama_status === 'Pembelian', 409);
+
         $totalHarga = str_replace(',', '', $detail->jumlah) * str_replace(',', '', $request->harga);
         $detail->update($this->detailData($totalHarga));
 
@@ -156,6 +162,8 @@ class DetailPembelianController extends Controller
 
     public function edit_pajak(RencanaPembelian $pembelian)
     {
+        abort_unless($pembelian->status_purchase?->nama_status === 'Pembelian', 409);
+
         $pajakLib = PajakPembelianLib::where('is_aktif', 1)->first();
         return Inertia::render('Pembelian/PajakEdit', [
             'title' => 'Ubah Pajak Pembelian',
@@ -173,6 +181,8 @@ class DetailPembelianController extends Controller
     }
     public function update_pajak(RencanaPembelian $pembelian)
     {
+        abort_unless($pembelian->status_purchase?->nama_status === 'Pembelian', 409);
+
         if ($pembelian->pajak_pembelian()->count() > 0) {
             $pembelian->pajak_pembelian()->first()->update($this->pajakData());
         } else {

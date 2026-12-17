@@ -16,8 +16,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('coa', function (Blueprint $table) {
-            $table->char('coa_id', 36)->primary();
-            $table->char('parent_coa_id', 36)->nullable();
+            $table->uuid('coa_id')->primary();
+            $table->uuid('parent_coa_id')->nullable();
             $table->string('kode_akun', 16)->unique();
             $table->string('nama_akun', 128);
             $table->enum('tipe_akun', ['aset', 'kewajiban', 'modal', 'pendapatan', 'hpp', 'beban', 'pendapatan_lain', 'beban_lain']);

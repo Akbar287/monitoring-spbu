@@ -155,7 +155,7 @@
                                     <a type="button" href="{{ route('aset.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <a type="button" href="{{ route('aset.edit', $aset->aset_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('aset.destroy', $aset->aset_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Aset akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Aset akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

@@ -120,7 +120,7 @@
                                     <a type="button" href="{{ route('totalisator.riwayat') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     @if(!$standMeter->is_confirmation)
                                     <form action="{{ route('totalisator.confirmation', $standMeter->stand_meter_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Stand Meter akan dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Stand Meter akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>
                                     @endif
                                 </div>

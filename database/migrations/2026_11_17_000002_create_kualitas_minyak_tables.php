@@ -9,10 +9,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('kualitas_minyak', function (Blueprint $table) {
-            $table->char('kualitas_minyak_id', 36)->primary();
-            $table->char('spbu_id', 36);
-            $table->char('dombak_id', 36);
-            $table->char('produk_id', 36);
+            $table->uuid('kualitas_minyak_id')->primary();
+            $table->uuid('spbu_id');
+            $table->uuid('dombak_id');
+            $table->uuid('produk_id');
             // Identitas pada saat pencatatan, tetap utuh bila master kemudian berubah.
             $table->string('nomor_spbu');
             $table->string('nama_dombak');
@@ -25,9 +25,9 @@ return new class extends Migration
             $table->foreignId('astm_awal_id')->constrained('astm_density')->restrictOnDelete();
             $table->decimal('tinggi_air', 8, 2);
             $table->text('catatan')->nullable();
-            $table->char('dibuat_oleh', 36);
+            $table->uuid('dibuat_oleh', 36);
             $table->string('nama_operator');
-            $table->char('disetujui_oleh', 36)->nullable();
+            $table->uuid('disetujui_oleh', 36)->nullable();
             $table->string('nama_penyetuju')->nullable();
             $table->timestamp('disetujui_pada')->nullable();
             $table->timestamps();
@@ -42,7 +42,7 @@ return new class extends Migration
 
         Schema::create('kualitas_minyak_penerimaan', function (Blueprint $table) {
             $table->id();
-            $table->char('kualitas_minyak_id', 36);
+            $table->uuid('kualitas_minyak_id');
             $table->dateTime('waktu_penerimaan');
             $table->string('nomor_mobil_tangki', 32);
             $table->string('nomor_pnbp', 64);

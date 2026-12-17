@@ -1,3 +1,4 @@
+import { confirmAction } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -14,9 +15,13 @@ export default function Show({ title, record, bolehMengubahPagi, bolehMencatat, 
     const { errors = {} } = usePage().props;
     const [processing, setProcessing] = useState(false);
     const url = `${baseUrl}/${record.kualitas_minyak_id}`;
-    const approve = (tahap, penerimaan_id = null) => {
+    const approve = async (tahap, penerimaan_id = null) => {
         const label = tahap === 'pagi' ? 'Pagi' : tahap === 'penerimaan' ? 'Penerimaan' : 'Akhir';
-        if (window.confirm(`Setujui density ${label} ini? Hanya pemeriksaan ini yang akan dikunci.`)) {
+        if (await confirmAction({
+            title: `Setujui Density ${label}?`,
+            text: 'Pemeriksaan ini akan dikunci setelah disetujui.',
+            confirmButtonText: 'Setujui',
+        })) {
             router.post(`${url}/setujui`, { tahap, penerimaan_id }, { preserveScroll: true, onStart: () => setProcessing(true), onFinish: () => setProcessing(false) });
         }
     };

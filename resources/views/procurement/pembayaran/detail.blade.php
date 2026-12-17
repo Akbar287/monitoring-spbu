@@ -118,11 +118,11 @@
                                     {{-- @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen') --}}
                                     @if($pembayaran->is_confirmation_top)
                                     <form action="{{ route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Tolak Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <form action="{{ route('pembayaran.update.confirmation_top_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Konfirmasi Pembayaran ini!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi Top Manajemen</button>
+                                        <button type="submit" data-confirm-message="Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi Top Manajemen</button>
                                     </form>
                                     @endif
                                     {{-- @endif --}}
@@ -130,18 +130,18 @@
                                     @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                                     @if($pembayaran->is_confirmation_admin)
                                     <form action="{{ route('pembayaran.update.confirmation_admin_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i>Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Tolak Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i>Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <form action="{{ route('pembayaran.update.confirmation_admin_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Konfirmasi Pembayaran ini!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi Admin</button>
+                                        <button type="submit" data-confirm-message="Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi Admin</button>
                                     </form>
                                     @endif
                                     @endif
 
                                     @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                                     <form action="{{ route('pembayaran.destroy', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Pembayaran akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Pembayaran akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     @endif
                                 </div>

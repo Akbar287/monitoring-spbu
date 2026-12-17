@@ -408,7 +408,7 @@
                             @if(!$pengiriman->is_confirmation_admin && !$pengiriman->is_confirmation_top)
                             <a type="button" href="{{ route('pengiriman.file_lo_show.lampiran.index', [$pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" class="btn btn-info mr-2"><i class="fas fa-file"></i> Lampiran File Lo</a>
                             <form action="{{ route('pengiriman.file_lo.delete',[$pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" method="POST">@csrf @method('delete')
-                                <button type="submit" onclick="return confirm('Produk akan dikeluarkan dari pengiriman!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                <button type="submit" data-confirm-message="Produk akan dikeluarkan dari pengiriman!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                             </form>
                             @endif
                         </div>

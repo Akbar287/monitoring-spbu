@@ -20,7 +20,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('pengaturan_sistem', function (Blueprint $table) {
-            $table->char('pengaturan_sistem_id', 36)->primary();
+            $table->uuid('pengaturan_sistem_id')->primary();
             $table->string('kunci', 64)->unique();
             $table->text('nilai')->nullable();
             $table->timestamps();

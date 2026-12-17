@@ -77,7 +77,7 @@
                                     <a type="button" href="{{ route('jabatan.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <a type="button" href="{{ route('jabatan.edit', $jabatan->jabatan_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('jabatan.destroy', $jabatan->jabatan_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Jabatan akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Jabatan akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

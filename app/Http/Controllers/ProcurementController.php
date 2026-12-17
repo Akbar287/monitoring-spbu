@@ -16,16 +16,22 @@ class ProcurementController extends Controller
     {
         $allMenu = [
             [
+                "nama" => "Kitir",
+                "icon" => "clipboard-list",
+                "url" => route('kitir.index'),
+                "color" => "primary"
+            ],
+            [
                 "nama" => "Perencanaan",
                 "icon" => "th",
                 "url" => route('perencanaan.index'),
                 "color" => "primary"
             ],
             [
-                "nama" => "Pembelian",
-                "icon" => "tint",
-                "url" => route('pembelian.index'),
-                "color" => "success"
+                "nama" => "MS2",
+                "icon" => "percent",
+                "url" => route('ms2.produk.index'),
+                "color" => "warning"
             ],
             [
                 "nama" => "Pembayaran",
@@ -34,13 +40,7 @@ class ProcurementController extends Controller
                 "color" => "danger"
             ],
             [
-                "nama" => "MS2",
-                "icon" => "percent",
-                "url" => route('ms2.pengiriman'),
-                "color" => "warning"
-            ],
-            [
-                "nama" => "Delivery",
+                "nama" => "Pengiriman",
                 "icon" => "file",
                 "url" => route('pengiriman.index'),
                 "color" => "info"

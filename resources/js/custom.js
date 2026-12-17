@@ -1,6 +1,7 @@
 "use strict";
 
 const { default: Swal } = require("sweetalert2");
+import { confirmAction } from "./confirmation";
 import Cleave from "cleave.js"
 import { Chart } from "chart.js/auto";
 import Typed from "typed.js";
@@ -2305,14 +2306,14 @@ $(function () {
 
                 console.log('yeayy');
             },
-            dayClick: function (date, jsEvent, view) {
+            dayClick: async function (date, jsEvent, view) {
                 // Mendapatkan tanggal, bulan, dan tahun dari objek date
                 var day = date.date();      // Tanggal
                 var month = date.month() + 1; // Bulan (di FullCalendar, bulan dimulai dari 0)
                 var year = date.year();     // Tahun
 
                 // Menampilkan alert
-                if (window.confirm("Apakah anda ingin menambah/Mengubah Data Tanggal " + day + " " + convertMonthToString(month) + " " + year)) {
+                if (await confirmAction(`Buka jadwal tanggal ${day} ${convertMonthToString(month)} ${year}?`)) {
                     let url = window.location.href.endsWith('/') ? window.location.href.slice(0, -1) : window.location.href;
                     window.location.href = url + '/' + year + '-' + (month < 10 ? '0' + month : month) + '-' + (day < 10 ? '0' + day : day);
                 }
@@ -2438,8 +2439,8 @@ $(function () {
                                     selectMirror: true,
                                     select: function (arg) {
                                         return false;
-                                    }, eventClick: function (arg) {
-                                        if (window.confirm('Ingin Menghapus Jadwal Kerja Terpilih?')) {
+                                    }, eventClick: async function (arg) {
+                                        if (await confirmAction('Jadwal kerja terpilih akan dihapus.', true)) {
                                             deleteSchedule(arg)
                                         }
                                     },
@@ -2545,8 +2546,8 @@ $(function () {
                     selectMirror: true,
                     select: function (arg) {
                         return false;
-                    }, eventClick: function (arg) {
-                        if (confirm('Ingin Menghapus Jadwal Kerja Terpilih?')) {
+                    }, eventClick: async function (arg) {
+                        if (await confirmAction('Jadwal kerja terpilih akan dihapus.', true)) {
                             deleteSchedule(arg)
                         }
                     },
@@ -2586,8 +2587,8 @@ $(function () {
                                 selectMirror: true,
                                 select: function (arg) {
                                     return false;
-                                }, eventClick: function (arg) {
-                                    if (confirm('Ingin Menghapus Jadwal Kerja Terpilih?')) {
+                                }, eventClick: async function (arg) {
+                                    if (await confirmAction('Jadwal kerja terpilih akan dihapus.', true)) {
                                         deleteSchedule(arg)
                                     }
                                 },

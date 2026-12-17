@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\PembayaranRequest;
 use App\Models\FilePembayaran;
 use App\Models\Member;
+use App\Models\Ms2;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use App\Models\Pembayaran;
 use App\Models\RencanaPembelian;
 use App\Models\StatusPurchase;
@@ -78,7 +81,7 @@ class PembayaranController extends Controller
     public function show(Request $request, RencanaPembelian $rencana)
     {
         if ($request->ajax() && ! $request->inertia()) {
-            $data = $rencana->pembayaran()->get();
+            $data = $this->payments($rencana)->get();
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('is_confirmation', function ($row) {
@@ -92,21 +95,15 @@ class PembayaranController extends Controller
                 ->addColumn('tanggal', function ($row) {
                     return Carbon::createFromFormat('Y-m-d', $row->tanggal)->format('d F Y');
                 })
-                ->addColumn('action', function ($row) {
-                    $actionBtn = '<a href="' . route('pembayaran.detail', [$row->rencana_pembelian()->first()->rencana_pembelian_id, $row->pembayaran_id]) . '" class="edit btn btn-success btn-sm">Detail</a>';
+                ->addColumn('action', function ($row) use ($rencana) {
+                    $actionBtn = '<a href="' . route('pembayaran.detail', [$rencana->getKey(), $row->pembayaran_id]) . '" class="edit btn btn-success btn-sm">Detail</a>';
                     return $actionBtn;
                 })
                 ->rawColumns(['action', 'is_confirmation'])
                 ->make(true);
         }
-        $continue = false;
-        if ($rencana->pembayaran()->count() > 0) {
-            foreach ($rencana->pembayaran()->get() as $p) {
-                if ($p->is_confirmation_admin && $p->is_confirmation_top) {
-                    $continue = true;
-                }
-            }
-        }
+        $continue = $this->payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists();
+        $inPayment = $rencana->status_purchase?->nama_status === 'Pembayaran';
         $pajak = $rencana->pajak_pembelian()->first();
 
         $isPJ = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
@@ -135,13 +132,15 @@ class PembayaranController extends Controller
         ])->values()->all();
 
         $actions = [
-            ['label' => 'Tambah Pembayaran', 'url' => route('pembayaran.create', $rencana->rencana_pembelian_id), 'color' => 'primary', 'icon' => 'plus'],
             ['label' => 'Pajak', 'url' => route('pembayaran.pajak_edit', $rencana->rencana_pembelian_id), 'color' => 'warning', 'icon' => 'percent'],
         ];
-        if ($isPJ) {
+        if ($inPayment) {
+            array_unshift($actions, ['label' => 'Tambah Pembayaran', 'url' => route('pembayaran.create', $rencana), 'color' => 'primary', 'icon' => 'plus']);
+        }
+        if ($isPJ && $inPayment) {
             if ($continue) {
                 $actions[] = ['label' => 'Konfirmasi Pembayaran', 'method' => 'put', 'url' => route('pembayaran.delivery', $rencana->rencana_pembelian_id),
-                    'color' => 'info', 'icon' => 'check', 'confirm' => 'Sudah Bayar? Ingin meneruskan rencana ini ke tahap MS2 ?'];
+                    'color' => 'info', 'icon' => 'check', 'confirm' => 'Sudah Bayar? Ingin meneruskan rencana ini ke Pengiriman?'];
             }
             $actions[] = ['label' => 'Batalkan Konfirmasi Rencana', 'method' => 'put', 'url' => route('pembayaran.ditolak', $rencana->rencana_pembelian_id),
                 'color' => 'danger', 'icon' => 'times', 'confirm' => 'Anda yakin membatalkan pembayaran untuk rencana pembelian ini?'];
@@ -175,29 +174,45 @@ class PembayaranController extends Controller
 
     public function konfirmasi_delivery(RencanaPembelian $rencana)
     {
-        $status = StatusPurchase::where('nama_status', "MS2")->first();
-        $rencana->update([
-            'status_purchase_id' => $status->status_purchase_id,
-        ]);
-
-        // foreach ($rencana->detail_rencana_pembelian()->get() as $d) {
-        //     $d->update(['ms2' => true]);
-        // }
-        return redirect('/procurement/pembayaran')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Mengubah Data Pembayaran. Data akan dikirim ke tahap MS2.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+        $this->requirePJ();
+        if (! $this->payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists()) {
+            throw ValidationException::withMessages(['pembayaran' => 'Pembayaran belum dikonfirmasi Admin dan Top Manajemen.']);
+        }
+        return redirect()->route('pengiriman.antrian');
     }
+
     public function konfirmasi_ditolak(RencanaPembelian $rencana)
     {
-        $status = StatusPurchase::where('nama_status', "Rencana")->first();
-        $rencana->update([
-            'status_purchase_id' => $status->status_purchase_id,
-            'is_confirmation' => 1,
-            'is_denied' => 0
-        ]);
-        return redirect('/procurement/pembayaran')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Mengubah Data Pembayaran dengan konfirmasi ditolak. Data dikirim ke Rencana Pembelian tertolak.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+        $this->requirePJ();
+        DB::transaction(function () use ($rencana) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_unless($rencana->status_purchase?->nama_status === 'Pembayaran', 409);
+            if ($this->payments($rencana)->where(fn ($q) => $q->where('is_confirmation_admin', true)->orWhere('is_confirmation_top', true))->exists()) {
+                throw ValidationException::withMessages(['pembayaran' => 'Batalkan konfirmasi transaksi pembayaran terlebih dahulu.']);
+            }
+            $rencana->update([
+                'status_purchase_id' => StatusPurchase::where('nama_status', 'Rencana')->firstOrFail()->getKey(),
+                'is_confirmation' => true,
+                'is_denied' => true,
+            ]);
+        });
+        return redirect()->route('perencanaan.ditolak');
     }
+
+    private function requirePJ(): void
+    {
+        abort_unless(auth()->user()->member?->jabatan()->first()?->level?->nama_level === 'Penanggung Jawab', 403);
+    }
+
+    private function payments(RencanaPembelian $rencana)
+    {
+        return Pembayaran::whereIn('ms2_id', Ms2::where('rencana_pembelian_id', $rencana->getKey())->select('ms2_id'));
+    }
+
 
     public function create(RencanaPembelian $rencana)
     {
+        abort_unless($rencana->status_purchase?->nama_status === 'Pembayaran', 409);
         $member = Member::get();
 
         return Inertia::render('Form/Index', [
@@ -220,15 +235,18 @@ class PembayaranController extends Controller
     public function store(PembayaranRequest $pembayaranRequest, RencanaPembelian $rencana)
     {
 
-        $pembayaran = $rencana->pembayaran()->where("member_id", request('member_id'))->where("no_cek_bg", request('no_cek_bg'))->where("no_rekening", request('no_rekening'))->where("nama_rekening", request('nama_rekening'))->where("total_setoran", str_replace(',', '', request('total_setoran')))->where("is_confirmation_top", 0)->where("is_confirmation_admin", 0)->where("tanggal", request('tanggal'))->first();
-        if (is_null($pembayaran)) {
-            $pembayaran = $rencana->pembayaran()->create($this->pembayaranData());
-        }
+        $pembayaran = DB::transaction(function () use ($rencana) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_unless($rencana->status_purchase?->nama_status === 'Pembayaran', 409);
+            $ms2 = Ms2::where('rencana_pembelian_id', $rencana->getKey())->where('is_done', true)->firstOrFail();
+            return Pembayaran::firstOrCreate(['ms2_id' => $ms2->getKey()] + $this->pembayaranData());
+        });
 
         return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Menulis Data Pembayaran.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
     public function detail(Request $request, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
         if ($request->ajax() && ! $request->inertia()) {
             $data = $pembayaran->file_pembayaran()->get();
             return DataTables::of($data)
@@ -236,8 +254,8 @@ class PembayaranController extends Controller
                 ->addColumn('tanggal_upload', function ($row) {
                     return Carbon::createFromFormat('Y-m-d', $row->tanggal_upload)->format('d F Y');
                 })
-                ->addColumn('action', function ($row) {
-                    $actionBtn = '<a href="' . route('pembayaran.file.unduh', [$row->pembayaran()->first()->rencana_pembelian()->first()->rencana_pembelian_id, $row->pembayaran()->first()->pembayaran_id, $row->file_pembayaran_id]) . '" class="unduh btn btn-primary btn-sm">Unduh</a> <a href="' . route('pembayaran.file.show', [$row->pembayaran()->first()->rencana_pembelian()->first()->rencana_pembelian_id, $row->pembayaran()->first()->pembayaran_id, $row->file_pembayaran_id]) . '" class="edit btn btn-success btn-sm">Detail</a>';
+                ->addColumn('action', function ($row) use ($rencana, $pembayaran) {
+                    $actionBtn = '<a href="' . route('pembayaran.file.unduh', [$rencana->getKey(), $pembayaran->getKey(), $row->file_pembayaran_id]) . '" class="unduh btn btn-primary btn-sm">Unduh</a> <a href="' . route('pembayaran.file.show', [$rencana->getKey(), $pembayaran->getKey(), $row->file_pembayaran_id]) . '" class="edit btn btn-success btn-sm">Detail</a>';
                     return $actionBtn;
                 })
                 ->rawColumns(['action'])
@@ -245,14 +263,20 @@ class PembayaranController extends Controller
         }
         $isPJ = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
 
+        $hasShipments = $pembayaran->pengiriman()->exists();
         $actions = [
             ['label' => 'Tambah File', 'url' => route('pembayaran.file.create', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'primary', 'icon' => 'plus'],
-            ['label' => 'Ubah', 'url' => route('pembayaran.edit', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'success', 'icon' => 'pen'],
         ];
-        $actions[] = $pembayaran->is_confirmation_top
-            ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
-            : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
-        if ($isPJ) {
+        if (! $hasShipments) {
+            $actions[] = ['label' => 'Ubah', 'url' => route('pembayaran.edit', [$rencana, $pembayaran]), 'color' => 'success', 'icon' => 'pen'];
+        }
+        $level = auth()->user()->member?->jabatan()->first()?->level;
+        if (! $hasShipments && ($level?->nama_level === 'Direktur' || $level?->divisi?->nama_divisi === 'Top Manajemen')) {
+            $actions[] = $pembayaran->is_confirmation_top
+                ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
+                : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
+        }
+        if (! $hasShipments && $isPJ && auth()->user()->member?->jabatan()->first()?->nama_jabatan === 'Admin') {
             $actions[] = $pembayaran->is_confirmation_admin
                 ? ['label' => 'Batalkan Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
                 : ['label' => 'Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
@@ -283,11 +307,12 @@ class PembayaranController extends Controller
                 ],
             ],
             'actions' => $actions,
-            'deleteUrl' => route('pembayaran.destroy', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]),
+            'deleteUrl' => $hasShipments ? null : route('pembayaran.destroy', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]),
         ]);
     }
     public function edit(RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
         $member = Member::get();
         return Inertia::render('Form/Index', [
             'title' => 'Ubah Pembayaran',
@@ -308,53 +333,81 @@ class PembayaranController extends Controller
     }
     public function update(PembayaranRequest $pembayaranRequest, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        $pembayaran->update($this->pembayaranData());
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        DB::transaction(function () use ($pembayaran) {
+            $pembayaran = Pembayaran::lockForUpdate()->findOrFail($pembayaran->getKey());
+            $this->ensureEditable($pembayaran);
+            $pembayaran->update($this->pembayaranData());
+        });
 
         return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Mengubah Data Pembayaran.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
     public function update_confirmation_admin_ok(Request $request, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        if (Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin') {
-            $pembayaran->update(['is_confirmation_admin' => 1]);
-            return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Konfirmasi Pembayaran - Admin.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        }
+        return $this->confirm($rencana, $pembayaran, 'is_confirmation_admin', true);
     }
+
     public function update_confirmation_admin_no(Request $request, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        if (Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin') {
-            $pembayaran->update(['is_confirmation_admin' => 0]);
-
-            return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Membatalkan Konfirmasi Pembayaran - Admin.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        }
+        return $this->confirm($rencana, $pembayaran, 'is_confirmation_admin', false);
     }
+
     public function update_confirmation_top_ok(Request $request, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        // if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen') {
-        $pembayaran->update(['is_confirmation_top' => 1]);
-
-        return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Konfirmasi Pembayaran - Top Manajemen.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        // }
+        return $this->confirm($rencana, $pembayaran, 'is_confirmation_top', true);
     }
+
     public function update_confirmation_top_no(Request $request, RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        // if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen') {
-        $pembayaran->update(['is_confirmation_top' => 0]);
+        return $this->confirm($rencana, $pembayaran, 'is_confirmation_top', false);
+    }
 
-        return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id . '/' . $pembayaran->pembayaran_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Membatalkan Konfirmasi Pembayaran - Top Manajemen.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        // }
+    private function confirm(RencanaPembelian $rencana, Pembayaran $pembayaran, string $field, bool $value)
+    {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        if ($field === 'is_confirmation_admin') {
+            $this->requirePJ();
+            abort_unless(auth()->user()->member?->jabatan()->first()?->nama_jabatan === 'Admin', 403);
+        } else {
+            $level = auth()->user()->member?->jabatan()->first()?->level;
+            abort_unless($level?->nama_level === 'Direktur' || $level?->divisi?->nama_divisi === 'Top Manajemen', 403);
+        }
+        DB::transaction(function () use ($rencana, $pembayaran, $field, $value) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_unless(in_array($rencana->status_purchase?->nama_status, ['Pembayaran', 'Pengiriman'], true), 409);
+            $pembayaran = Pembayaran::lockForUpdate()->findOrFail($pembayaran->getKey());
+            if (! $value && $pembayaran->pengiriman()->exists()) {
+                throw ValidationException::withMessages(['pembayaran' => 'Pembayaran sudah dipakai untuk pengiriman.']);
+            }
+            $pembayaran->update([$field => $value]);
+        });
+        return redirect()->route('pembayaran.detail', [$rencana, $pembayaran]);
     }
 
     public function destroy(RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
-        $files = $pembayaran->file_pembayaran()->get();
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        $files = DB::transaction(function () use ($pembayaran) {
+            $pembayaran = Pembayaran::lockForUpdate()->findOrFail($pembayaran->getKey());
+            $this->ensureEditable($pembayaran);
+            $files = $pembayaran->file_pembayaran()->pluck('nama_file');
+            $pembayaran->delete();
+            return $files;
+        });
         foreach ($files as $file) {
-            if ($file->nama_file != 'default.png') {
-                Storage::delete("public/pembayaran/" . $file->nama_file);
+            if ($file !== 'default.png') {
+                Storage::delete('public/pembayaran/' . $file);
             }
         }
-        $pembayaran->delete();
 
         return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Menghapus Data Pembayaran.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+    }
+
+    private function ensureEditable(Pembayaran $pembayaran): void
+    {
+        if ($pembayaran->pengiriman()->exists()) {
+            throw ValidationException::withMessages(['pembayaran' => 'Pembayaran sudah dipakai untuk pengiriman.']);
+        }
     }
 
     public function pembayaranData()
@@ -373,6 +426,7 @@ class PembayaranController extends Controller
 
     public function file_create(RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
         return Inertia::render('Form/Index', [
             'title' => 'Tambah File Pembayaran',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembayaran', 'url' => route('pembayaran.index')], ['label' => $rencana->kode_pembelian, 'url' => route('pembayaran.show', $rencana->rencana_pembelian_id)], ['label' => 'File', 'url' => route('pembayaran.detail', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id])]],
@@ -386,6 +440,7 @@ class PembayaranController extends Controller
     }
     public function file_store(RencanaPembelian $rencana, Pembayaran $pembayaran, Request $request)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
         $request->validate(['file' => 'required|file|max:' . \App\Support\Upload::maxKb()]);
 
         $foto = $request->nama_file;
@@ -405,6 +460,8 @@ class PembayaranController extends Controller
     }
     public function file_show(RencanaPembelian $rencana, Pembayaran $pembayaran, FilePembayaran $file)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        abort_unless($file->pembayaran_id === $pembayaran->getKey(), 404);
         return Inertia::render('Show/Index', [
             'title' => 'Detail File Pembayaran',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembayaran', 'url' => route('pembayaran.index')], ['label' => $rencana->kode_pembelian, 'url' => route('pembayaran.show', $rencana->rencana_pembelian_id)], ['label' => 'File', 'url' => route('pembayaran.detail', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id])]],
@@ -424,6 +481,8 @@ class PembayaranController extends Controller
     }
     public function file_edit(RencanaPembelian $rencana, Pembayaran $pembayaran, FilePembayaran $file)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        abort_unless($file->pembayaran_id === $pembayaran->getKey(), 404);
         return Inertia::render('Form/Index', [
             'title' => 'Ubah File Pembayaran',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembayaran', 'url' => route('pembayaran.index')], ['label' => $rencana->kode_pembelian, 'url' => route('pembayaran.show', $rencana->rencana_pembelian_id)], ['label' => 'File', 'url' => route('pembayaran.detail', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id])]],
@@ -437,6 +496,8 @@ class PembayaranController extends Controller
     }
     public function file_update(RencanaPembelian $rencana, Pembayaran $pembayaran, FilePembayaran $file, Request $request)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        abort_unless($file->pembayaran_id === $pembayaran->getKey(), 404);
         $request->validate(['file' => 'nullable|file|max:' . \App\Support\Upload::maxKb()]);
 
         $foto = $request->nama_file;
@@ -458,6 +519,8 @@ class PembayaranController extends Controller
     }
     public function file_destroy(RencanaPembelian $rencana, Pembayaran $pembayaran, FilePembayaran $file)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        abort_unless($file->pembayaran_id === $pembayaran->getKey(), 404);
         if ($file->nama_file != 'default.png') {
             Storage::delete("public/pembayaran/" . $file->nama_file);
         }
@@ -475,6 +538,8 @@ class PembayaranController extends Controller
     }
     public function file_unduh(RencanaPembelian $rencana, Pembayaran $pembayaran, FilePembayaran $file)
     {
+        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
+        abort_unless($file->pembayaran_id === $pembayaran->getKey(), 404);
         return Storage::download("public/pembayaran/" . $file->nama_file);
     }
 

@@ -5,6 +5,10 @@ namespace App\Http\Controllers;
 use Inertia\Inertia;
 use App\Models\DetailRencanaPembelian;
 use App\Models\Produk;
+use App\Models\KitirProduk;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 use App\Models\RencanaPembelian;
 use Illuminate\Http\Request;
 use Yajra\DataTables\DataTables;
@@ -17,19 +21,17 @@ class DetailRencanaPembelianController extends Controller
     public function index(Request $request, RencanaPembelian $rencana)
     {
         if ($request->ajax() && ! $request->inertia()) {
-            $data = DetailRencanaPembelian::select('*')->where('rencana_pembelian_id', $rencana->rencana_pembelian_id);
+            $data = $rencana->detail_rencana_pembelian()->with(['produk', 'kitir_produk.kitir'])->get();
             return DataTables::of($data)
                 ->addIndexColumn()
-                ->addColumn('nama_produk', function ($row) {
-                    $actionBtn = $row->produk()->first()->nama_produk;
-                    return $actionBtn;
-                })
+                ->addColumn('nama_produk', fn ($row) => $row->produk?->nama_produk)
+                ->addColumn('tanggal_kitir', fn ($row) => $row->kitir_produk?->kitir?->tanggal ?? '—')
                 ->addColumn('jumlah', function ($row) {
                     $actionBtn = number_format($row->jumlah, 6, ".", ",");
                     return $actionBtn;
                 })
-                ->addColumn('action', function ($row) {
-                    $actionBtn = '<a href="' . route('perencanaan.detail.show', [$row->rencana_pembelian()->first()->rencana_pembelian_id, $row->detail_rencana_pembelian_id]) . '" class="edit btn btn-success btn-sm">Detail</a>';
+                ->addColumn('action', function ($row) use ($rencana) {
+                    $actionBtn = '<a href="' . route('perencanaan.detail.show', [$rencana, $row]) . '" class="edit btn btn-success btn-sm">Detail</a>';
                     return $actionBtn;
                 })
                 ->rawColumns(['action'])
@@ -38,12 +40,13 @@ class DetailRencanaPembelianController extends Controller
         return Inertia::render('Table/Index', [
             'title' => 'Detail Produk Perencanaan',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => $rencana->kode_pembelian, 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
-            'createUrl' => route('perencanaan.detail.create', $rencana->rencana_pembelian_id),
+            'createUrl' => $rencana->is_confirmation ? null : route('perencanaan.detail.create', $rencana),
             'table' => [
                 'url' => $request->url(),
                 'columns' => [
                     ['label' => 'Id Produk', 'data' => 'detail_rencana_pembelian_id'],
                     ['label' => 'Nama Produk', 'data' => 'nama_produk'],
+                    ['label' => 'Tanggal Kitir', 'data' => 'tanggal_kitir'],
                     ['label' => 'Jumlah', 'data' => 'jumlah'],
                     ['label' => 'Satuan Jumlah', 'data' => 'satuan_jumlah'],
                     ['label' => 'Aksi', 'data' => 'action', 'orderable' => false, 'searchable' => false, 'raw' => true],
@@ -52,58 +55,14 @@ class DetailRencanaPembelianController extends Controller
         ]);
     }
 
-    public function getRandomKode(RencanaPembelian $rencana)
-    {
-        $temp = $rencana->kode_pembelian;
-        return $temp . '-' . ($rencana->detail_rencana_pembelian()->count() + 1);
-    }
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create(RencanaPembelian $rencana)
     {
-        $produk = Produk::all();
-        $kode = $this->getRandomKode($rencana);
-        return Inertia::render('Form/Index', [
-            'title' => 'Tambah Detail Produk',
-            'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => $rencana->kode_pembelian, 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
-            'backUrl' => route('perencanaan.detail.index', $rencana->rencana_pembelian_id),
-            'method' => 'post',
-            'action' => route('perencanaan.detail.store', $rencana->rencana_pembelian_id),
-            'fields' => [
-                ['name' => 'kode', 'label' => 'Kode', 'type' => 'hidden', 'value' => $kode],
-                ['name' => 'produk_id', 'label' => 'Produk', 'type' => 'select', 'value' => null,
-                    'options' => $produk->map(fn ($s) => ['value' => $s->produk_id, 'label' => $s->nama_produk])->values()->all()],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => null],
-                ['name' => 'satuan_jumlah', 'label' => 'Satuan Jumlah', 'type' => 'select', 'value' => 'liter',
-                    'options' => [['value' => 'liter', 'label' => 'Liter']]],
-            ],
-        ]);
+        return Inertia::render('Form/Index', $this->formProps($rencana));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(RencanaPembelian $rencana, Request $request)
+    public function store(Request $request, RencanaPembelian $rencana)
     {
-        $request->validate([
-            "produk_id" => ["required"],
-            "jumlah" => ["required"],
-            "satuan_jumlah" => ["required"],
-            'kode' => ['required']
-        ]);
-
-        $harga = $this->getHargaSatuanProduk(request('produk_id'));
-
-        $detail = $rencana->detail_rencana_pembelian()->where("produk_id", request('produk_id'))->where("satuan_jumlah", request('satuan_jumlah'))->where("rit", $this->checkRecommendedRit(str_replace(',', '', request('jumlah'))))->where("harga", $harga)->where("total_harga", $harga * str_replace(',', '', request('jumlah')))->where("is_confirmation", 0)->where('kode_detail', $request->kode)->where("ms2", 0)->where("delivery", 0)->first();
-
-        if (is_null($detail)) {
-            $detail = $rencana->detail_rencana_pembelian()->create($this->detailData(request('kode')));
-            $rencana->update(['grand_total' => $rencana->grand_total + ($harga * str_replace(',', '', request('jumlah')))]);
-        }
-
-        return redirect('/procurement/perencanaan/' . $rencana->rencana_pembelian_id . '/produk/' . $detail->detail_rencana_pembelian_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Produk Rencana Pembelian sudah ditambah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        exit;
+        return $this->save($request, $rencana);
     }
 
     /**
@@ -111,19 +70,23 @@ class DetailRencanaPembelianController extends Controller
      */
     public function show(RencanaPembelian $rencana, DetailRencanaPembelian $detail)
     {
+        abort_unless($detail->rencana_pembelian_id === $rencana->getKey(), 404);
         return Inertia::render('Show/Index', [
             'title' => 'Detail Produk',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => $rencana->kode_pembelian, 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
             'backUrl' => route('perencanaan.detail.index', $rencana->rencana_pembelian_id),
             'fields' => [
                 ['label' => 'Produk', 'value' => optional($detail->produk()->first())->nama_produk],
+                ['label' => 'Tanggal Kitir', 'value' => $detail->kitir_produk?->kitir?->tanggal ?? '—'],
                 ['label' => 'Jumlah', 'value' => $detail->jumlah],
                 ['label' => 'Satuan Jumlah', 'value' => $detail->satuan_jumlah],
+                ['label' => 'Harga per liter', 'value' => 'Rp ' . number_format($detail->harga, 2, ',', '.')],
+                ['label' => 'Total Harga', 'value' => 'Rp ' . number_format($detail->total_harga, 2, ',', '.')],
             ],
-            'actions' => [
+            'actions' => $rencana->is_confirmation ? [] : [
                 ['label' => 'Ubah', 'url' => route('perencanaan.detail.edit', [$rencana->rencana_pembelian_id, $detail->detail_rencana_pembelian_id]), 'color' => 'primary', 'icon' => 'pen'],
             ],
-            'deleteUrl' => route('perencanaan.detail.destroy', [$rencana->rencana_pembelian_id, $detail->detail_rencana_pembelian_id]),
+            'deleteUrl' => $rencana->is_confirmation ? null : route('perencanaan.detail.destroy', [$rencana->rencana_pembelian_id, $detail->detail_rencana_pembelian_id]),
         ]);
     }
 
@@ -132,77 +95,129 @@ class DetailRencanaPembelianController extends Controller
      */
     public function edit(RencanaPembelian $rencana, DetailRencanaPembelian $detail)
     {
-        $produk = Produk::all();
-        return Inertia::render('Form/Index', [
-            'title' => 'Ubah Detail Produk',
-            'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => $rencana->kode_pembelian, 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
-            'backUrl' => route('perencanaan.detail.show', [$rencana->rencana_pembelian_id, $detail->detail_rencana_pembelian_id]),
-            'method' => 'put',
-            'action' => route('perencanaan.detail.update', [$rencana->rencana_pembelian_id, $detail->detail_rencana_pembelian_id]),
-            'fields' => [
-                ['name' => 'produk_id', 'label' => 'Produk', 'type' => 'select', 'value' => $detail->produk_id,
-                    'options' => $produk->map(fn ($s) => ['value' => $s->produk_id, 'label' => $s->nama_produk])->values()->all()],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => $detail->jumlah],
-                ['name' => 'satuan_jumlah', 'label' => 'Satuan Jumlah', 'type' => 'select', 'value' => $detail->satuan_jumlah,
-                    'options' => [['value' => 'liter', 'label' => 'Liter']]],
-            ],
-        ]);
+        abort_unless($detail->rencana_pembelian_id === $rencana->getKey(), 404);
+        return Inertia::render('Form/Index', $this->formProps($rencana, $detail));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(RencanaPembelian $rencana, Request $request, DetailRencanaPembelian $detail)
+    private function formProps(RencanaPembelian $rencana, ?DetailRencanaPembelian $detail = null): array
     {
-        $totalHargaProduk = $rencana->detail_rencana_pembelian()->where('produk_id', $request->produk_id)->first()->total_harga;
+        abort_if($rencana->is_confirmation, 409);
+        $products = Produk::where('spbu_id', $rencana->spbu_id)->where('is_aktif', true)->orderBy('nama_produk')->get();
+        $kitirProducts = KitirProduk::with('kitir')->whereIn('produk_id', $products->where('is_subsidi', true)->modelKeys())->get();
+        $ordered = DetailRencanaPembelian::whereIn('kitir_produk_id', $kitirProducts->modelKeys())
+            ->when($detail, fn ($query) => $query->whereKeyNot($detail->getKey()))
+            ->groupBy('kitir_produk_id')->selectRaw('kitir_produk_id, SUM(jumlah) AS ordered')->pluck('ordered', 'kitir_produk_id');
+        $kind = $detail?->produk?->is_subsidi ? 'subsidi' : 'nonsubsidi';
 
-        $detail->update($this->detailData($detail->kode_detail));
-
-        $harga = $this->getHargaSatuanProduk(request('produk_id'));
-        $rencana->update(['grand_total' => ($rencana->grand_total - $totalHargaProduk) + $harga * str_replace(',', '', request('jumlah'))]);
-
-        return redirect('/procurement/perencanaan/' . $rencana->rencana_pembelian_id . '/produk/' . $detail->detail_rencana_pembelian_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Produk Rencana Pembelian sudah diubah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(RencanaPembelian $rencana, DetailRencanaPembelian $detail)
-    {
-        $detail->delete();
-
-        return redirect('/procurement/perencanaan/' . $rencana->rencana_pembelian_id . '/produk')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Produk Rencana Pembelian sudah dihapus.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-    }
-
-    public function detailData($kode)
-    {
-        $harga = $this->getHargaSatuanProduk(request('produk_id'));
         return [
-            "produk_id" => request('produk_id'),
-            "jumlah" => str_replace(',', '', request('jumlah')),
-            "satuan_jumlah" => request('satuan_jumlah'),
-            "rit" => $this->checkRecommendedRit(str_replace(',', '', request('jumlah'))),
-            "harga" => $harga,
-            "total_harga" => $harga * str_replace(',', '', request('jumlah')),
-            "is_confirmation" => 0,
-            "ms2" => 0,
-            "delivery" => 0,
-            'kode_detail' => $kode
+            'title' => $detail ? 'Ubah Detail Produk' : 'Tambah Detail Produk',
+            'backUrl' => route('perencanaan.detail.index', $rencana),
+            'method' => $detail ? 'put' : 'post',
+            'action' => $detail ? route('perencanaan.detail.update', [$rencana, $detail]) : route('perencanaan.detail.store', $rencana),
+            'fields' => [
+                ['name' => 'jenis', 'label' => 'Jenis Produk', 'type' => 'select', 'value' => $detail ? $kind : '',
+                    'options' => [['value' => 'subsidi', 'label' => 'Subsidi'], ['value' => 'nonsubsidi', 'label' => 'Nonsubsidi']]],
+                ['name' => 'tanggal_kitir', 'label' => 'Tanggal Kitir', 'type' => 'select', 'value' => $detail?->kitir_produk?->kitir?->tanggal,
+                    'when' => ['jenis' => 'subsidi'], 'options' => $kitirProducts->pluck('kitir.tanggal')->unique()->sortDesc()->values()
+                        ->map(fn ($date) => ['value' => $date, 'label' => $date])],
+                ['name' => 'kitir_produk_id', 'label' => 'Produk Kitir', 'type' => 'select', 'value' => $detail?->kitir_produk_id,
+                    'when' => ['jenis' => 'subsidi'], 'filterBy' => 'tanggal_kitir',
+                    'options' => $kitirProducts->map(fn ($item) => ['value' => $item->getKey(), 'filterValue' => $item->kitir->tanggal,
+                        'label' => $products->find($item->produk_id)->nama_produk . ' — sisa ' . round($item->stok_lo - ($ordered[$item->getKey()] ?? 0), 6) . ' liter'])],
+                ['name' => 'produk_id', 'label' => 'Produk Nonsubsidi', 'type' => 'select', 'value' => $kind === 'nonsubsidi' ? $detail?->produk_id : null,
+                    'when' => ['jenis' => 'nonsubsidi'], 'options' => $products->filter(fn ($p) => ! $p->is_subsidi)
+                        ->values()->map(fn ($p) => ['value' => $p->getKey(), 'label' => $p->nama_produk])],
+                ['name' => 'jumlah', 'label' => 'Jumlah (liter)', 'type' => 'text', 'value' => $detail?->jumlah],
+                ['name' => 'harga', 'label' => 'Harga beli per liter', 'type' => 'text', 'value' => $detail?->harga,
+                    'hint' => 'Kosongkan untuk memakai harga beli default produk. Gunakan titik untuk desimal.'],
+                ['name' => 'rit', 'label' => 'Rit', 'type' => 'text', 'value' => $detail?->rit,
+                    'hint' => 'Kosongkan untuk menghitung rit dari jumlah liter.'],
+            ],
         ];
     }
 
-    public function getHargaSatuanProduk($produk)
+    public function update(Request $request, RencanaPembelian $rencana, DetailRencanaPembelian $detail)
     {
-        $produk = Produk::where('produk_id', $produk)->first();
-        if (!is_null($produk)) {
-            return is_null($produk->harga()->where('is_default', 1)->first()) ? 0 : $produk->harga()->where('is_default', 1)->first()->harga_beli;
-        } else {
-            return 0;
-        }
+        return $this->save($request, $rencana, $detail);
     }
 
-    public function checkRecommendedRit($jumlah)
+    private function save(Request $request, RencanaPembelian $rencana, ?DetailRencanaPembelian $detail = null)
     {
-        return ceil($jumlah / 8000);
+        $data = $request->validate([
+            'jenis' => 'required|in:subsidi,nonsubsidi',
+            'tanggal_kitir' => 'exclude_unless:jenis,subsidi|required|date_format:Y-m-d',
+            'kitir_produk_id' => 'exclude_unless:jenis,subsidi|required|uuid',
+            'produk_id' => 'exclude_unless:jenis,nonsubsidi|required|uuid',
+            'jumlah' => 'required|numeric|decimal:0,6|gt:0|lt:8000000',
+            'harga' => 'nullable|numeric|decimal:0,6|min:0|lt:10000000000',
+            'rit' => 'nullable|numeric|decimal:0,2|gt:0|lt:10000',
+        ]);
+        $detail = DB::transaction(function () use ($rencana, $detail, $data) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_if($rencana->is_confirmation, 409);
+            $detail = $detail ? $rencana->detail_rencana_pembelian()->findOrFail($detail->getKey()) : null;
+            $kitirId = $data['kitir_produk_id'] ?? null;
+            $items = KitirProduk::whereIn('kitir_produk_id', array_filter([$detail?->kitir_produk_id, $kitirId]))
+                ->orderBy('kitir_produk_id')->lockForUpdate()->get();
+            $item = $items->find($kitirId);
+            if ($kitirId && (! $item || $item->kitir?->tanggal !== $data['tanggal_kitir'])) {
+                throw ValidationException::withMessages(['kitir_produk_id' => 'Pilih produk dari tanggal Kitir yang dipilih.']);
+            }
+            $product = Produk::where('spbu_id', $rencana->spbu_id)->where('is_aktif', true)
+                ->where('is_subsidi', $data['jenis'] === 'subsidi')->find($item?->produk_id ?? ($data['produk_id'] ?? null));
+            if (! $product) {
+                throw ValidationException::withMessages([($kitirId ? 'kitir_produk_id' : 'produk_id') => 'Produk ini tidak tersedia untuk SPBU dan jenis yang dipilih.']);
+            }
+            if ($item) {
+                $used = DetailRencanaPembelian::where('kitir_produk_id', $kitirId)
+                    ->when($detail, fn ($query) => $query->whereKeyNot($detail->getKey()))->sum('jumlah');
+                if ($data['jumlah'] > round($item->stok_lo - $used, 6)) {
+                    throw ValidationException::withMessages(['jumlah' => 'Jumlah melebihi sisa alokasi produk Kitir.']);
+                }
+            } elseif (collect(Schema::getColumns('detail_rencana_pembelian'))->firstWhere('name', 'kitir_produk_id')['nullable'] === false) {
+                throw ValidationException::withMessages(['produk_id' => 'Database masih mewajibkan Kitir. Kolom kitir_produk_id perlu mengizinkan NULL untuk produk nonsubsidi.']);
+            }
+            $price = $data['harga'] ?? $product->harga()->where('is_default', true)->value('harga_beli') ?? 0;
+            $total = $price * $data['jumlah'];
+            if ($total >= 10000000000) {
+                throw ValidationException::withMessages(['harga' => 'Total harga melebihi batas nilai pembelian.']);
+            }
+            $values = [
+                'produk_id' => $product->getKey(), 'kitir_produk_id' => $kitirId, 'jumlah' => $data['jumlah'],
+                'satuan_jumlah' => 'liter', 'rit' => $data['rit'] ?? ceil($data['jumlah'] / 8000),
+                'harga' => $price, 'total_harga' => $total,
+                'is_confirmation' => false, 'delivery' => false,
+            ];
+            if ($detail) {
+                $detail->update($values);
+            } else {
+                $detail = $rencana->detail_rencana_pembelian()->create($values);
+            }
+            $this->recalculate($rencana, $items);
+            return $detail;
+        });
+        return redirect()->route('perencanaan.detail.show', [$rencana, $detail]);
+    }
+
+    public function destroy(RencanaPembelian $rencana, DetailRencanaPembelian $detail)
+    {
+        DB::transaction(function () use ($rencana, $detail) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_if($rencana->is_confirmation, 409);
+            $detail = $rencana->detail_rencana_pembelian()->findOrFail($detail->getKey());
+            $items = KitirProduk::whereKey(array_filter([$detail->kitir_produk_id]))->lockForUpdate()->get();
+            $detail->delete();
+            $this->recalculate($rencana, $items);
+        });
+        return redirect()->route('perencanaan.detail.index', $rencana);
+    }
+
+    private function recalculate(RencanaPembelian $rencana, $items): void
+    {
+        $rencana->update(['grand_total' => $rencana->detail_rencana_pembelian()->sum('total_harga')]);
+        foreach ($items as $item) {
+            $used = DetailRencanaPembelian::where('kitir_produk_id', $item->getKey())->sum('jumlah');
+            $item->update(['stok_rencana' => $used, 'stok_sisa' => round($item->stok_lo - $used, 6)]);
+        }
     }
 }

@@ -316,7 +316,9 @@ class PostingKeuangan
 
     public static function postPembayaran(Pembayaran $pembayaran): void
     {
-        $rencana = $pembayaran->rencana_pembelian()->first();
+        $rencana = $pembayaran->ms2_id
+            ? \App\Models\RencanaPembelian::find($pembayaran->ms2?->rencana_pembelian_id)
+            : $pembayaran->rencana_pembelian()->first();
         $total = floatval($pembayaran->total_setoran);
         if (is_null($rencana) || $total <= 0.0001) {
             return;

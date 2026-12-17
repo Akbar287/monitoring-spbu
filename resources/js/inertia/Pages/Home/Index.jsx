@@ -273,7 +273,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                 <h4>Pembayaran</h4>
                                 <div className="card-header-action">
                                     <a href={links.pembayaranIndex} className="btn btn-danger">
-                                        Lihat lebih <i className="fas fa-chevron-right"></i>
+                                        Lihat Semua <i className="fas fa-chevron-right"></i>
                                     </a>
                                 </div>
                             </div>
@@ -291,13 +291,13 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                         </thead>
                                         <tbody>
                                             {pembayaran.length > 0 ? (
-                                                pembayaran.map((pe, i) => (
-                                                    <tr key={i}>
+                                                pembayaran.map((pe) => (
+                                                    <tr key={pe.url}>
                                                         <td>{pe.tanggal}</td>
                                                         <td className="font-weight-600">{pe.produk}</td>
                                                         <td>Rp. {pe.total}</td>
                                                         <td>
-                                                            <div className="badge badge-warning">Unpaid</div>
+                                                            <div className={`badge badge-${pe.approved ? 'success' : 'warning'}`}>{pe.status}</div>
                                                         </td>
                                                         <td>
                                                             <a href={pe.url} className="btn btn-primary btn-sm">
@@ -331,13 +331,13 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                             <div className="card-body p-0">
                                 <div className="tickets-list">
                                     {delivery.length > 0 ? (
-                                        delivery.map((d, i) => (
-                                            <a key={i} href={d.url} className="ticket-item">
+                                        delivery.map((d) => (
+                                            <a key={d.url} href={d.url} className="ticket-item">
                                                 <div className="ticket-title">
-                                                    <h4>{d.produk}</h4>
+                                                    <h4>{d.no_pol}</h4>
                                                 </div>
                                                 <div className="ticket-info">
-                                                    <div>{d.jumlah}</div>
+                                                    {d.muatan && <div>{d.muatan}</div>}
                                                     <div className="bullet"></div>
                                                     <div>{d.tanggal}</div>
                                                 </div>
@@ -347,7 +347,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                         <p className="text-center my-5">Tidak ada Pengiriman</p>
                                     )}
                                     <a href={links.pengirimanIndex} className="ticket-item ticket-more">
-                                        View All <i className="fas fa-chevron-right"></i>
+                                        Lihat Semua <i className="fas fa-chevron-right"></i>
                                     </a>
                                 </div>
                             </div>

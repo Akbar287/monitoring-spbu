@@ -9,10 +9,15 @@ use Ramsey\Uuid\Uuid;
 class Produk extends Model
 {
     use HasFactory;
+
     protected $table = 'produk';
+
     protected $primaryKey = 'produk_id';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
+
     protected static function boot()
     {
         parent::boot();
@@ -21,12 +26,15 @@ class Produk extends Model
             $model->{$model->getKeyName()} = Uuid::uuid4()->toString();
         });
     }
+
     public $timestamps = false;
+
     protected $fillable = [
         'spbu_id',
         'nama_produk',
         'singkatan',
         'is_aktif',
+        'is_subsidi',
     ];
 
     public function spbu()

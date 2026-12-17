@@ -246,10 +246,10 @@
                                     <a type="button" href="{{ route('setoran.penitipan') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                                     <form action="{{ route('setoran.open.update.status_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penitipan Setoran akan di kembalikan ke Opening Setoran!\n Lanjutkan?')" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Opening</button>
+                                        <button type="submit" data-confirm-message="Penitipan Setoran akan di kembalikan ke Opening Setoran!" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Opening</button>
                                     </form>
                                     <form action="{{ route('setoran.penitipan.update_closing_to', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penitipan Setoran akan di lanjutkan ke Closing!\n Lanjutkan?')" title="Lanjutkan Data" class="btn btn-success mr-2"><i class="fas fa-arrow-right"></i> Lanjut Ke Closing</button>
+                                        <button type="submit" data-confirm-message="Penitipan Setoran akan di lanjutkan ke Closing!" title="Lanjutkan Data" class="btn btn-success mr-2"><i class="fas fa-arrow-right"></i> Lanjut Ke Closing</button>
                                     </form>
                                     @endif
                                 </div>

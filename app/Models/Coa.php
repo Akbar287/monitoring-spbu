@@ -2,25 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Ramsey\Uuid\Uuid;
 
 class Coa extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
     protected $table = 'coa';
     protected $primaryKey = 'coa_id';
-    public $incrementing = false;
-    protected $keyType = 'string';
-    protected static function boot()
-    {
-        parent::boot();
 
-        static::creating(function ($model) {
-            $model->{$model->getKeyName()} = $model->{$model->getKeyName()} ?? Uuid::uuid4()->toString();
-        });
-    }
     protected $fillable = [
         'parent_coa_id',
         'kode_akun',

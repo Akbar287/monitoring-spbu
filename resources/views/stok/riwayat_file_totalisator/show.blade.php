@@ -91,7 +91,7 @@
                                     <a type="button" target="_blank" href="{{ route('totalisator.file.download', [$standMeter->stand_meter_id, $file->file_stand_meter_id]) }}" class="btn btn-info mr-2"><i class="fas fa-download"></i> Unduh</a>
                                     <a type="button" href="{{ route('totalisator.file.riwayat.edit', [$standMeter->stand_meter_id, $file->file_stand_meter_id]) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('totalisator.file.riwayat.delete', [$standMeter->stand_meter_id, $file->file_stand_meter_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('File Stand Meter akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="File Stand Meter akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

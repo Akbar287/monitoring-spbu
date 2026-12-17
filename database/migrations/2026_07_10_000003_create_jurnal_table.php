@@ -12,17 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('jurnal', function (Blueprint $table) {
-            $table->char('jurnal_id', 36)->primary();
-            $table->char('spbu_id', 36);
+            $table->uuid('jurnal_id')->primary();
+            $table->uuid('spbu_id');
             $table->string('nomor_jurnal', 32)->unique();
             $table->date('tanggal');
             $table->text('keterangan')->nullable();
             // sumber posting otomatis: penjualan, penarikan, pembayaran, petty_cash,
             // gaji, losses, penyusutan, stok_taking, saldo_awal, closing, manual
             $table->string('tipe_sumber', 32);
-            $table->char('sumber_id', 36)->nullable();
+            $table->uuid('sumber_id')->nullable();
             $table->boolean('is_posted')->default(true);
-            $table->char('posted_by', 36)->nullable();
+            $table->uuid('posted_by')->nullable();
             $table->timestamps();
 
             // satu sumber transaksi hanya boleh menghasilkan satu jurnal (anti double-posting)

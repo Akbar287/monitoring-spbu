@@ -73,7 +73,7 @@
                                         <a type="button" href="{{ route('ms2.pengiriman.show', $pengiriman->pengiriman_id) }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                         <a type="button" href="{{ route('ms2.pengiriman.file_lo_show.lampiran.index', [$pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" class="btn btn-info mr-2"><i class="fas fa-file"></i> Lampiran File Lo</a>
                                         <form action="{{ route('ms2.pengiriman.file_lo_delete',[$pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" method="POST">@csrf @method('delete')
-                                            <button type="submit" onclick="return confirm('Produk akan dikeluarkan dari pengiriman!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                            <button type="submit" data-confirm-message="Produk akan dikeluarkan dari pengiriman!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                         </form>
                                     </div>
                                 </div>

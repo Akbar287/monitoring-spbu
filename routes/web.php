@@ -165,6 +165,15 @@ Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($r
     //Procurement
     $route->get('/procurement', App\Http\Controllers\ProcurementController::class)->name('menu.procurement');
 
+    $route->prefix('procurement')->group(function () use ($route) {
+        $route->resource('kitir', App\Http\Controllers\KitirController::class)->parameters(['kitir' => 'kitir']);
+        $route->get('kitir/{kitir}/produk/create', [App\Http\Controllers\KitirController::class, 'produkForm'])->name('kitir.produk.create');
+        $route->get('kitir/{kitir}/produk/{item}/edit', [App\Http\Controllers\KitirController::class, 'produkForm'])->name('kitir.produk.edit');
+        $route->post('kitir/{kitir}/produk', [App\Http\Controllers\KitirController::class, 'saveProduk'])->name('kitir.produk.store');
+        $route->put('kitir/{kitir}/produk/{item}', [App\Http\Controllers\KitirController::class, 'saveProduk'])->name('kitir.produk.update');
+        $route->delete('kitir/{kitir}/produk/{item}', [App\Http\Controllers\KitirController::class, 'destroyProduk'])->name('kitir.produk.destroy');
+    });
+
     $route->get('/procurement/perencanaan', [App\Http\Controllers\RencanaPembelianController::class, 'index'])->name('perencanaan.index');
     $route->get('/procurement/perencanaan/create', [App\Http\Controllers\RencanaPembelianController::class, 'create'])->name('perencanaan.create');
     $route->get('/procurement/perencanaan/ditolak', [App\Http\Controllers\RencanaPembelianController::class, 'index_ditolak'])->name('perencanaan.ditolak');
@@ -186,7 +195,7 @@ Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($r
     $route->delete('/procurement/perencanaan/{rencana}/produk/{detail}', [App\Http\Controllers\DetailRencanaPembelianController::class, 'destroy'])->name('perencanaan.detail.destroy');
 
     $route->get('/procurement/pembelian', [App\Http\Controllers\PembelianController::class, 'index'])->name('pembelian.index');
-    $route->get('/procurement/pembelian/{pembelian}/harga', [App\Http\Controllers\PembelianController::class, 'konfirmasi_harga'])->name('pembelian.konfirmasi');
+    $route->put('/procurement/pembelian/{pembelian}/harga', [App\Http\Controllers\PembelianController::class, 'konfirmasi_harga'])->name('pembelian.konfirmasi');
     $route->get('/procurement/pembelian/{pembelian}/ulang', [App\Http\Controllers\PembelianController::class, 'konfirmasi_ulang'])->name('pembelian.perencanaan');
     $route->get('/procurement/pembelian/{pembelian}/detail', [App\Http\Controllers\PembelianController::class, 'show'])->name('pembelian.show');
 
@@ -227,16 +236,16 @@ Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($r
     $route->put('/procurement/pembayaran/{rencana}/{pembayaran}/{file}/', [App\Http\Controllers\PembayaranController::class, 'file_update'])->name('pembayaran.file.update');
     $route->delete('/procurement/pembayaran/{rencana}/{pembayaran}/{file}', [App\Http\Controllers\PembayaranController::class, 'file_destroy'])->name('pembayaran.file.destroy');
 
-    $route->get('/procurement/ms2/pengiriman', [App\Http\Controllers\Ms2Controller::class, 'index_pengiriman'])->name('ms2.pengiriman');
-    $route->get('/procurement/ms2/pengiriman/tambah', [App\Http\Controllers\Ms2Controller::class, 'create_pengiriman'])->name('ms2.pengiriman.create');
-    $route->post('/procurement/ms2/pengiriman/', [App\Http\Controllers\Ms2Controller::class, 'store_pengiriman'])->name('ms2.pengiriman.store');
-    $route->get('/procurement/ms2/pengiriman/{ms2}', [App\Http\Controllers\Ms2Controller::class, 'show_pengiriman'])->name('ms2.pengiriman.show');
-    $route->delete('/procurement/ms2/pengiriman/{ms2}', [App\Http\Controllers\Ms2Controller::class, 'destroy_pengiriman'])->name('ms2.pengiriman.delete');
-    $route->get('/procurement/ms2/pengiriman/{ms2}/konfirm', [App\Http\Controllers\Ms2Controller::class, 'konfirm_pengiriman'])->name('ms2.pengiriman.konfirm_pengiriman');
-    $route->put('/procurement/ms2/pengiriman/{ms2}/update-pengiriman', [App\Http\Controllers\Ms2Controller::class, 'update_pengiriman_to_delivery'])->name('ms2.pengiriman.update_pengiriman_to_delivery');
-    $route->get('/procurement/ms2', [App\Http\Controllers\Ms2Controller::class, 'index_produk'])->name('ms2.produk.index');
-    $route->get('/procurement/ms2/{produk}', [App\Http\Controllers\Ms2Controller::class, 'show_produk'])->name('ms2.produk.show');
-    $route->get('/procurement/ms2/{produk}/{detail}', [App\Http\Controllers\Ms2Controller::class, 'show_detail'])->name('ms2.detail.show');
+    $route->redirect('/procurement/ms2/pengiriman', '/procurement/ms2')->name('ms2.pengiriman');
+    $route->get('/procurement/ms2', [App\Http\Controllers\Ms2Controller::class, 'index'])->name('ms2.produk.index');
+    $route->get('/procurement/ms2/{ms2}', [App\Http\Controllers\Ms2Controller::class, 'show'])->name('ms2.show');
+    $route->get('/procurement/ms2/{ms2}/kode', [App\Http\Controllers\Ms2Controller::class, 'kode'])->name('ms2.kode');
+    $route->put('/procurement/ms2/{ms2}/kode', [App\Http\Controllers\Ms2Controller::class, 'saveKode'])->name('ms2.kode.update');
+    $route->put('/procurement/ms2/{ms2}/pembayaran', [App\Http\Controllers\Ms2Controller::class, 'lanjut'])->name('ms2.pembayaran');
+
+    $route->get('/procurement/delivery/antrian', [App\Http\Controllers\PengirimanController::class, 'antrian'])->name('pengiriman.antrian');
+    $route->get('/procurement/delivery/antrian/{pembayaran}', [App\Http\Controllers\PengirimanController::class, 'create'])->name('pengiriman.create');
+    $route->post('/procurement/delivery/antrian/{pembayaran}', [App\Http\Controllers\PengirimanController::class, 'store'])->name('pengiriman.store');
 
     $route->get('/procurement/delivery/{pengiriman}/file_lo_show/{file_lo}/lampiran', [App\Http\Controllers\FileLampiranLoController::class, 'index'])->name('pengiriman.file_lo_show.lampiran.index');
     $route->get('/procurement/delivery/{pengiriman}/file_lo_show/{file_lo}/lampiran/create', [App\Http\Controllers\FileLampiranLoController::class, 'create'])->name('pengiriman.file_lo_show.lampiran.create');

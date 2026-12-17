@@ -310,13 +310,13 @@
                             @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                             @if($continue)
                             <form action="{{ route('pembayaran.delivery', $rencana->rencana_pembelian_id) }}" method="POST">@csrf @method('put')
-                                <button type="submit" href="{{ route('pembayaran.delivery', $rencana->rencana_pembelian_id) }}"  onClick="return confirm('Sudah Bayar? Ingin meneruskan rencana ini ke tahap MS2 ?')" class="btn mx-2 btn-info"><i class="fas fa-check"></i> Konfirmasi Pembayaran</button>
+                                <button type="submit" href="{{ route('pembayaran.delivery', $rencana->rencana_pembelian_id) }}"  data-confirm-message="Sudah Bayar? Ingin meneruskan rencana ini ke tahap MS2 ?" class="btn mx-2 btn-info"><i class="fas fa-check"></i> Konfirmasi Pembayaran</button>
                             </form>
                             @else
                             <button type="button" class="btn mx-2 btn-secondary" disabled><i class="fas fa-check"></i> Konfirmasi Pembayaran</button>
                             @endif
                             <form action="{{ route('pembayaran.ditolak', $rencana->rencana_pembelian_id) }}" method="POST">@csrf @method('put')
-                                <button type="submit" title="Batalkan Pembayaran" onClick="return confirm('Anda yakin membatalkan pembayaran untuk rencana pembelian ini?')" class="btn mx-2 btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi Rencana</button>
+                                <button type="submit" title="Batalkan Pembayaran" data-confirm-message="Anda yakin membatalkan pembayaran untuk rencana pembelian ini?" class="btn mx-2 btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi Rencana</button>
                             </form>
                             @endif
                         </div>

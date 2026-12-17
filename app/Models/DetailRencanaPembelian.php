@@ -9,10 +9,15 @@ use Ramsey\Uuid\Uuid;
 class DetailRencanaPembelian extends Model
 {
     use HasFactory;
+
     protected $table = 'detail_rencana_pembelian';
+
     protected $primaryKey = 'detail_rencana_pembelian_id';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
+
     protected static function boot()
     {
         parent::boot();
@@ -25,6 +30,7 @@ class DetailRencanaPembelian extends Model
     protected $fillable = [
         'rencana_pembelian_id',
         'produk_id',
+        'kitir_produk_id',
         'jumlah',
         'satuan_jumlah',
         'rit',
@@ -33,7 +39,7 @@ class DetailRencanaPembelian extends Model
         'is_confirmation',
         'ms2',
         'delivery',
-        'kode_detail'
+        'kode_detail',
     ];
 
     public function rencana_pembelian()
@@ -49,6 +55,11 @@ class DetailRencanaPembelian extends Model
     public function produk()
     {
         return $this->belongsTo(Produk::class, 'produk_id', 'produk_id');
+    }
+
+    public function kitir_produk()
+    {
+        return $this->belongsTo(KitirProduk::class, 'kitir_produk_id', 'kitir_produk_id');
     }
 
     public function file_lo()

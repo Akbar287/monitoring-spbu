@@ -456,10 +456,10 @@
 
                                     @if(!$penerimaan->dokumen_stok()->first()->is_confirmation)
                                     <form action="{{ route('penerimaan.delete', $penerimaan->penerimaan_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Penerimaan akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Penerimaan akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     <form action="{{ route('penerimaan.show_confirmation', $penerimaan->penerimaan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penerimaan ini akan dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Penerimaan ini akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>
                                     @endif
                                 </div>

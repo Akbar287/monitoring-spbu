@@ -1,3 +1,4 @@
+import { confirmAction } from '../../../confirmation';
 import { router, useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import FileDropzone from '../../Components/FileDropzone';
@@ -22,9 +23,9 @@ export default function Upload({
     });
     const uploadForm = useForm({ file: null });
 
-    const submitDelete = (e) => {
+    const submitDelete = async (e) => {
         e.preventDefault();
-        if (!window.confirm('Jadwal kerja pada filter terpilih akan dihapus. Lanjutkan?')) return;
+        if (!await confirmAction('Jadwal kerja yang sesuai dengan filter saat ini akan dihapus.', true)) return;
         router.delete(deleteAction, { data: deleteForm.data, preserveScroll: true });
     };
 

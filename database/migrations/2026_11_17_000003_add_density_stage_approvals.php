@@ -12,9 +12,9 @@ return new class extends Migration
         // Kolom persetujuan pada kualitas_minyak sekarang khusus pemeriksaan Pagi.
         Schema::table('kualitas_minyak_penerimaan', function (Blueprint $table) {
             foreach (['penerimaan', 'akhir'] as $tahap) {
-                $table->char($tahap.'_dibuat_oleh', 36)->nullable();
+                $table->uuid($tahap.'_dibuat_oleh', 36)->nullable();
                 $table->string($tahap.'_nama_operator')->nullable();
-                $table->char($tahap.'_disetujui_oleh', 36)->nullable();
+                $table->uuid($tahap.'_disetujui_oleh', 36)->nullable();
                 $table->string($tahap.'_nama_penyetuju')->nullable();
                 $table->timestamp($tahap.'_disetujui_pada')->nullable();
                 $table->text('catatan_'.$tahap)->nullable();

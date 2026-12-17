@@ -11,15 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('ms2', function (Blueprint $table) {
-            $table->uuid('ms2_id')->primary();
+        Schema::create('kitir', function (Blueprint $table) {
+            $table->uuid('kitir_id')->primary();
             $table->uuid('member_id');
+            $table->decimal('total', 16, 6);
             $table->date('tanggal');
-            $table->text('kode_sms')->nullable();
-            $table->boolean('is_done');
+            $table->text('keterangan')->nullable();
             $table->timestamps();
-
-            $table->foreign('member_id')->references('member_id')->on('member')->cascadeOnDelete();
         });
     }
 
@@ -28,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('ms2');
+        Schema::dropIfExists('kitir');
     }
 };

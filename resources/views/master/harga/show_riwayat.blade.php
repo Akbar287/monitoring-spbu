@@ -106,7 +106,7 @@
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('harga.riwayat.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <form action="{{ route('harga.destroy', $harga->harga_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Harga akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Harga akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

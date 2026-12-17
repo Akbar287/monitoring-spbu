@@ -90,7 +90,7 @@
                                     <a type="button" target="_blank" href="{{ route('stok-transfer.file.download', [$dombakTransfer->dombak_transfer_id, $dokumenStok->dokumen_stok_id, $fileDokumenStok->file_dokumen_stok_id]) }}" class="btn btn-info mr-2"><i class="fas fa-download"></i> Unduh</a>
                                     <a type="button" href="{{ route('stok-transfer.file.edit', [$dombakTransfer->dombak_transfer_id, $dokumenStok->dokumen_stok_id, $fileDokumenStok->file_dokumen_stok_id]) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('stok-transfer.file.delete', [$dombakTransfer->dombak_transfer_id, $dokumenStok->dokumen_stok_id, $fileDokumenStok->file_dokumen_stok_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('File Stok Transfer akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="File Stok Transfer akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

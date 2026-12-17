@@ -87,7 +87,7 @@
                                     <a type="button" href="{{ route('petty-cash.file.edit', [$pettyCash->petty_cash_id, $file->file_petty_cash_id]) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <a type="button" target="_blank" href="{{ route('petty-cash.file.download', [$pettyCash->petty_cash_id, $file->file_petty_cash_id]) }}" class="btn mr-2 btn-info"><i class="fas fa-pen"></i> Unduh File</a>
                                     <form action="{{ route('petty-cash.file.delete', [$pettyCash->petty_cash_id, $file->file_petty_cash_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Petty Cash akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Petty Cash akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

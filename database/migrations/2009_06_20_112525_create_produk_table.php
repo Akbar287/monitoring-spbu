@@ -16,7 +16,8 @@ return new class extends Migration
             $table->uuid('spbu_id');
             $table->string('nama_produk', 64);
             $table->string('singkatan', 4)->nullable();
-            $table->boolean('is_aktif');
+            $table->boolean('is_subsidi')->default(false);
+            $table->boolean('is_aktif')->default(true);
 
             $table->foreign('spbu_id')->references('spbu_id')->on('spbu')->cascadeOnDelete();
         });

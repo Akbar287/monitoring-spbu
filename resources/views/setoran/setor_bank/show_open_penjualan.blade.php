@@ -258,30 +258,30 @@
                                     @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen')
                                     @if($penjualan->is_accepted_top)
                                     <form action="{{ route('setoran.setoran_bank.update_status_top_0x002', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penjualan akan Tidak Dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Konfirmasi Top</button>
+                                        <button type="submit" data-confirm-message="Penjualan akan Tidak Dikonfirmasi!" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Konfirmasi Top</button>
                                     </form>
                                     @else
                                     <form action="{{ route('setoran.setoran_bank.update_status_top_0x003', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penjualan akan dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi Top</button>
+                                        <button type="submit" data-confirm-message="Penjualan akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi Top</button>
                                     </form>
                                     @endif
                                     @endif
                                     @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
                                     <form action="{{ route('setoran.closing.confirm.confirmed_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Setoran Bank akan di kembalikan ke Closing Setoran!\n Lanjutkan?')" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Closing</button>
+                                        <button type="submit" data-confirm-message="Setoran Bank akan di kembalikan ke Closing Setoran!" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Closing</button>
                                     </form>
                                     @if($penjualan->is_accepted_admin)
                                     <form action="{{ route('setoran.setoran_bank.update_status_admin_0x002', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penjualan akan Tidak Dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Konfirmasi Admin</button>
+                                        <button type="submit" data-confirm-message="Penjualan akan Tidak Dikonfirmasi!" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Konfirmasi Admin</button>
                                     </form>
                                     @else
                                     <form action="{{ route('setoran.setoran_bank.update_status_admin_0x003', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Penjualan akan dikonfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi Admin</button>
+                                        <button type="submit" data-confirm-message="Penjualan akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi Admin</button>
                                     </form>
                                     @endif
                                     @if($penjualan->is_accepted_admin && $penjualan->is_accepted_top)
                                     <form action="{{ route('setoran.setoran_bank.check', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Setoran Ke bank akan ditandai sebagai Selesai!\n Lanjutkan?')" title="Lanjutkan Data" class="btn btn-success mx-2"><i class="fas fa-check"></i> Selesai</button>
+                                        <button type="submit" data-confirm-message="Setoran Ke bank akan ditandai sebagai Selesai!" title="Lanjutkan Data" class="btn btn-success mx-2"><i class="fas fa-check"></i> Selesai</button>
                                     </form>
                                     @endif
                                     @endif

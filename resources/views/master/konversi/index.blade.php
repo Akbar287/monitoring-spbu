@@ -47,7 +47,7 @@
                     <div class="row">
                         <a href="{{ route('dombak.show', $dombak->dombak_id) }}" class="btn mr-2 btn-primary">Kembali</a>
                         <form action="{{ route('konversi.destroy.all', $dombak->dombak_id) }}" method="POST">@csrf @method('delete')
-                            <button type="submit" onclick="return confirm('Semua Data Konversi akan dihapus!\n Lanjutkan?')" title="Hapus Semua Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus Semua Data</button>
+                            <button type="submit" data-confirm-message="Semua Data Konversi akan dihapus!" data-confirm-danger="true" title="Hapus Semua Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus Semua Data</button>
                         </form>
                     </div>
                 </div>

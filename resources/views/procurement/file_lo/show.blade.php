@@ -97,7 +97,7 @@
                                     <a type="button" href="{{ route('file_lo.edit', [$rencana->rencana_pembelian_id, $pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <a type="button" target="_blank" href="{{ route('file_lo.download', [$rencana->rencana_pembelian_id, $pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" class="btn mr-2 btn-info"><i class="fas fa-pen"></i> Unduh File</a>
                                     <form action="{{ route('file_lo.destroy', [$rencana->rencana_pembelian_id, $pengiriman->pengiriman_id, $file_lo->file_lo_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('File LO akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="File LO akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

@@ -55,7 +55,7 @@
                                     <a type="button" target="_blank" href="{{ route('pengiriman.file_lo_show.lampiran.unduh', [$pengiriman->pengiriman_id, $file_lo->file_lo_id, $fileLampiranLo->file_lampiran_lo_id]) }}" class="btn btn-info mr-2"><i class="fas fa-download"></i> Unduh</a>
                                     <a type="button" href="{{ route('pengiriman.file_lo_show.lampiran.edit', [$pengiriman->pengiriman_id, $file_lo->file_lo_id, $fileLampiranLo->file_lampiran_lo_id]) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('pengiriman.file_lo_show.lampiran.destroy', [$pengiriman->pengiriman_id, $file_lo->file_lo_id, $fileLampiranLo->file_lampiran_lo_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('File Lampiran LO akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="File Lampiran LO akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

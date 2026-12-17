@@ -13,3 +13,5 @@ require("fullcalendar");
 require("./stisla");
 require("./scripts");
 require("./custom");
+
+require("./legacyConfirmation");

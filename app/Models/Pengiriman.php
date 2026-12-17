@@ -9,10 +9,15 @@ use Ramsey\Uuid\Uuid;
 class Pengiriman extends Model
 {
     use HasFactory;
+
     protected $table = 'pengiriman';
+
     protected $primaryKey = 'pengiriman_id';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
+
     protected static function boot()
     {
         parent::boot();
@@ -21,8 +26,11 @@ class Pengiriman extends Model
             $model->{$model->getKeyName()} = Uuid::uuid4()->toString();
         });
     }
+
     public $timestamps = false;
+
     protected $fillable = [
+        'pembayaran_id',
         'member_id',
         'tanggal',
         'no_do',
@@ -38,6 +46,11 @@ class Pengiriman extends Model
         return $this->belongsTo(Member::class, 'member_id', 'member_id');
     }
 
+    public function pembayaran()
+    {
+        return $this->belongsTo(Pembayaran::class, 'pembayaran_id', 'pembayaran_id');
+    }
+
     public function supir()
     {
         return $this->hasMany(Supir::class, 'pengiriman_id', 'pengiriman_id');
@@ -46,10 +59,5 @@ class Pengiriman extends Model
     public function file_lo()
     {
         return $this->hasMany(FileLo::class, 'pengiriman_id', 'pengiriman_id');
-    }
-
-    public function ms2()
-    {
-        return $this->belongsToMany(Ms2::class, 'pengiriman_ms2', 'pengiriman_id', 'ms2_id');
     }
 }

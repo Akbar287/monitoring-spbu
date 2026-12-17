@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ms2;
 use App\Models\PajakPembelianLib;
 use App\Models\Produk;
 use App\Models\RencanaPembelian;
 use App\Models\Spbu;
 use App\Models\StatusPurchase;
+use App\Support\Ms2Approval;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Yajra\DataTables\DataTables;
 
@@ -165,7 +169,7 @@ class RencanaPembelianController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            "spbu_id" => ["required"],
+            "spbu_id" => ["required", "uuid", "exists:spbu,spbu_id"],
             "kode_pembelian" => ["required"]
         ]);
 
@@ -211,6 +215,7 @@ class RencanaPembelianController extends Controller
             ['label' => 'SPBU', 'value' => optional($rencana->spbu()->first())->nama_spbu],
             ['label' => 'Keterangan', 'value' => $rencana->keterangan],
             ['label' => 'Jenis Konfirmasi', 'value' => $statusKonfirmasi],
+            ['label' => 'Total sebelum pajak', 'value' => 'Rp ' . number_format($rencana->grand_total ?? 0, 2, ',', '.')],
         ];
         if ($rencana->is_confirmation && $rencana->is_denied) {
             $fields[] = ['label' => 'Catatan', 'value' => $rencana->keterangan_denied];
@@ -218,8 +223,11 @@ class RencanaPembelianController extends Controller
 
         $actions = [
             ['label' => 'Detail Produk', 'url' => route('perencanaan.detail.index', $rencana->rencana_pembelian_id), 'color' => 'warning', 'icon' => 'box'],
-            ['label' => $rencana->is_confirmation ? 'Konfirmasi Ulang' : 'Konfirmasi', 'url' => route('perencanaan.konfirmasi', $rencana->rencana_pembelian_id), 'color' => 'info', 'icon' => 'check'],
         ];
+        if ($rencana->status_purchase?->nama_status === 'Rencana') {
+            $actions[] = ['label' => $rencana->is_confirmation ? 'Konfirmasi Ulang' : 'Konfirmasi',
+                'url' => route('perencanaan.konfirmasi', $rencana), 'color' => 'info', 'icon' => 'check'];
+        }
         if (! $rencana->is_confirmation) {
             $actions[] = ['label' => 'Ubah', 'url' => route('perencanaan.edit', $rencana->rencana_pembelian_id), 'color' => 'success', 'icon' => 'pen'];
         }
@@ -293,7 +301,17 @@ class RencanaPembelianController extends Controller
      */
     public function destroy(RencanaPembelian $rencana)
     {
-        $rencana->delete();
+        DB::transaction(function () use ($rencana) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            abort_if($rencana->is_confirmation, 409);
+            $ids = $rencana->detail_rencana_pembelian()->whereNotNull('kitir_produk_id')->pluck('kitir_produk_id');
+            $kitirProducts = \App\Models\KitirProduk::whereKey($ids->all())->orderBy('kitir_produk_id')->lockForUpdate()->get();
+            $rencana->delete();
+            foreach ($kitirProducts as $item) {
+                $used = \App\Models\DetailRencanaPembelian::where('kitir_produk_id', $item->getKey())->sum('jumlah');
+                $item->update(['stok_rencana' => $used, 'stok_sisa' => round($item->stok_lo - $used, 6)]);
+            }
+        });
 
         return redirect('/procurement/perencanaan')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Rencana Pembelian sudah dihapus.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
@@ -338,6 +356,8 @@ class RencanaPembelianController extends Controller
 
     public function konfirmasi(RencanaPembelian $rencana)
     {
+        abort_unless($rencana->status_purchase?->nama_status === 'Rencana', 409);
+
         return Inertia::render('Form/Index', [
             'title' => 'Konfirmasi Perencanaan',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => 'Detail', 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
@@ -346,7 +366,7 @@ class RencanaPembelianController extends Controller
             'action' => route('perencanaan.konfirmasi.update', $rencana->rencana_pembelian_id),
             'fields' => [
                 ['name' => 'jenis', 'label' => 'Jenis Konfirmasi', 'type' => 'select', 'value' => 'false',
-                    'options' => [['value' => 'true', 'label' => 'Terima — lanjut ke Pembelian'], ['value' => 'false', 'label' => 'Tolak']]],
+                    'options' => [['value' => 'true', 'label' => 'Terima dan lanjut ke MS2'], ['value' => 'false', 'label' => 'Tolak']]],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => null,
                     'hint' => 'Wajib diisi catatan bila perencanaan ditolak.'],
             ],
@@ -354,37 +374,53 @@ class RencanaPembelianController extends Controller
     }
     public function konfirmasi_update(Request $request, RencanaPembelian $rencana)
     {
-        $temp = [
-            "is_confirmation" => 1,
-            "is_denied" => request('jenis') == "false" ? 1 : 0,
-            "keterangan_denied" => request('keterangan')
-        ];
+        $data = $request->validate([
+            'jenis' => 'required|in:true,false',
+            'keterangan' => 'nullable|string|required_if:jenis,false',
+        ]);
 
-        if ($request->jenis == "true") {
-            $statusPurchase = StatusPurchase::where("nama_status", "Pembelian")->first();
-            $temp['status_purchase_id'] = $statusPurchase->status_purchase_id;
-        }
-        $rencana->update($temp);
+        $ms2 = DB::transaction(function () use ($rencana, $data, $request) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
+            $status = $rencana->status_purchase?->nama_status;
+            if ($data['jenis'] === 'true' && $status === 'MS2') {
+                return Ms2::where('rencana_pembelian_id', $rencana->getKey())->firstOrFail();
+            }
+            abort_unless($status === 'Rencana', 409);
+            if ($data['jenis'] === 'false') {
+                $rencana->update(['is_confirmation' => true, 'is_denied' => true, 'keterangan_denied' => $data['keterangan']]);
+                return null;
+            }
 
-        $lib = PajakPembelianLib::where('is_aktif', 1)->first();
-
-        $total = $rencana->grand_total + $rencana->grand_total * ($lib->ppn / 100) + $rencana->grand_total * ($lib->ppbkb / 100) + $rencana->grand_total * ($lib->pph / 100);
-
-        if (is_null($rencana->pajak_pembelian()->where('pajak_pembelian_lib_id', $lib->pajak_pembelian_lib_i)->where('net_price', $rencana->grand_total)->where('ppn', $rencana->grand_total * ($lib->ppn / 100))->where('ppbkb', $rencana->grand_total * ($lib->ppbkb / 100))->where('pph', $rencana->grand_total * ($lib->pph / 100))->where('total_amount', $total)->first())) {
-            $rencana->pajak_pembelian()->create([
-                'pajak_pembelian_lib_id' => $lib->pajak_pembelian_lib_id,
-                'net_price' => $rencana->grand_total,
-                'ppn' => $rencana->grand_total * ($lib->ppn / 100),
-                'ppbkb' => $rencana->grand_total * ($lib->ppbkb / 100),
-                'pph' => $rencana->grand_total * ($lib->pph / 100),
-                'total_amount' => $total
+            if (! $rencana->detail_rencana_pembelian()->exists()) {
+                throw ValidationException::withMessages(['jenis' => 'Tambahkan produk sebelum menyetujui perencanaan.']);
+            }
+            $lib = PajakPembelianLib::where('is_aktif', true)->first();
+            if (! $lib) {
+                throw ValidationException::withMessages(['jenis' => 'Aktifkan tarif pajak pembelian sebelum menyetujui perencanaan.']);
+            }
+            $rencana->update([
+                'is_confirmation' => true,
+                'is_denied' => false,
+                'keterangan_denied' => null,
             ]);
+            $net = $rencana->grand_total;
+            $ppn = $net * $lib->ppn / 100;
+            $ppbkb = $net * $lib->ppbkb / 100;
+            $pph = $net * $lib->pph / 100;
+            $pajak = $rencana->pajak_pembelian()->firstOrNew();
+            $pajak->fill([
+                'pajak_pembelian_lib_id' => $lib->getKey(),
+                'net_price' => $net, 'ppn' => $ppn, 'ppbkb' => $ppbkb, 'pph' => $pph,
+                'total_amount' => $net + $ppn + $ppbkb + $pph,
+            ])->save();
+
+            return Ms2Approval::start($rencana, $request->user()->member_id);
+        });
+
+        if ($ms2) {
+            return redirect()->route('ms2.show', $ms2);
         }
 
-        if ($rencana->pajak_pembelian()->count() > 1) {
-            $rencana->pajak_pembelian()->first()->delete();
-        }
-
-        return redirect('/procurement/perencanaan/' . $rencana->rencana_pembelian_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Rencana Pembelian sudah terkonfirmasi.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+        return redirect()->route('perencanaan.ditolak.show', $rencana)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Rencana Pembelian sudah terkonfirmasi.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
 }

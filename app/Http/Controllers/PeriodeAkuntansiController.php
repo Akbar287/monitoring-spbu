@@ -79,7 +79,7 @@ class PeriodeAkuntansiController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'spbu_id' => ['required', 'exists:spbu,spbu_id'],
+            'spbu_id' => ['required', 'uuid', 'exists:spbu,spbu_id'],
             'periode' => ['required', 'date_format:Y-m'],
         ]);
         $periode = Carbon::createFromFormat('Y-m', $request->periode);

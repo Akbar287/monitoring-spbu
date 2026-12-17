@@ -119,11 +119,11 @@
                                     @if(!$pengiriman->is_done)
                                     @if($pengiriman->is_confirmation_admin)
                                     <form action="{{ route('pengiriman.admin_down', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Konfirmasi akan dibatalkan?')" title="Selesaikan" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Konfirmasi akan dibatalkan?" title="Selesaikan" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <form action="{{ route('pengiriman.admin_top', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Pengiriman akan dikonfirmasi?')" title="Konfirmasi" class="btn btn-success mr-2"><i class="fas fa-check"></i> Konfirmasi Admin</button>
+                                        <button type="submit" data-confirm-message="Pengiriman akan dikonfirmasi?" title="Konfirmasi" class="btn btn-success mr-2"><i class="fas fa-check"></i> Konfirmasi Admin</button>
                                     </form>
                                     @endif
                                     @endif
@@ -133,11 +133,11 @@
                                     @if(!$pengiriman->is_done)
                                     @if($pengiriman->is_confirmation_top)
                                     <form action="{{ route('pengiriman.top_down', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Konfirmasi akan dibatalkan ?')" title="Batalkan Konfirmasi" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Konfirmasi akan dibatalkan ?" title="Batalkan Konfirmasi" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <form action="{{ route('pengiriman.top_top', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Pengiriman akan dikonfirmasi ?')" title="Konfirmasi" class="btn btn-success mr-2"><i class="fas fa-check"></i> Konfirmasi Top Manajemen</button>
+                                        <button type="submit" data-confirm-message="Pengiriman akan dikonfirmasi ?" title="Konfirmasi" class="btn btn-success mr-2"><i class="fas fa-check"></i> Konfirmasi Top Manajemen</button>
                                     </form>
                                     @endif
                                     @endif
@@ -145,7 +145,7 @@
 
                                     @if($pengiriman->is_confirmation_admin && $pengiriman->is_confirmation_top && !$pengiriman->is_done)
                                     <form action="{{ route('pengiriman.done', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Pengiriman akan diselesaikan dan dilanjukan ke fase Penerimaan BBM!\n Lanjutkan?')" title="Selesaikan" class="btn btn-info mr-2"><i class="fas fa-check"></i> Tandai Selesai</button>
+                                        <button type="submit" data-confirm-message="Pengiriman akan diselesaikan dan dilanjukan ke fase Penerimaan BBM!" title="Selesaikan" class="btn btn-info mr-2"><i class="fas fa-check"></i> Tandai Selesai</button>
                                     </form>
                                     @endif
                                     @endif

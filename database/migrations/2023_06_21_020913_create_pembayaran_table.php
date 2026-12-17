@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('pembayaran', function (Blueprint $table) {
             $table->uuid('pembayaran_id')->primary();
-            $table->uuid('rencana_pembelian_id');
+            $table->uuid('ms2_id');
             $table->uuid('member_id');
             $table->date('tanggal');
             $table->string('no_cek_bg', 64);
@@ -25,7 +25,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->foreign('member_id')->references('member_id')->on('member')->cascadeOnDelete();
-            $table->foreign('rencana_pembelian_id')->references('rencana_pembelian_id')->on('rencana_pembelian')->cascadeOnDelete();
+            $table->foreign('ms2_id')->references('ms2_id')->on('ms2')->cascadeOnDelete();
         });
     }
 

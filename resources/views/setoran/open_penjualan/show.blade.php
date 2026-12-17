@@ -176,7 +176,7 @@
                             </form>
                             @endif
                             <form action="{{ route('setoran.open.delete', $penjualan->penjualan_id) }}" method="POST">@csrf @method('delete')
-                                <button type="submit" onclick="return confirm('Open Penjualan akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                <button type="submit" data-confirm-message="Open Penjualan akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                             </form>
                         </div>
                     </div>

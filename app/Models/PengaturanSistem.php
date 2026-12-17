@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Ramsey\Uuid\Uuid;
 
 /**
  * Pengaturan tingkat sistem berbentuk kunci/nilai.
@@ -13,21 +13,11 @@ use Ramsey\Uuid\Uuid;
  */
 class PengaturanSistem extends Model
 {
-    use HasFactory;
+    use HasFactory, HasUuids;
 
     protected $table = 'pengaturan_sistem';
     protected $primaryKey = 'pengaturan_sistem_id';
-    public $incrementing = false;
-    protected $keyType = 'string';
 
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::creating(function ($model) {
-            $model->{$model->getKeyName()} = Uuid::uuid4()->toString();
-        });
-    }
 
     protected $fillable = [
         'kunci',

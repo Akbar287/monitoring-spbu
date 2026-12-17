@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DetailRencanaPembelian;
 use App\Models\Dombak;
 use App\Models\JamKerja;
 use App\Models\Losses;
 use App\Models\Member;
+use App\Models\Ms2;
 use App\Models\Notifikasi;
 use App\Models\Nozzle;
+use App\Models\Pembayaran;
 use App\Models\Pengiriman;
 use App\Models\Produk;
-use App\Models\StatusPurchase;
+use App\Models\RencanaPembelian;
 use App\Models\UserLogin;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -46,12 +49,16 @@ class HomeController extends Controller
             $data = Produk::select('produk.nama_produk', 'stok_inventory.stok')->where('is_aktif', 1)->join('stok_inventory', 'stok_inventory.produk_id', 'produk.produk_id')->get();
         }
         if ($request->type == 'how_many_stok_in_pertamina') {
-            $produk = Produk::where('produk.is_aktif', 1)->get();
-            $data = [];
+            $stok = DetailRencanaPembelian::where('delivery', false)
+                ->whereDoesntHave('file_lo')
+                ->whereHas('rencana_pembelian.status_purchase', fn ($query) => $query->whereIn('nama_status', ['MS2', 'Pembayaran', 'Pengiriman']))
+                ->groupBy('produk_id')
+                ->selectRaw('produk_id, SUM(jumlah) AS stok')
+                ->pluck('stok', 'produk_id');
 
-            foreach ($produk as $row) {
-                $data[] = ['nama_produk' => $row->nama_produk, 'stok' => $row->detail_rencana_pembelian()->selectRaw('SUM("jumlah") as stok')->join('rencana_pembelian', 'rencana_pembelian.rencana_pembelian_id', 'detail_rencana_pembelian.rencana_pembelian_id')->join('status_purchase', 'status_purchase.status_purchase_id', 'rencana_pembelian.status_purchase_id')->where('status_purchase.nama_status', 'MS2')->where('detail_rencana_pembelian.ms2', 0)->where('detail_rencana_pembelian.delivery', 0)->first()->stok ?? 0];
-            }
+            $data = Produk::where('is_aktif', true)->orderBy('nama_produk')->get()
+                ->map(fn ($produk) => ['nama_produk' => $produk->nama_produk, 'stok' => $stok[$produk->getKey()] ?? 0])
+                ->all();
         }
         if ($request->type == 'how_many_sales_today') {
             $shift = JamKerja::get();
@@ -99,17 +106,11 @@ class HomeController extends Controller
             'pengiriman' => Pengiriman::where('is_done', 0)->count(),
             'dombak' => Dombak::where('is_aktif', 1)->count()
         ];
-        $waktuMulai = $request->has('waktu_mulai') ? Carbon::createFromFormat('Y-m-d', $request->waktu_mulai) : Carbon::now()->firstOfMonth();
-        $waktuSelesai = $request->has('waktu_selesai') ? Carbon::createFromFormat('Y-m-d', $request->waktu_selesai) : Carbon::now()->endOfMonth();
-        if ($waktuMulai->gt($waktuSelesai)) {
-            $temp = $waktuMulai;
-            $waktuMulai = $waktuSelesai;
-            $waktuSelesai = $temp;
-        }
-        $waktuMulai = $waktuMulai->format('Y-m-d');
-        $waktuSelesai = $waktuSelesai->format('Y-m-d');
+        $member = $request->user()->member;
+        $level = $member?->jabatan()->first()?->level?->nama_level;
+        $allMenu = [];
 
-        if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab') {
+        if ($level === 'Penanggung Jawab') {
             $allMenu = [
                 [
                     "nama" => "Master Data",
@@ -162,7 +163,7 @@ class HomeController extends Controller
             ];
         }
 
-        if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator') {
+        if ($level === 'Operator') {
             $allMenu = [
                 [
                     "nama" => "Procurement",
@@ -196,7 +197,7 @@ class HomeController extends Controller
                 ]
             ];
         }
-        if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Keamanan') {
+        if ($level === 'Keamanan') {
             $allMenu = [
                 [
                     "nama" => "Procurement",
@@ -225,7 +226,7 @@ class HomeController extends Controller
             ];
         }
 
-        if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Komisaris' || Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur Utama' || Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur') {
+        if (in_array($level, ['Komisaris', 'Direktur Utama', 'Direktur'], true)) {
             $allMenu = [
                 [
                     "nama" => "Procurement",
@@ -254,55 +255,73 @@ class HomeController extends Controller
             ];
         }
 
-
-        $level = Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level;
-        $isManagement = in_array($level, ['Penanggung Jawab', 'Komisaris', 'Direktur Utama', 'Direktur']);
-
-        $pembayaranRows = [];
-        $deliveryRows = [];
-        if ($isManagement) {
-            $pembayaran = StatusPurchase::where('nama_status', 'Pembayaran')->first()->rencana_pembelian()->get();
-            $pembayaranRows = $pembayaran->map(function ($pe) {
-                $produk = $pe->detail_rencana_pembelian()
-                    ->select('produk.nama_produk')
-                    ->join('produk', 'produk.produk_id', 'detail_rencana_pembelian.produk_id')
-                    ->pluck('nama_produk')->implode(', ');
-
-                return [
-                    'tanggal' => $pe->tanggal_pembelian,
-                    'produk' => $produk,
-                    'total' => number_format($pe->grand_total, 2, '.', ','),
-                    'url' => route('pembayaran.show', $pe->rencana_pembelian_id),
-                ];
-            })->values()->all();
-
-            $delivery = Pengiriman::where('is_confirmation_admin', 1)->where('is_done', 0)->get();
-            foreach ($delivery as $d) {
-                foreach ($d->file_lo as $lo) {
-                    $deliveryRows[] = [
-                        'produk' => optional($lo->produk()->first())->nama_produk,
-                        'jumlah' => number_format($lo->jumlah, 0, '.', ',') . ' ' . $lo->satuan_jumlah,
-                        'tanggal' => $lo->tanggal_upload,
-                        'url' => route('pengiriman.file_lo.show', [$lo->pengiriman()->first()->pengiriman_id, $lo->file_lo_id]),
-                    ];
-                }
-            }
-        }
+        $isManagement = in_array($level, ['Penanggung Jawab', 'Komisaris', 'Direktur Utama', 'Direktur'], true);
 
         return Inertia::render('Home/Index', [
             'isManagement' => $isManagement,
-            'nama' => optional(Auth::user()->member()->first()->ktp()->first())->nama,
+            'nama' => $member?->ktp?->nama,
             'level' => $level,
             'stats' => $data,
             'menus' => $allMenu,
-            'pembayaran' => $pembayaranRows,
-            'delivery' => $deliveryRows,
+            'pembayaran' => $isManagement ? $this->dashboardPayments() : [],
+            'delivery' => $isManagement ? $this->dashboardShipments() : [],
             'links' => [
                 'chartApi' => url('/api/chart'),
                 'pembayaranIndex' => route('pembayaran.index'),
                 'pengirimanIndex' => route('pengiriman.index'),
             ],
         ]);
+    }
+
+    private function dashboardPayments(): array
+    {
+        $orders = RencanaPembelian::whereHas('status_purchase', fn ($query) => $query->where('nama_status', 'Pembayaran'))
+            ->whereIn('rencana_pembelian_id', Ms2::where('is_done', true)->select('rencana_pembelian_id'))
+            ->with('detail_rencana_pembelian.produk')
+            ->orderByDesc('tanggal_pembelian')
+            ->get();
+
+        $paymentsByOrder = Pembayaran::join('ms2', 'ms2.ms2_id', 'pembayaran.ms2_id')
+            ->where('ms2.is_done', true)
+            ->whereIn('ms2.rencana_pembelian_id', $orders->modelKeys())
+            ->get(['ms2.rencana_pembelian_id', 'pembayaran.is_confirmation_admin', 'pembayaran.is_confirmation_top'])
+            ->groupBy('rencana_pembelian_id');
+
+        return $orders->map(function (RencanaPembelian $order) use ($paymentsByOrder) {
+            $payments = $paymentsByOrder->get($order->getKey(), collect());
+            $approved = $payments->contains(fn ($payment) => $payment->is_confirmation_admin && $payment->is_confirmation_top);
+
+            return [
+                'tanggal' => $order->tanggal_pembelian,
+                'produk' => $order->detail_rencana_pembelian->pluck('produk.nama_produk')->filter()->unique()->implode(', '),
+                'total' => number_format($order->grand_total, 2, '.', ','),
+                'status' => $approved ? 'Siap Dikirim' : ($payments->isEmpty() ? 'Belum Dibayar' : 'Menunggu Konfirmasi'),
+                'approved' => $approved,
+                'url' => route('pembayaran.show', $order),
+            ];
+        })->all();
+    }
+
+    private function dashboardShipments(): array
+    {
+        return Pengiriman::where('is_done', false)
+            ->with('file_lo.produk')
+            ->orderByDesc('tanggal')
+            ->get()
+            ->map(function (Pengiriman $shipment) {
+                $cargo = $shipment->file_lo->map(function ($lo) {
+                    $quantity = rtrim(rtrim(number_format((float) $lo->jumlah, 6, '.', ','), '0'), '.');
+
+                    return trim(($lo->produk?->nama_produk ?? '') . ' ' . $quantity . ' ' . $lo->satuan_jumlah);
+                })->implode(', ');
+
+                return [
+                    'no_pol' => $shipment->no_pol,
+                    'muatan' => $cargo,
+                    'tanggal' => $shipment->tanggal,
+                    'url' => route('pengiriman.show', $shipment),
+                ];
+            })->all();
     }
 
     public function chart()
@@ -849,22 +868,15 @@ class HomeController extends Controller
         $waktuSelesai = $waktuSelesai->format('Y-m-d');
 
         if ($request->ajax() && ! $request->inertia()) {
-            $data = Notifikasi::orderBy('created_at', 'desc')->get();
+            $data = Notifikasi::where('member_id', $request->user()->member_id)
+                ->whereDate('created_at', '>=', $waktuMulai)
+                ->whereDate('created_at', '<=', $waktuSelesai)
+                ->orderByDesc('created_at')->get();
+
             return DataTables::of($data)
                 ->addIndexColumn()
-                ->addColumn('created_at', function ($row) {
-                    $actionBtn = Carbon::createFromFormat('Y-m-d', $row->tanggal_pembelian)->format('d F Y');
-                    return $actionBtn;
-                })
-                ->addColumn('status', function ($row) {
-                    $actionBtn = $row->is_read ? 'Dibaca' : 'Belum Dibaca';
-                    return $actionBtn;
-                })
-                ->addColumn('action', function ($row) {
-                    $actionBtn = '<a href="' . route('pembayaran.show', $row->notifikasi_id) . '" class="edit btn btn-success btn-sm">Detail</a>';
-                    return $actionBtn;
-                })
-                ->rawColumns(['action'])
+                ->editColumn('created_at', fn ($row) => $row->created_at?->format('d F Y'))
+                ->addColumn('status', fn ($row) => $row->is_read ? 'Dibaca' : 'Belum Dibaca')
                 ->make(true);
         }
         return Inertia::render('Table/Index', [
@@ -875,8 +887,8 @@ class HomeController extends Controller
                 'columns' => [
                     ['label' => 'Tanggal', 'data' => 'created_at'],
                     ['label' => 'Judul', 'data' => 'judul'],
+                    ['label' => 'Pesan', 'data' => 'content'],
                     ['label' => 'Status', 'data' => 'status'],
-                    ['label' => 'Aksi', 'data' => 'action', 'orderable' => false, 'searchable' => false, 'raw' => true],
                 ],
             ],
         ]);

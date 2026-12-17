@@ -1,3 +1,4 @@
+import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -13,9 +14,7 @@ function PutForm({ action, children, confirm, fields = {} }) {
         <form
             action={action}
             method="POST"
-            onSubmit={(e) => {
-                if (confirm && !window.confirm(confirm)) e.preventDefault();
-            }}
+            onSubmit={(event) => confirmSubmission(event, confirm)}
         >
             <input type="hidden" name="_token" value={csrf()} />
             <input type="hidden" name="_method" value="put" />

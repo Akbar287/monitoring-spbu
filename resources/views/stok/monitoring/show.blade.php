@@ -92,7 +92,7 @@
                                     @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
                                     <a type="button" href="{{ route('monitoring.edit', $stok->stok_inventory_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('monitoring.delete', $stok->stok_inventory_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Stok Inventory akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Stok Inventory akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     @endif
                                 </div>

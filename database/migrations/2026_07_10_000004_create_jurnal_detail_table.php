@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('jurnal_detail', function (Blueprint $table) {
-            $table->char('jurnal_detail_id', 36)->primary();
-            $table->char('jurnal_id', 36);
-            $table->char('coa_id', 36);
+            $table->uuid('jurnal_detail_id')->primary();
+            $table->uuid('jurnal_id');
+            $table->uuid('coa_id');
             $table->smallInteger('urutan')->default(0);
             $table->decimal('debit', 18, 6)->default(0);
             $table->decimal('kredit', 18, 6)->default(0);
@@ -23,7 +23,6 @@ return new class extends Migration
 
             $table->index('coa_id');
             $table->foreign('jurnal_id')->references('jurnal_id')->on('jurnal')->cascadeOnDelete();
-            // akun yang sudah dipakai jurnal tidak boleh dihapus
             $table->foreign('coa_id')->references('coa_id')->on('coa')->restrictOnDelete();
         });
     }

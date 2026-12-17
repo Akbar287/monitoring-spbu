@@ -285,11 +285,11 @@
                                     <a type="button" href="{{ route('absensi.edit', $penjadwalan->penjadwalan_id) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah Status</a>
                                     @if($penjadwalan->is_confirm)
                                     <form action="{{ route('absensi.unconfirm', $penjadwalan->penjadwalan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Absensi akan di Batalkan konfirmasi!\n Lanjutkan?')" title="Unconfirm" class="btn btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Absensi akan di Batalkan konfirmasi!" title="Unconfirm" class="btn btn-danger"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <form action="{{ route('absensi.confirm', $penjadwalan->penjadwalan_id) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Absensi akan dikonfirmasi!\n Lanjutkan?')" title="Confirm" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Absensi akan dikonfirmasi!" title="Confirm" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>
                                     @endif
                                 </div>

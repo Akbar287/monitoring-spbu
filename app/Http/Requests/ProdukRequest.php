@@ -24,6 +24,7 @@ class ProdukRequest extends FormRequest
         return [
             'nama_produk' => ['string', 'required'],
             'is_aktif' => ['required'],
+            'is_subsidi' => ['sometimes', 'required', 'boolean'],
             'nama_jenis' => ['string', 'required'],
             'oktan' => ['integer', 'required']
         ];

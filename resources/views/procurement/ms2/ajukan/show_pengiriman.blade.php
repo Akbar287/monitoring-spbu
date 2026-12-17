@@ -104,7 +104,7 @@
 
                                     @if(!$ms2->is_done)
                                     <form action="{{ route('ms2.pengiriman.delete',$ms2->ms2_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Ms2 akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Ms2 akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     @endif
                                 </div>

@@ -198,30 +198,21 @@
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Komisaris' ||
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur Utama' ||
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur')
-                                <li
-                                    class="dropdown {{ Route::currentRouteName() == 'perencanaan.index' ||Route::currentRouteName() == 'perencanaan.create' ||Route::currentRouteName() == 'perencanaan.show' ||Route::currentRouteName() == 'perencanaan.edit' ||Route::currentRouteName() == 'perencanaan.ditolak' ||Route::currentRouteName() == 'perencanaan.ditolak.show' ||Route::currentRouteName() == 'pembelian.index' ||Route::currentRouteName() == 'pembelian.show' ||Route::currentRouteName() == 'pembelian.edit' ||Route::currentRouteName() == 'pembelian.detail.index' ||Route::currentRouteName() == 'pembelian.detail.show' ||Route::currentRouteName() == 'pembelian.detail.edit' ||Route::currentRouteName() == 'pembayaran.index' ||Route::currentRouteName() == 'pembayaran.create' ||Route::currentRouteName() == 'pembayaran.show' ||Route::currentRouteName() == 'pembayaran.edit' ||Route::currentRouteName() == 'pembayaran.detail' ||Route::currentRouteName() == 'pembayaran.file.create' ||Route::currentRouteName() == 'pembayaran.file.show' ||Route::currentRouteName() == 'pembayaran.file.edit' ||Route::currentRouteName() == 'pengiriman.index' ||Route::currentRouteName() == 'pengiriman.file_lo.show' ||Route::currentRouteName() == 'pengiriman.show' ||Route::currentRouteName() == 'perencanaan.detail.index' ||Route::currentRouteName() == 'perencanaan.detail.create' ||Route::currentRouteName() == 'perencanaan.detail.show' ||Route::currentRouteName() == 'perencanaan.detail.edit' ||Route::currentRouteName() == 'ms2.pengiriman' ||Route::currentRouteName() == 'ms2.pengiriman.create' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_show' ||Route::currentRouteName() == 'ms2.pengiriman.show' ||Route::currentRouteName() == 'ms2.produk.index' ||Route::currentRouteName() == 'ms2.produk.show' ||Route::currentRouteName() == 'ms2.detail.show' ||Route::currentRouteName() == 'ms2.detail.edit' ||Route::currentRouteName() == 'ms2.detail.update' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_create' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.index' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.create' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.show' ||Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.edit' ||Route::currentRouteName() == 'menu.procurement'? 'active': '' }}">
+                                <li class="dropdown {{ request()->routeIs('menu.procurement', 'kitir.*', 'perencanaan.*', 'pembelian.*', 'ms2.*', 'pembayaran.*', 'pengiriman.*') ? 'active' : '' }}">
                                     <a href="#" class="nav-link has-dropdown"><i class="fas fa-filter"></i>
                                         <span>Procurement</span></a>
                                     <ul class="dropdown-menu">
-                                        <li
-                                            class="{{ Route::currentRouteName() == 'perencanaan.index' || Route::currentRouteName() == 'perencanaan.create' || Route::currentRouteName() == 'perencanaan.show' || Route::currentRouteName() == 'perencanaan.edit' || Route::currentRouteName() == 'perencanaan.ditolak' || Route::currentRouteName() == 'perencanaan.ditolak.show' || Route::currentRouteName() == 'perencanaan.detail.index' || Route::currentRouteName() == 'perencanaan.detail.create' || Route::currentRouteName() == 'perencanaan.detail.show' || Route::currentRouteName() == 'perencanaan.detail.edit' ? 'active' : '' }}">
-                                            <a class="nav-link"
-                                                href="{{ url('/procurement/perencanaan') }}">Perencanaan</a></li>
-                                        <li
-                                            class="{{ Route::currentRouteName() == 'pembelian.index' || Route::currentRouteName() == 'pembelian.show' || Route::currentRouteName() == 'pembelian.edit' || Route::currentRouteName() == 'pembelian.detail.index' || Route::currentRouteName() == 'pembelian.detail.show' || Route::currentRouteName() == 'pembelian.detail.edit' ? 'active' : '' }}">
-                                            <a class="nav-link" href="{{ url('/procurement/pembelian') }}">Pembelian</a>
-                                        </li>
-                                        <li
-                                            class="{{ Route::currentRouteName() == 'pembayaran.index' || Route::currentRouteName() == 'pembayaran.create' || Route::currentRouteName() == 'pembayaran.show' || Route::currentRouteName() == 'pembayaran.edit' || Route::currentRouteName() == 'pembayaran.detail' || Route::currentRouteName() == 'pembayaran.file.create' || Route::currentRouteName() == 'pembayaran.file.show' || Route::currentRouteName() == 'pembayaran.file.edit' ? 'active' : '' }}">
-                                            <a class="nav-link"
-                                                href="{{ url('/procurement/pembayaran') }}">Pembayaran</a></li>
-                                        <li
-                                            class="{{ Route::currentRouteName() == 'ms2.produk.index' || Route::currentRouteName() == 'ms2.produk.show' || Route::currentRouteName() == 'ms2.detail.show' || Route::currentRouteName() == 'ms2.detail.edit' || Route::currentRouteName() == 'ms2.detail.update' || Route::currentRouteName() == 'ms2.pengiriman' || Route::currentRouteName() == 'ms2.pengiriman.create' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_show' || Route::currentRouteName() == 'ms2.pengiriman.show' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_create' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.index' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.create' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.show' || Route::currentRouteName() == 'ms2.pengiriman.file_lo_show.lampiran.edit' ? 'active' : '' }}">
-                                            <a class="nav-link" href="{{ url('/procurement/ms2') }}">MS2</a></li>
-                                        <li
-                                            class="{{ Route::currentRouteName() == 'pengiriman.index' || Route::currentRouteName() == 'pengiriman.show' || Route::currentRouteName() == 'pengiriman.file_lo.show' ? 'active' : '' }}">
-                                            <a class="nav-link" href="{{ url('/procurement/delivery') }}">Delivery</a>
-                                        </li>
+                                        @foreach ([
+                                            'kitir.index' => ['Kitir', 'kitir.*'],
+                                            'perencanaan.index' => ['Perencanaan', 'perencanaan.*'],
+                                            'ms2.produk.index' => ['MS2', 'ms2.*'],
+                                            'pembayaran.index' => ['Pembayaran', 'pembayaran.*'],
+                                            'pengiriman.index' => ['Pengiriman', 'pengiriman.*'],
+                                        ] as $route => [$label, $pattern])
+                                            <li class="{{ request()->routeIs($pattern) ? 'active' : '' }}">
+                                                <a class="nav-link" href="{{ route($route) }}">{{ $label }}</a>
+                                            </li>
+                                        @endforeach
                                     </ul>
                                 </li>
                             @endif

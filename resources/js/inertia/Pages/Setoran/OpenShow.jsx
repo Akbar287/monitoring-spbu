@@ -1,3 +1,4 @@
+import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -146,9 +147,7 @@ export default function OpenShow({ title, breadcrumbs = [], backUrl, info, pj = 
                                         <form
                                             action={actions.delete}
                                             method="POST"
-                                            onSubmit={(e) => {
-                                                if (!window.confirm('Open Penjualan akan dihapus!\n Lanjutkan?')) e.preventDefault();
-                                            }}
+                                            onSubmit={(event) => confirmSubmission(event, 'Open Penjualan akan dihapus.', true)}
                                         >
                                             <input type="hidden" name="_token" value={csrf()} />
                                             <input type="hidden" name="_method" value="delete" />

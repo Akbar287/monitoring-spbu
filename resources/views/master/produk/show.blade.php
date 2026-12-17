@@ -113,7 +113,7 @@
                                     <a type="button" href="{{ route('produk.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <a type="button" href="{{ route('produk.edit', $produk->produk_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('produk.destroy', $produk->produk_id) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Produk akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Produk akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

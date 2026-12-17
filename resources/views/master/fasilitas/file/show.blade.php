@@ -81,7 +81,7 @@
                                     <a type="button" target="_blank" href="{{ route('fasilitas.file.download', [$fasilitas->fasilitas_id, $fileFasilitas->file_fasilitas_id]) }}" class="btn btn-info mr-2"><i class="fas fa-download"></i> Unduh</a>
                                     <a type="button" href="{{ route('fasilitas.file.edit', [$fasilitas->fasilitas_id, $fileFasilitas->file_fasilitas_id]) }}" class="btn mr-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('fasilitas.file.delete', [$fasilitas->fasilitas_id, $fileFasilitas->file_fasilitas_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('File Fasilitas akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="File Fasilitas akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                 </div>
                             </div>

@@ -102,15 +102,15 @@
                                     @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
                                     @if($penitipan->is_accepted)
                                     <form action="{{ route('setoran.setoran_bank.bank.update_confirmation_0x002', [$penjualan->penjualan_id, $penitipan->penarikan_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Bank akan di batalkan konfirmasi!\n Lanjutkan?')" title="Batalkan Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Bank akan di batalkan konfirmasi!" title="Batalkan Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
                                     </form>
                                     @else
                                     <a type="button" href="{{ route('setoran.setoran_bank.bank.edit', [$penjualan->penjualan_id, $penitipan->penarikan_id]) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('setoran.setoran_bank.bank.update_confirmation_0x003', [$penjualan->penjualan_id, $penitipan->penarikan_id]) }}" method="POST">@csrf @method('put')
-                                        <button type="submit" onclick="return confirm('Bank akan di konfirmasi!\n Lanjutkan?')" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi</button>
+                                        <button type="submit" data-confirm-message="Bank akan di konfirmasi!" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>
                                     <form action="{{ route('setoran.setoran_bank.bank.destroy', [$penjualan->penjualan_id, $penitipan->penarikan_id]) }}" method="POST">@csrf @method('delete')
-                                        <button type="submit" onclick="return confirm('Bank akan dihapus!\n Lanjutkan?')" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
+                                        <button type="submit" data-confirm-message="Bank akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
                                     @endif
                                     @endif

@@ -66,6 +66,8 @@ class ProdukController extends Controller
                 ['name' => 'singkatan', 'label' => 'Singkatan', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'nama_jenis', 'label' => 'Jenis', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'oktan', 'label' => 'Oktan', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'is_subsidi', 'label' => 'Kategori BBM', 'type' => 'select', 'value' => '0',
+                    'options' => [['value' => '0', 'label' => 'Nonsubsidi'], ['value' => '1', 'label' => 'Subsidi']], 'col' => 'col-md-6'],
                 ['name' => 'is_aktif', 'label' => 'Status', 'type' => 'select', 'value' => null, 'options' => [['value' => 'true', 'label' => 'Aktifkan'], ['value' => 'false', 'label' => 'Jangan Aktifkan']], 'col' => 'col-md-6'],
             ],
         ]);
@@ -77,7 +79,7 @@ class ProdukController extends Controller
     public function store(ProdukRequest $produkRequest)
     {
         $spbu = Spbu::find($produkRequest->spbu_id);
-        $produk = $spbu->produk()->where('nama_produk', request('nama_produk'))->where('is_aktif', request('is_aktif') ? 1 : 0)->first();
+        $produk = $spbu->produk()->where('nama_produk', request('nama_produk'))->where('is_aktif', request()->boolean('is_aktif'))->first();
         if (is_null($produk)) {
             $produk = $spbu->produk()->create($this->produkData());
         }
@@ -105,6 +107,7 @@ class ProdukController extends Controller
                 ['label' => 'Singkatan', 'value' => $produk->singkatan],
                 ['label' => 'Jenis', 'value' => optional($produk->detail_produk()->first())->nama_jenis],
                 ['label' => 'Oktan', 'value' => optional($produk->detail_produk()->first())->oktan],
+                ['label' => 'Kategori BBM', 'value' => $produk->is_subsidi ? 'Subsidi' : 'Nonsubsidi'],
                 ['label' => 'Status', 'value' => filter_var($produk->is_aktif, FILTER_VALIDATE_BOOLEAN) ? 'Aktif' : 'Tidak Aktif'],
             ],
             'actions' => [['label' => 'Ubah', 'url' => route('produk.edit', $produk), 'color' => 'primary', 'icon' => 'pen']],
@@ -130,6 +133,8 @@ class ProdukController extends Controller
                 ['name' => 'singkatan', 'label' => 'Singkatan', 'type' => 'text', 'value' => $produk->singkatan, 'col' => 'col-md-6'],
                 ['name' => 'nama_jenis', 'label' => 'Jenis', 'type' => 'text', 'value' => optional($produk->detail_produk()->first())->nama_jenis, 'col' => 'col-md-6'],
                 ['name' => 'oktan', 'label' => 'Oktan', 'type' => 'text', 'value' => optional($produk->detail_produk()->first())->oktan, 'col' => 'col-md-6'],
+                ['name' => 'is_subsidi', 'label' => 'Kategori BBM', 'type' => 'select', 'value' => $produk->is_subsidi ? '1' : '0',
+                    'options' => [['value' => '0', 'label' => 'Nonsubsidi'], ['value' => '1', 'label' => 'Subsidi']], 'col' => 'col-md-6'],
                 ['name' => 'is_aktif', 'label' => 'Status', 'type' => 'select', 'value' => filter_var($produk->is_aktif, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false', 'options' => [['value' => 'true', 'label' => 'Aktifkan'], ['value' => 'false', 'label' => 'Jangan Aktifkan']], 'col' => 'col-md-6'],
             ],
         ]);
@@ -160,9 +165,9 @@ class ProdukController extends Controller
     {
         return [
             'nama_produk' => request('nama_produk'),
-            'is_aktif' => request('is_aktif') ? 1 : 0,
+            'is_aktif' => request()->boolean('is_aktif'),
             'singkatan' => request('singkatan'),
-        ];
+        ] + (request()->has('is_subsidi') ? ['is_subsidi' => request()->boolean('is_subsidi')] : []);
     }
 
     public function detailProdukData()
