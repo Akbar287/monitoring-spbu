@@ -14,7 +14,7 @@ class MobileProfile
 {
     public static function for(UserLogin $user): array
     {
-        $member = $user->member()->first();
+        $member = $user->member;
 
         if (is_null($member)) {
             return [
@@ -35,9 +35,9 @@ class MobileProfile
         }
 
         $ktp = $member->ktp()->first();
-        $jabatan = $member->jabatan()->first();
-        $level = optional(optional($jabatan)->level()->first());
-        $divisi = $level ? optional($level->divisi()->first()) : null;
+        $jabatan = $member->jabatan->first();
+        $level = $jabatan?->level;
+        $divisi = $level?->divisi;
 
         return [
             'user_login_id' => $user->user_login_id,
@@ -58,7 +58,7 @@ class MobileProfile
             'akses_penuh' => Akses::penuh($member),
             // divisi stakeholder: tanpa jadwal kerja & absensi
             'tanpa_jadwal' => Akses::tanpaJadwal($member),
-            'daftar_jabatan' => $member->jabatan()->get()->pluck('nama_jabatan')->values()->all(),
+            'daftar_jabatan' => $member->jabatan->pluck('nama_jabatan')->values()->all(),
             'spbu' => $member->spbu()->get()->map(fn ($s) => [
                 'spbu_id' => $s->spbu_id,
                 'nama_spbu' => $s->nama_spbu,

@@ -242,10 +242,8 @@ export default function RootNavigator() {
         );
     }
 
-    // Procurement, Master Data, dan Konfigurasi hanya untuk jabatan tertentu
-    // (Direktur Utama, Direktur, Komisaris, Admin, Manajer). Flag ini dihitung
-    // server di App\Support\Akses dan dikirim lewat profil, jadi daftar
-    // jabatannya tidak disalin di sini. Sisanya hanya Beranda, Jadwal, Profil.
+    // App\Support\Akses menentukan akses penuh melalui profil pengguna.
+    // Pengguna lainnya hanya melihat Beranda, Jadwal, dan Profil.
     const aksesPenuh = user?.akses_penuh === true;
     // Divisi stakeholder (Top Manajemen) tidak menjalani jadwal kerja & absensi,
     // jadi tab Jadwal disembunyikan — aturannya di App\Support\Akses.

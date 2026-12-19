@@ -31,7 +31,7 @@ class InertiaMenuPagesTest extends TestCase
 
     public function test_procurement_navigation_and_forms_are_registered_for_inertia(): void
     {
-        $menu = collect(Navigation::for('Penanggung Jawab'))->firstWhere('label', 'Procurement');
+        $menu = collect(Navigation::for('Super Admin'))->firstWhere('label', 'Procurement');
 
         $this->assertSame(
             ['Ringkasan', 'Kitir', 'Perencanaan', 'MS2', 'Pembayaran', 'Pengiriman'],

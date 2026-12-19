@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Support\Charts;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -15,61 +15,21 @@ class StokController extends Controller
      */
     public function __invoke(Request $request)
     {
-        if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator') {
-            $allMenu = [
-                [
-                    "nama" => "Penerimaan BBM",
-                    "icon" => "arrow-down",
-                    "url" => route('penerimaan.index'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Stok Taking",
-                    "icon" => "thermometer-full",
-                    "url" => route('stok-taking.index'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Stok Transfer",
-                    "icon" => "flask",
-                    "url" => route('stok-transfer.index'),
-                    "color" => "success"
-                ],
-            ];
-        } else {
-            $allMenu = [
-                [
-                    "nama" => "Monitoring Stok",
-                    "icon" => "cubes",
-                    "url" => route('monitoring.index'),
-                    "color" => "primary"
-                ],
-                [
-                    "nama" => "Penerimaan BBM",
-                    "icon" => "arrow-down",
-                    "url" => route('penerimaan.index'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Stok Taking",
-                    "icon" => "thermometer-full",
-                    "url" => route('stok-taking.index'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Stok Transfer",
-                    "icon" => "flask",
-                    "url" => route('stok-transfer.index'),
-                    "color" => "success"
-                ],
+        $allMenu = [];
+        if (Peran::manajemen()) {
+            $allMenu[] = [
+                'nama' => 'Monitoring Stok',
+                'icon' => 'cubes',
+                'url' => route('monitoring.index'),
+                'color' => 'primary',
             ];
         }
-        $allMenu[] = [
-            'nama' => 'Volume Dombak',
-            'icon' => 'gas-pump',
-            'url' => route('volume-dombak.index'),
-            'color' => 'primary',
-        ];
+        if (Peran::manajemen() || Peran::level($request->user()) === Peran::OPERATOR) {
+            $allMenu[] = ['nama' => 'Penerimaan BBM', 'icon' => 'arrow-down', 'url' => route('penerimaan.index'), 'color' => 'info'];
+            $allMenu[] = ['nama' => 'Stok Taking', 'icon' => 'thermometer-full', 'url' => route('stok-taking.index'), 'color' => 'danger'];
+            $allMenu[] = ['nama' => 'Stok Transfer', 'icon' => 'flask', 'url' => route('stok-transfer.index'), 'color' => 'success'];
+            $allMenu[] = ['nama' => 'Volume Dombak', 'icon' => 'gas-pump', 'url' => route('volume-dombak.index'), 'color' => 'primary'];
+        }
 
         // Komposisi stok per produk
         $stok = DB::table('produk')

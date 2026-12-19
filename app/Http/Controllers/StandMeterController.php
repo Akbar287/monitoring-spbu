@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\Dombak;
 use App\Models\JamKerja;
 use App\Models\Nozzle;
@@ -434,7 +435,7 @@ class StandMeterController extends Controller
         if (is_null($standMeter->stand_meter_akhir)) {
             $actions[] = ['label' => 'Input Final', 'url' => route('totalisator.final', $standMeter->stand_meter_id), 'color' => 'primary', 'icon' => 'check'];
         }
-        if (\Illuminate\Support\Facades\Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' && ! is_null($standMeter->stand_meter_akhir) && ! $standMeter->is_confirmation) {
+        if (Peran::pengelola() && ! is_null($standMeter->stand_meter_akhir) && ! $standMeter->is_confirmation) {
             $actions[] = ['label' => 'Konfirmasi', 'url' => route('totalisator.confirmation', $standMeter->stand_meter_id), 'method' => 'put', 'confirm' => 'Stand Meter akan dikonfirmasi! Lanjutkan?', 'color' => 'success', 'icon' => 'check'];
         }
 

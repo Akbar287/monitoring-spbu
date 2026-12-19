@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\DombakTransfer;
 use App\Models\UserLogin;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class InertiaShowPagesTest extends TestCase
@@ -44,7 +46,9 @@ class InertiaShowPagesTest extends TestCase
 
         $checked = 0;
         foreach ($this->entities as $prefix => [$table, $pk]) {
-            $row = DB::table($table)->first();
+            $row = DB::table($table)
+                ->when(Schema::hasColumn($table, 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'))
+                ->first();
             if (! $row) {
                 continue;
             }
@@ -88,7 +92,12 @@ class InertiaShowPagesTest extends TestCase
 
         $checked = 0;
         foreach ($pages as [$routeName, $table, $pk, $component]) {
-            $row = DB::table($table)->first();
+            // Detail transfer membutuhkan pasangan dokumen pengiriman dan penerimaan.
+            $row = $table === 'dombak_transfer'
+                ? DombakTransfer::whereHas('dokumen_stok.type_dokumen_stok', fn ($q) => $q->where('type_movement', 'Good Transfer Send'))
+                    ->whereHas('dokumen_stok.type_dokumen_stok', fn ($q) => $q->where('type_movement', 'Good Transfer Receive'))
+                    ->first()
+                : DB::table($table)->first();
             if (! $row) {
                 continue;
             }

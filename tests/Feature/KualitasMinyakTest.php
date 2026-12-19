@@ -14,7 +14,7 @@ class KualitasMinyakTest extends TestCase
     private string $spbu;
     private string $produk;
     private string $dombak;
-    private string $level;
+    private string $divisi;
     private string $status;
     private UserLogin $operator;
     private UserLogin $admin;
@@ -29,7 +29,7 @@ class KualitasMinyakTest extends TestCase
         DB::purge('sqlite');
         $this->withoutMiddleware(PastikanSetupSelesai::class);
         $patterns = ['2009_*create_spbu*', '2009_*create_status_member*', '2010_*create_ktp*', '2010_*create_member*',
-            '2023_*create_userlogin*', '2023_*create_produk_table*', '2023_*create_divisi*', '2023_*create_level*',
+            '2023_*create_userlogin*', '2009_*create_produk_table*', '2023_*create_divisi*', '2023_*create_level*',
             '2023_*create_jabatan_table*', '2023_*create_jabatan_member*', '2023_*create_dombak_table*',
             '2023_*create_stok_inventory_table*', '2023_*create_stok_inventory_dombak*', '2026_11_17_*'];
         foreach ($patterns as $pattern) {
@@ -39,13 +39,12 @@ class KualitasMinyakTest extends TestCase
         }
         $this->spbu = $this->insert('spbu', 'spbu_id', ['nomor_spbu' => '2434520', 'nama_spbu' => 'SPBU Uji', 'tanggal_pendirian' => '2000-01-01', 'luas_lahan' => 100, 'satuan_luas' => 'm2', 'alamat' => 'Uji']);
         $this->status = $this->insert('status_member', 'status_member_id', ['nama_status' => 'Aktif']);
-        $divisi = $this->insert('divisi', 'divisi_id', ['spbu_id' => $this->spbu, 'nama_divisi' => 'Operasional', 'is_aktif' => 1]);
-        $this->level = $this->insert('level', 'level_id', ['divisi_id' => $divisi, 'nama_level' => 'Operator', 'is_aktif' => 1]);
+        $this->divisi = $this->insert('divisi', 'divisi_id', ['spbu_id' => $this->spbu, 'nama_divisi' => 'Operasional', 'is_aktif' => 1]);
         $this->produk = $this->insert('produk', 'produk_id', ['spbu_id' => $this->spbu, 'nama_produk' => 'Pertalite', 'singkatan' => 'PL', 'is_aktif' => 1]);
         $this->dombak = $this->tank('DM2', $this->produk);
         $this->operator = $this->user('Operator');
-        $this->admin = $this->user('Admin');
-        $this->manajer = $this->user('Manajer');
+        $this->admin = $this->user('Administrasi');
+        $this->manajer = $this->user(\App\Support\Peran::MANAJER);
         $this->actingAs($this->operator);
     }
 
@@ -61,7 +60,8 @@ class KualitasMinyakTest extends TestCase
     {
         $ktp = $this->insert('ktp', 'ktp_id', ['nik' => '1234567890123456', 'nama' => $jabatan.' Uji', 'jenis_kelamin' => 'pria', 'tempat_lahir' => 'Uji', 'tanggal_lahir' => '1990-01-01', 'verified' => 1]);
         $member = $this->insert('member', 'member_id', ['ktp_id' => $ktp, 'status_member_id' => $this->status, 'email' => Str::uuid().'@example.test', 'avatar' => 'default.png', 'bergabung_sejak' => '2020-01-01']);
-        $role = $this->insert('jabatan', 'jabatan_id', ['level_id' => $this->level, 'nama_jabatan' => $jabatan, 'is_aktif' => 1]);
+        $level = $this->insert('level', 'level_id', ['divisi_id' => $this->divisi, 'nama_level' => $jabatan, 'is_aktif' => 1]);
+        $role = $this->insert('jabatan', 'jabatan_id', ['level_id' => $level, 'nama_jabatan' => $jabatan, 'is_aktif' => 1]);
         DB::table('jabatan_member')->insert(['jabatan_id' => $role, 'member_id' => $member]);
 
         return UserLogin::create(['member_id' => $member, 'username' => substr(Str::uuid(), 0, 24), 'password' => 'test-password', 'is_aktif' => 1]);

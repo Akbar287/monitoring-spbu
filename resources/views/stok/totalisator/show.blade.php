@@ -121,7 +121,7 @@
                                     @if(is_null($standMeter->stand_meter_akhir))
                                     <a type="button" href="{{ route('totalisator.final', $standMeter->stand_meter_id) }}" class="btn mx-2 btn-info"><i class="fas fa-check"></i> Input Final</a>
                                     @endif
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     @if(!is_null($standMeter->stand_meter_akhir) && !$standMeter->is_confirmation)
                                     <form action="{{ route('totalisator.confirmation', $standMeter->stand_meter_id) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Stand Meter akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success mr-2"><i class="fas fa-check"></i> Konfirmasi</button>

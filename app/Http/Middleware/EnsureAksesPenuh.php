@@ -26,7 +26,7 @@ class EnsureAksesPenuh
             $jabatan = optional($member?->jabatan()->first())->nama_jabatan;
 
             return ApiResponse::fail(
-                'Menu ini hanya untuk jabatan Direktur Utama, Direktur, Komisaris, Admin, dan Manajer.',
+                'Menu ini hanya tersedia untuk jabatan dengan akses penuh.',
                 403,
                 ['jabatan_anda' => $jabatan]
             );

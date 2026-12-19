@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\Dombak;
 use App\Models\FileLo;
 use App\Models\JamKerja;
@@ -556,7 +557,7 @@ class PenerimaanController extends Controller
     private function penerimaanShowActions(Penerimaan $penerimaan, string $dokumenRoute): array
     {
         $ds = $penerimaan->dokumen_stok()->first();
-        $isPJ = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
+        $isPJ = Peran::pengelola();
 
         $actions = [
             ['label' => 'Dokumen', 'url' => route($dokumenRoute, $penerimaan->penerimaan_id), 'color' => 'info', 'icon' => 'folder-open'],

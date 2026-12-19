@@ -20,7 +20,7 @@
             <div class="card">
                 <div class="card-header">
                     <h4>{{ __('Detail Rencana Pembelian') }}</h4>
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                    @if(\App\Support\Peran::pengelola())
                     <div class="card-header-action">
                         <a href="{{ route('pembelian.detail.index', $pembelian->rencana_pembelian_id) }}" class="btn btn-primary">
                             Atur Harga
@@ -210,7 +210,7 @@
                                 </div>
                             </div>
 
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(\App\Support\Peran::pengelola())
                             @if($pembelian->is_confirmation == true)
                             <div class="row mb-3 justify-content-center">
                                 <label for="jenis" class="col-md-4 col-form-label text-md-end">{{ __('Jenis Konfirmasi')
@@ -247,7 +247,7 @@
                             @endif
                             @endif
 
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(\App\Support\Peran::pengelola())
                             <div class="row">
                                 <div class="col-12">
                                     <div class="alert alert-info">Pastikan Harga Pembelian tidak salah.</div>
@@ -257,7 +257,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('pembelian.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <a type="button" href="{{ route('pembelian.konfirmasi', $pembelian->rencana_pembelian_id) }}"  data-confirm-message="Anda yakin ingin meneruskan Rencana Pembelian ini ke tahap pembayaran?" class="btn mx-2 btn-info"><i class="fas fa-check"></i> Konfirmasi Harga</a>
                                     <a type="button" href="{{ route('pembelian.perencanaan', $pembelian->rencana_pembelian_id) }}"  data-confirm-message="Anda yakin membatalkan pembelian untuk rencana ini?" class="btn mx-2 btn-danger"><i class="fas fa-times"></i> Batalkan Pembelian Rencana Ini</a>
                                     @endif

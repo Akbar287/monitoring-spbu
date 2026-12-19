@@ -19,7 +19,7 @@
             <div class="card">
                 <div class="card-header">
                     <h4>{{ __('List Monitoring Stok') }}</h4>
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                    @if(\App\Support\Peran::pengelola())
                     <div class="card-header-action">
                         <a href="{{ route('monitoring.create') }}" class="btn btn-primary">
                             Tambah

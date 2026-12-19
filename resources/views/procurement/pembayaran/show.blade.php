@@ -83,7 +83,7 @@
             <div class="card">
                 <div class="card-header">
                     <h4>{{ __('Pembayaran') }}</h4>
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                    @if(\App\Support\Peran::pengelola())
                     <div class="card-header-action">
                         <a href="{{ route('pembayaran.create', $rencana->rencana_pembelian_id) }}" class="btn btn-primary">
                             Tambah
@@ -114,7 +114,7 @@
             <div class="card">
                 <div class="card-header">
                     <h4>{{ __('Pajak Pembelian') }}</h4>
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                    @if(\App\Support\Peran::pengelola())
                     <div class="card-header-action">
                         <a href="{{ route('pembayaran.pajak_edit', $rencana->rencana_pembelian_id) }}" class="btn btn-primary">
                             <i class="fas fa-pen"></i> Ubah
@@ -307,7 +307,7 @@
                     <div class="row mb-0">
                         <div class="col-md-6 offset-md-4 d-flex align-items-end">
                             <a type="button" href="{{ route('pembayaran.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(\App\Support\Peran::pengelola())
                             @if($continue)
                             <form action="{{ route('pembayaran.delivery', $rencana->rencana_pembelian_id) }}" method="POST">@csrf @method('put')
                                 <button type="submit" href="{{ route('pembayaran.delivery', $rencana->rencana_pembelian_id) }}"  data-confirm-message="Sudah Bayar? Ingin meneruskan rencana ini ke tahap MS2 ?" class="btn mx-2 btn-info"><i class="fas fa-check"></i> Konfirmasi Pembayaran</button>

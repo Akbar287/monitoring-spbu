@@ -1,12 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-    @if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Super Admin' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Staff IT' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'IT' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Komisaris' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur Utama' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur')
+    @if (\App\Support\Peran::manajemen())
         <div class="row">
             <div class="col-lg-3 col-md-6 col-sm-6 col-12">
                 <div class="card card-statistic-1">
@@ -258,13 +253,7 @@
                 </div>
             </div>
         </div>
-    @endif
-    @if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Staff IT' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Keamanan' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Kebersihan' ||
-            Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level ==
-                'Manajer / Penanggung Jawab')
+    @else
         <div class="row">
             <div class="col-md-6 col-sm-6 col-12">
                 <div class="card card-statistic-1">
@@ -291,7 +280,7 @@
                             <h4>Jabatan</h4>
                         </div>
                         <div class="card-body">
-                            {{ Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level }}
+                            {{ \App\Support\Peran::level(auth()->user()) ?? 'Tanpa jabatan' }}
                         </div>
                     </div>
                 </div>

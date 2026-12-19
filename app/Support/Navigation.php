@@ -25,16 +25,16 @@ class Navigation
      */
     public static function for(?string $level): array
     {
-        $pj = $level === 'Penanggung Jawab';
-        $direksi = in_array($level, ['Komisaris', 'Direktur Utama', 'Direktur']);
-        $operator = $level === 'Operator';
-        $keamanan = $level === 'Keamanan';
+        $pengelola = in_array($level, Peran::PENGELOLA, true);
+        $direksi = in_array($level, Peran::DIREKSI, true);
+        $operator = $level === Peran::OPERATOR;
+        $kehadiran = in_array($level, ['Keamanan', 'Kebersihan', 'Teknisi', 'Direktur'], true);
 
         $menu = [];
 
         $menu[] = ['label' => 'Dashboard', 'icon' => 'home', 'url' => url('/home')];
 
-        if ($pj) {
+        if ($pengelola) {
             $menu[] = ['label' => 'Master Data', 'icon' => 'th', 'url' => url('/master'), 'children' => self::ringkasan(url('/master'), [
                 ['label' => 'Aset', 'url' => url('/master/aset')],
                 ['label' => 'Fasilitas', 'url' => url('/master/fasilitas')],
@@ -48,7 +48,7 @@ class Navigation
             ])];
         }
 
-        if ($pj || $direksi || $operator) {
+        if ($pengelola || $direksi || $operator) {
             $menu[] = ['label' => 'Procurement', 'icon' => 'filter', 'url' => url('/procurement'), 'children' => self::ringkasan(url('/procurement'), [
                 ['label' => 'Kitir', 'url' => route('kitir.index')],
                 ['label' => 'Perencanaan', 'url' => route('perencanaan.index')],
@@ -67,18 +67,14 @@ class Navigation
             $stok[] = ['label' => 'Stok Transfer', 'url' => url('/stok/stok-transfer')];
             $stok[] = ['label' => 'Stok Summary', 'url' => url('/stok/stok-summary')];
             $menu[] = ['label' => 'Manajemen Persediaan', 'icon' => 'tint', 'url' => url('/stok'), 'children' => self::ringkasan(url('/stok'), $stok)];
-        }
 
-        if ($pj || $operator || $direksi) {
-            $tera = $pj ? self::ringkasan(url('/tera'), [
+            $tera = $pengelola ? self::ringkasan(url('/tera'), [
                 ['label' => 'Stok Peminjaman Tera', 'url' => url('/tera/stok-peminjaman')],
                 ['label' => 'Stok Pengembalian Tera', 'url' => url('/tera/stok-pengembalian')],
             ]) : [];
             $tera[] = ['label' => 'Kualitas Minyak', 'url' => url('/tera/kualitas-minyak')];
             $menu[] = ['label' => 'Tera', 'icon' => 'upload', 'url' => url('/tera'), 'children' => $tera];
-        }
 
-        if ($pj || $direksi || $operator) {
             $menu[] = ['label' => 'Totalisator', 'icon' => 'thermometer-full', 'url' => url('/stok/totalisator')];
 
             $menu[] = ['label' => 'Setoran', 'icon' => 'percent', 'url' => url('/setoran'), 'children' => self::ringkasan(url('/setoran'), [
@@ -89,7 +85,7 @@ class Navigation
             ])];
         }
 
-        if ($pj) {
+        if ($pengelola) {
             $menu[] = ['label' => 'Artikel', 'icon' => 'newspaper', 'url' => url('/artikel'), 'children' => self::ringkasan(url('/artikel'), [
                 ['label' => 'Kategori', 'url' => url('/artikel/kategori')],
                 ['label' => 'Tag', 'url' => url('/artikel/tag')],
@@ -97,7 +93,7 @@ class Navigation
             ])];
         }
 
-        if ($pj || $direksi) {
+        if ($pengelola || $direksi) {
             $menu[] = ['label' => 'Financial', 'icon' => 'file', 'url' => url('/financial'), 'children' => self::ringkasan(url('/financial'), [
                 ['label' => 'COA (Master Akun)', 'url' => url('/financial/coa')],
                 ['label' => 'Jurnal Umum', 'url' => url('/financial/jurnal')],
@@ -115,13 +111,15 @@ class Navigation
             ])];
         }
 
-        if ($pj) {
+        if ($pengelola || $direksi || $operator) {
             $menu[] = ['label' => 'Jadwal & Absensi', 'icon' => 'calendar', 'url' => url('/jadwal_absensi'), 'children' => self::ringkasan(url('/jadwal_absensi'), [
                 ['label' => 'Penjadwalan Pegawai', 'url' => route('jadwal-kerja.index')],
                 ['label' => 'Absensi', 'url' => route('absensi.index')],
                 ['label' => 'Laporan Rekap', 'url' => route('laporan-absensi.index')],
             ])];
+        }
 
+        if ($pengelola || $direksi) {
             $menu[] = ['label' => 'Konfigurasi', 'icon' => 'wrench', 'url' => url('/konfigurasi'), 'children' => self::ringkasan(url('/konfigurasi'), [
                 ['label' => 'SPBU', 'url' => url('/konfigurasi/spbu')],
                 ['label' => 'Divisi', 'url' => url('/konfigurasi/divisi')],
@@ -134,13 +132,13 @@ class Navigation
             ])];
         }
 
-        if ($operator || $keamanan || $pj) {
+        if ($operator || $kehadiran || $pengelola) {
             $menu[] = ['label' => 'Kehadiran', 'icon' => 'calendar-check', 'url' => route('menu.kehadiran')];
         }
 
         // Panduan pengisian awal. Tetap ditampilkan setelah set up ditutup agar
         // admin punya jalan kembali saat menyiapkan SPBU baru.
-        if ($pj || $direksi) {
+        if ($pengelola || $direksi) {
             $menu[] = ['label' => 'Set Up Awal', 'icon' => 'clipboard-check', 'url' => route('setup.index')];
         }
 

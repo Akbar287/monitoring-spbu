@@ -166,7 +166,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('perencanaan.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <a type="button" href="{{ route('perencanaan.konfirmasi', $rencana->rencana_pembelian_id) }}" class="btn mx-2 btn-info"><i class="fas fa-check"></i> {{$rencana->is_confirmation ? "Konfirmasi Ulang" : "Konfirmasi"}}</a>
                                     @endif
                                     @if (!$rencana->is_confirmation)

@@ -244,7 +244,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-8 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('setoran.penitipan') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <form action="{{ route('setoran.open.update.status_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Penitipan Setoran akan di kembalikan ke Opening Setoran!" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Opening</button>
                                     </form>

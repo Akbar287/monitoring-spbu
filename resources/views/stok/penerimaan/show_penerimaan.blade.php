@@ -423,7 +423,7 @@
                             </div>
 
                             @if(!$penerimaan->dokumen_stok()->first()->is_confirmation)
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(\App\Support\Peran::pengelola())
                             <div class="row mb-3 justify-content-center">
                                 <div class="alert alert-danger">Konfirmasi Jika Datanya sudah benar dan Fixed. dikonfirmasi akan mengubah stok produk dan stok dombak dan tidak bisa di undo.</div>
                             </div>
@@ -453,7 +453,7 @@
                                     <form action="{{ route('penerimaan.delete', $penerimaan->penerimaan_id) }}" method="POST">@csrf @method('delete')
                                         <button type="submit" data-confirm-message="Penerimaan akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <form action="{{ route('penerimaan.show_confirmation', $penerimaan->penerimaan_id) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Penerimaan ini akan dikonfirmasi!" title="Konfirmasi Data" class="btn btn-success"><i class="fas fa-check"></i> Konfirmasi</button>
                                     </form>

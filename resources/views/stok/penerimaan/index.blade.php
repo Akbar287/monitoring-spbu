@@ -20,7 +20,7 @@
                 <div class="card-header">
                     <h4>{{ __('Penerimaan BBM') }}</h4>
                     <div class="card-header-action">
-                        @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level != 'Operator')
+                        @if(\App\Support\Peran::manajemen())
                         <a href="{{ route('penerimaan.verifikasi') }}" class="btn btn-info mr-2">
                             Verifikasi
                         </a>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\DetailPenjualan;
 use App\Models\Penjualan;
 use App\Models\StatusSetoran;
@@ -75,8 +76,7 @@ class ClosingPenjualanController extends Controller
      */
     public function show(Penjualan $penjualan)
     {
-        $who = \App\Support\SetoranShow::levelInfo();
-        $isPJ = $who['level'] === 'Penanggung Jawab';
+        $isPJ = Peran::pengelola();
 
         $standMeters = collect(\App\Support\SetoranShow::standMeters($penjualan))->map(function ($sm) use ($penjualan, $isPJ) {
             if ($sm['is_confirmed']) {

@@ -130,7 +130,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('stok-taking.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(!$stok->is_confirmation && Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(!$stok->is_confirmation && \App\Support\Peran::pengelola())
                                     {{-- <a type="button" href="{{ route('stok-taking.edit', $stok->dokumen_stok_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a> --}}
                                     <form action="{{ route('stok-taking.delete', $stok->dokumen_stok_id) }}" method="POST">@csrf @method('delete')
                                         <button type="submit" data-confirm-message="Stok Inventory akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>

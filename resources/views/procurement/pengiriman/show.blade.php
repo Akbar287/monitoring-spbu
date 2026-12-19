@@ -42,7 +42,7 @@
                     @if(session('msg')){!! session('msg') !!} @endif
                     <div class="row">
                         <div class="col-12">
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' || Auth::user()->member()->first()->ktp()->first()->nama == $pengiriman->member()->first()->ktp()->first()->nama)
+                            @if(\App\Support\Peran::pengelola() || Auth::user()->member()->first()->ktp()->first()->nama == $pengiriman->member()->first()->ktp()->first()->nama)
                             @if(!$pengiriman->is_confirmation_admin && !$pengiriman->is_done)
                             <div class="alert alert-warning">Konfirmasi untuk mengubah status dalam pengiriman.</div>
                             @endif
@@ -113,9 +113,9 @@
                                     <a type="button" href="{{ route('pengiriman.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <a type="button" href="{{ route('pengiriman.ubah_catatan', $pengiriman->pengiriman_id) }}" class="btn btn-info mr-2"><i class="fas fa-pen"></i> Ubah Catatan</a>
                                     @if(count($temp) == 0)
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' || Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen' || Auth::user()->member()->first()->ktp()->first()->nama == $pengiriman->member()->first()->ktp()->first()->nama)
+                                    @if(\App\Support\Peran::pengelola() || \App\Support\Peran::topManajemen() || Auth::user()->member()->first()->ktp()->first()->nama == $pengiriman->member()->first()->ktp()->first()->nama)
 
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     @if(!$pengiriman->is_done)
                                     @if($pengiriman->is_confirmation_admin)
                                     <form action="{{ route('pengiriman.admin_down', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
@@ -129,7 +129,7 @@
                                     @endif
                                     @endif
 
-                                    {{-- @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen') --}}
+                                    @if(\App\Support\Peran::topManajemen())
                                     @if(!$pengiriman->is_done)
                                     @if($pengiriman->is_confirmation_top)
                                     <form action="{{ route('pengiriman.top_down', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')
@@ -141,7 +141,7 @@
                                     </form>
                                     @endif
                                     @endif
-                                    {{-- @endif --}}
+                                    @endif
 
                                     @if($pengiriman->is_confirmation_admin && $pengiriman->is_confirmation_top && !$pengiriman->is_done)
                                     <form action="{{ route('pengiriman.done', [$pengiriman->pengiriman_id]) }}" method="POST">@csrf @method('put')

@@ -240,7 +240,7 @@
                     <div class="row mb-0">
                         <div class="col-md-6 offset-md-4 d-flex align-items-end">
                             <a type="button" href="{{ route('stok-transfer.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                            @if(!$dombakTransfer->is_confirmation && Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(!$dombakTransfer->is_confirmation && \App\Support\Peran::pengelola())
                             {{-- <a type="button" href="{{ route('stok-transfer.edit', $dombakTransfer->dombak_transfer_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a> --}}
                             <form action="{{ route('stok-transfer.delete', $dombakTransfer->dombak_transfer_id) }}" method="POST">@csrf @method('delete')
                                 <button type="submit" data-confirm-message="Stok Transfer akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger mr-2"><i class="fas fa-trash"></i> Hapus</button>

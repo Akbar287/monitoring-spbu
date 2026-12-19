@@ -70,7 +70,7 @@ export const Referensi = {
 };
 
 /**
- * Master Data & Konfigurasi (hanya untuk level Penanggung Jawab).
+ * Master Data & Konfigurasi (memerlukan akses penuh).
  *
  * `endpoint` adalah path penuh dari registry, mis. `master/aset` atau
  * `konfigurasi/jam-kerja` — lihat src/master/registry.js. Bentuk route kedua

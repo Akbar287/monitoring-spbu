@@ -46,8 +46,6 @@ class InertiaIndexPagesTest extends TestCase
         '/financial/petty-cash',
         '/financial/rekap-pajak',
         '/konfigurasi/pajak',
-        '/procurement/ms2',
-        '/procurement/ms2/pengiriman',
         '/procurement/perencanaan/ditolak',
         '/setoran/open-penjualan',
         '/setoran/penitipan-setoran',
@@ -58,6 +56,7 @@ class InertiaIndexPagesTest extends TestCase
 
     /** halaman React non-DataTable: hanya diuji render (tanpa cek JSON Yajra) */
     private array $renderOnly = [
+        '/procurement/ms2',
         '/stok/stok-summary',
         '/jadwal_absensi/jadwal',
         '/financial/margin',
@@ -77,6 +76,7 @@ class InertiaIndexPagesTest extends TestCase
         $user = UserLogin::first();
         $this->assertNotNull($user);
 
+        $this->actingAs($user)->get('/procurement/ms2/pengiriman')->assertRedirect('/procurement/ms2');
         foreach (array_merge($this->pages, $this->renderOnly) as $page) {
             $this->actingAs($user)->get($page)->assertOk()->assertSee('data-page', false);
         }

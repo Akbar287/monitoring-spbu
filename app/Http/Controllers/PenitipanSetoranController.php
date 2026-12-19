@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use Inertia\Inertia;
 use App\Models\Penarikan;
 use App\Models\Penjualan;
@@ -67,10 +68,9 @@ class PenitipanSetoranController extends Controller
 
     public function show_open_penjualan(Penjualan $penjualan)
     {
-        $who = \App\Support\SetoranShow::levelInfo();
 
         $actions = [];
-        if ($who['level'] === 'Penanggung Jawab') {
+        if (Peran::pengelola()) {
             $actions[] = ['label' => 'Kembali ke Opening', 'color' => 'info', 'icon' => 'arrow-left', 'method' => 'put',
                 'url' => route('setoran.open.update.status_from', $penjualan->penjualan_id),
                 'confirm' => "Penitipan Setoran akan di kembalikan ke Opening Setoran!\n Lanjutkan?"];

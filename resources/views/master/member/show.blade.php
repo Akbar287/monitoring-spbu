@@ -177,7 +177,7 @@
                                 <div class="row mb-0">
                                     <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                         <a type="button" href="{{ route('member.index') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                        @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
+                                        @if(\App\Support\Peran::administrasi())
                                         <a type="button" href="{{ route('member.edit', $member->member_id) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                         <form action="{{ route('member.reset_pw', $member->member_id) }}" method="POST">@csrf @method('put')
                                             <button type="submit" data-confirm-message="Password Pegawai akan di reset ke 12345678!" title="Reset Password" class="btn btn-info mx-2"><i class="fas fa-unlock"></i> Reset</button>

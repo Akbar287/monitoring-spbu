@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Http\Requests\PembayaranRequest;
 use App\Models\FilePembayaran;
 use App\Models\Member;
@@ -13,7 +14,6 @@ use App\Models\RencanaPembelian;
 use App\Models\StatusPurchase;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Yajra\DataTables\DataTables;
@@ -106,7 +106,7 @@ class PembayaranController extends Controller
         $inPayment = $rencana->status_purchase?->nama_status === 'Pembayaran';
         $pajak = $rencana->pajak_pembelian()->first();
 
-        $isPJ = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
+        $isPJ = Peran::pengelola();
 
         $fields = [
             ['label' => 'Id Rencana Pembelian', 'value' => $rencana->rencana_pembelian_id],
@@ -201,7 +201,7 @@ class PembayaranController extends Controller
 
     private function requirePJ(): void
     {
-        abort_unless(auth()->user()->member?->jabatan()->first()?->level?->nama_level === 'Penanggung Jawab', 403);
+        abort_unless(Peran::pengelola(), 403);
     }
 
     private function payments(RencanaPembelian $rencana)
@@ -261,7 +261,6 @@ class PembayaranController extends Controller
                 ->rawColumns(['action'])
                 ->make(true);
         }
-        $isPJ = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
 
         $hasShipments = $pembayaran->pengiriman()->exists();
         $actions = [
@@ -270,13 +269,12 @@ class PembayaranController extends Controller
         if (! $hasShipments) {
             $actions[] = ['label' => 'Ubah', 'url' => route('pembayaran.edit', [$rencana, $pembayaran]), 'color' => 'success', 'icon' => 'pen'];
         }
-        $level = auth()->user()->member?->jabatan()->first()?->level;
-        if (! $hasShipments && ($level?->nama_level === 'Direktur' || $level?->divisi?->nama_divisi === 'Top Manajemen')) {
+        if (! $hasShipments && Peran::topManajemen()) {
             $actions[] = $pembayaran->is_confirmation_top
                 ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
                 : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
         }
-        if (! $hasShipments && $isPJ && auth()->user()->member?->jabatan()->first()?->nama_jabatan === 'Admin') {
+        if (! $hasShipments && Peran::administrasi()) {
             $actions[] = $pembayaran->is_confirmation_admin
                 ? ['label' => 'Batalkan Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
                 : ['label' => 'Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
@@ -367,10 +365,9 @@ class PembayaranController extends Controller
         abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
         if ($field === 'is_confirmation_admin') {
             $this->requirePJ();
-            abort_unless(auth()->user()->member?->jabatan()->first()?->nama_jabatan === 'Admin', 403);
+            abort_unless(Peran::administrasi(), 403);
         } else {
-            $level = auth()->user()->member?->jabatan()->first()?->level;
-            abort_unless($level?->nama_level === 'Direktur' || $level?->divisi?->nama_divisi === 'Top Manajemen', 403);
+            abort_unless(Peran::topManajemen(), 403);
         }
         DB::transaction(function () use ($rencana, $pembayaran, $field, $value) {
             $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());

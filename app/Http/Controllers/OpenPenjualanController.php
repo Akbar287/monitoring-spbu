@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Http\Requests\PenjualanRequest;
 use App\Models\JamKerja;
 use App\Models\Nozzle;
@@ -155,7 +156,6 @@ class OpenPenjualanController extends Controller
      */
     public function show(Penjualan $penjualan)
     {
-        $level = optional(optional(optional(auth()->user()->member()->first())->jabatan()->first())->level()->first())->nama_level;
 
         $pj = $penjualan->pj_operasional_setoran()
             ->distinct('pj_operasional_setoran.jabatan_id')
@@ -189,7 +189,7 @@ class OpenPenjualanController extends Controller
             ],
             'pj' => $pj,
             'standMeters' => $standMeters,
-            'isPJ' => $level === 'Penanggung Jawab',
+            'isPJ' => Peran::pengelola(),
             'actions' => [
                 'pj' => route('setoran.open.pj', $penjualan->penjualan_id),
                 'detail' => route('setoran.open.detail', $penjualan->penjualan_id),

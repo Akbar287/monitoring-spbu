@@ -99,7 +99,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-8 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('setoran.setoran_bank.bank.index', $penjualan->penjualan_id) }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
+                                    @if(\App\Support\Peran::administrasi())
                                     @if($penitipan->is_accepted)
                                     <form action="{{ route('setoran.setoran_bank.bank.update_confirmation_0x002', [$penjualan->penjualan_id, $penitipan->penarikan_id]) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Bank akan di batalkan konfirmasi!" title="Batalkan Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>

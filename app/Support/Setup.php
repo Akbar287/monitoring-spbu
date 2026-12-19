@@ -48,7 +48,7 @@ class Setup
     public const KUNCI_MULAI_OPERASI = 'tanggal_mulai_operasi';
 
     /** Level yang dianggap admin dan diarahkan mengisi set up. */
-    public const LEVEL_ADMIN = ['Penanggung Jawab', 'Direktur Utama', 'Direktur', 'Komisaris'];
+    public const LEVEL_ADMIN = Peran::MANAJEMEN;
 
     public static function selesai(): bool
     {

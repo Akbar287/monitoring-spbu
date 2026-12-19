@@ -15,6 +15,8 @@ use App\Models\Pengiriman;
 use App\Models\Produk;
 use App\Models\RencanaPembelian;
 use App\Models\UserLogin;
+use App\Support\Navigation;
+use App\Support\Peran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -107,160 +109,26 @@ class HomeController extends Controller
             'dombak' => Dombak::where('is_aktif', 1)->count()
         ];
         $member = $request->user()->member;
-        $level = $member?->jabatan()->first()?->level?->nama_level;
+        $level = Peran::level($request->user());
+        $isManagement = in_array($level, Peran::MANAJEMEN, true);
+        $colors = ['primary', 'secondary', 'success', 'danger', 'warning', 'info'];
         $allMenu = [];
-
-        if ($level === 'Penanggung Jawab') {
-            $allMenu = [
-                [
-                    "nama" => "Master Data",
-                    "icon" => "th",
-                    "url" => route('menu.master'),
-                    "color" => "primary"
-                ],
-                [
-                    "nama" => "Procurement",
-                    "icon" => "filter",
-                    "url" => route('menu.procurement'),
-                    "color" => "secondary"
-                ],
-                [
-                    "nama" => "Manajemen Persediaan",
-                    "icon" => "tint",
-                    "url" => route('menu.stok'),
-                    "color" => "success"
-                ],
-                [
-                    "nama" => "Tera",
-                    "icon" => "upload",
-                    "url" => route('menu.tera'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Setoran",
-                    "icon" => "percent",
-                    "url" => route('menu.setoran'),
-                    "color" => "warning"
-                ],
-                [
-                    "nama" => "Financial",
-                    "icon" => "file",
-                    "url" => route('menu.financial'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Jadwal & Absensi",
-                    "icon" => "calendar",
-                    "url" => route('menu.jadwal_absensi'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Konfigurasi",
-                    "icon" => "wrench",
-                    "url" => route('menu.konfigurasi'),
-                    "color" => "primary"
-                ],
+        foreach (Navigation::for($level) as $item) {
+            if ($item['url'] === url('/home')) {
+                continue;
+            }
+            $allMenu[] = [
+                'nama' => $item['label'],
+                'icon' => $item['icon'],
+                'url' => $item['children'][0]['url'] ?? $item['url'],
+                'color' => $colors[count($allMenu) % count($colors)],
             ];
         }
-
-        if ($level === 'Operator') {
-            $allMenu = [
-                [
-                    "nama" => "Procurement",
-                    "icon" => "filter",
-                    "url" => route('menu.procurement'),
-                    "color" => "primary"
-                ],
-                [
-                    "nama" => "Manajemen Persediaan",
-                    "icon" => "flask",
-                    "url" => route('menu.stok'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Totalisator",
-                    "icon" => "tint",
-                    "url" => route('totalisator.index'),
-                    "color" => "success"
-                ],
-                [
-                    "nama" => "Setoran",
-                    "icon" => "percent",
-                    "url" => route('menu.setoran'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Kehadiran",
-                    "icon" => "calendar",
-                    "url" => route('menu.kehadiran'),
-                    "color" => "warning"
-                ]
-            ];
-        }
-        if ($level === 'Keamanan') {
-            $allMenu = [
-                [
-                    "nama" => "Procurement",
-                    "icon" => "filter",
-                    "url" => route('menu.procurement'),
-                    "color" => "primary"
-                ],
-                [
-                    "nama" => "Manajemen Persediaan",
-                    "icon" => "flask",
-                    "url" => route('menu.stok'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Setoran",
-                    "icon" => "percent",
-                    "url" => route('menu.setoran'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Kehadiran",
-                    "icon" => "calendar",
-                    "url" => route('menu.kehadiran'),
-                    "color" => "warning"
-                ]
-            ];
-        }
-
-        if (in_array($level, ['Komisaris', 'Direktur Utama', 'Direktur'], true)) {
-            $allMenu = [
-                [
-                    "nama" => "Procurement",
-                    "icon" => "filter",
-                    "url" => route('menu.procurement'),
-                    "color" => "primary"
-                ],
-                [
-                    "nama" => "Stok Taking",
-                    "icon" => "flask",
-                    "url" => route('menu.stok'),
-                    "color" => "info"
-                ],
-                [
-                    "nama" => "Setoran",
-                    "icon" => "percent",
-                    "url" => route('menu.setoran'),
-                    "color" => "danger"
-                ],
-                [
-                    "nama" => "Kehadiran",
-                    "icon" => "calendar",
-                    "url" => route('menu.kehadiran'),
-                    "color" => "warning"
-                ]
-            ];
-        }
-
-        $isManagement = in_array($level, ['Penanggung Jawab', 'Komisaris', 'Direktur Utama', 'Direktur'], true);
 
         return Inertia::render('Home/Index', [
             'isManagement' => $isManagement,
             'nama' => $member?->ktp?->nama,
-            'level' => $level,
+            'level' => $level ?? 'Tanpa jabatan',
             'stats' => $data,
             'menus' => $allMenu,
             'pembayaran' => $isManagement ? $this->dashboardPayments() : [],

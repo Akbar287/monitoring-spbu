@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Support\Navigation;
+use App\Support\Peran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -46,13 +47,13 @@ class HandleInertiaRequests extends Middleware
         $navigation = [];
 
         if ($user = $request->user()) {
-            $member = $user->member()->first();
-            $level = optional(optional(optional($member->jabatan()->first())->level())->first())->nama_level;
+            $member = $user->member;
+            $level = Peran::level($user);
 
             $auth = [
-                'nama' => optional($member->ktp()->first())->nama,
-                'level' => $level,
-                'avatar' => asset('/storage/profile_img/' . $member->avatar),
+                'nama' => $member?->ktp?->nama ?? $user->username,
+                'level' => $level ?? 'Tanpa jabatan',
+                'avatar' => asset('/storage/profile_img/' . $member?->avatar),
             ];
             $navigation = Navigation::for($level);
         }

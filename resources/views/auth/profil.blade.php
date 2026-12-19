@@ -12,7 +12,7 @@
     <h2 class="section-title">Profil</h2>
     <p class="section-lead">
         @php $role = Auth::user()->member()->first()->jabatan()->select('jabatan.nama_jabatan')->addSelect('level.nama_level')->addSelect('divisi.nama_divisi')->join('level', 'level.level_id', 'jabatan.level_id')->join('divisi', 'divisi.divisi_id', 'level.divisi_id')->first() @endphp
-        Divisi <b>{{ $role->nama_divisi }}</b> Level <b>{{ $role->nama_level }}</b> Jabatan <b>{{ $role->nama_jabatan }}</b>
+        Divisi <b>{{ $role?->nama_divisi ?? '—' }}</b> Level <b>{{ $role?->nama_level ?? '—' }}</b> Jabatan <b>{{ $role?->nama_jabatan ?? '—' }}</b>
     </p>
     <div class="row justify-content-center">
         <div class="col-md-12">

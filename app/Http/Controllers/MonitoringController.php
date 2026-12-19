@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\DokumenStok;
 use App\Models\Dombak;
 use App\Models\JamKerja;
@@ -127,7 +128,6 @@ class MonitoringController extends Controller
      */
     public function show(StokInventory $stok)
     {
-        $level = optional(optional(optional(Auth::user()?->member()->first())->jabatan()->first())->level()->first())->nama_level;
 
         return Inertia::render('Show/Index', [
             'title' => 'Detail Monitoring Stok',
@@ -151,9 +151,9 @@ class MonitoringController extends Controller
             ]],
             'actions' => array_values(array_filter([
                 ['label' => 'Riwayat Stok', 'url' => route('monitoring.show_riwayat', $stok->stok_inventory_id), 'color' => 'primary', 'icon' => 'history'],
-                $level === 'Penanggung Jawab' ? ['label' => 'Ubah', 'url' => route('monitoring.edit', $stok->stok_inventory_id), 'color' => 'success', 'icon' => 'pen'] : null,
+                Peran::pengelola() ? ['label' => 'Ubah', 'url' => route('monitoring.edit', $stok->stok_inventory_id), 'color' => 'success', 'icon' => 'pen'] : null,
             ])),
-            'deleteUrl' => $level === 'Penanggung Jawab' ? route('monitoring.delete', $stok->stok_inventory_id) : null,
+            'deleteUrl' => Peran::pengelola() ? route('monitoring.delete', $stok->stok_inventory_id) : null,
             'deleteConfirm' => "Stok Inventory akan dihapus!\n Lanjutkan?",
         ]);
     }

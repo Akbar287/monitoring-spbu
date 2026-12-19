@@ -112,10 +112,10 @@
                             <div class="row mb-0">
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('pembayaran.show',$rencana->rencana_pembelian_id) }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <a type="button" href="{{ route('pembayaran.edit', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     @endif
-                                    {{-- @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen') --}}
+                                    @if(\App\Support\Peran::topManajemen())
                                     @if($pembayaran->is_confirmation_top)
                                     <form action="{{ route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Tolak Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i> Batalkan Konfirmasi</button>
@@ -125,9 +125,9 @@
                                         <button type="submit" data-confirm-message="Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-info mr-2"><i class="fas fa-check"></i> Konfirmasi Top Manajemen</button>
                                     </form>
                                     @endif
-                                    {{-- @endif --}}
+                                    @endif
 
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::administrasi())
                                     @if($pembayaran->is_confirmation_admin)
                                     <form action="{{ route('pembayaran.update.confirmation_admin_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Tolak Konfirmasi Pembayaran ini!" title="Konfirmasi Data" class="btn btn-danger mr-2"><i class="fas fa-times"></i>Batalkan Konfirmasi</button>
@@ -139,7 +139,7 @@
                                     @endif
                                     @endif
 
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                                    @if(\App\Support\Peran::pengelola())
                                     <form action="{{ route('pembayaran.destroy', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" method="POST">@csrf @method('delete')
                                         <button type="submit" data-confirm-message="Pembayaran akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>
                                     </form>
@@ -153,7 +153,7 @@
             <div class="card">
                 <div class="card-header">
                     <h4>{{ __('File Pembayaran') }}</h4>
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' || Auth::user()->member_id == $pembayaran->member_id)
+                    @if(\App\Support\Peran::pengelola() || Auth::user()->member_id == $pembayaran->member_id)
                     <div class="card-header-action">
                         <a href="{{ route('pembayaran.file.create', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" class="btn btn-primary">
                             Tambah

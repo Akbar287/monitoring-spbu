@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\Member;
 use App\Models\Penarikan;
 use App\Models\Penjualan;
 use App\Models\StatusSetoran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Yajra\DataTables\DataTables;
 
@@ -87,7 +87,6 @@ class SetoranUangOperatorController extends Controller
      */
     public function show_penjualan(Penjualan $penjualan)
     {
-        $who = \App\Support\SetoranShow::levelInfo();
         $selesai = optional($penjualan->status_setoran()->first())->nama_status === 'Selesai';
 
         $actions = [
@@ -96,7 +95,7 @@ class SetoranUangOperatorController extends Controller
         ];
 
         if (! $selesai) {
-            if ($who['divisi'] === 'Top Manajemen') {
+            if (Peran::topManajemen()) {
                 $actions[] = $penjualan->is_accepted_top
                     ? ['label' => 'Konfirmasi Top', 'color' => 'danger', 'icon' => 'times', 'method' => 'put',
                         'url' => route('setoran.setoran_bank.update_status_top_0x002', $penjualan->penjualan_id),
@@ -106,7 +105,7 @@ class SetoranUangOperatorController extends Controller
                         'confirm' => "Penjualan akan dikonfirmasi!\n Lanjutkan?"];
             }
 
-            if ($who['jabatan'] === 'Admin') {
+            if (Peran::administrasi()) {
                 $actions[] = ['label' => 'Kembali ke Closing', 'color' => 'info', 'icon' => 'arrow-left', 'method' => 'put',
                     'url' => route('setoran.closing.confirm.confirmed_from', $penjualan->penjualan_id),
                     'confirm' => "Setoran Bank akan di kembalikan ke Closing Setoran!\n Lanjutkan?"];
@@ -263,7 +262,7 @@ class SetoranUangOperatorController extends Controller
      */
     public function show(Penjualan $penjualan, Penarikan $penitipan)
     {
-        $isAdmin = optional(optional(Auth::user()?->member()->first())->jabatan()->first())->nama_jabatan === 'Admin';
+        $isAdmin = Peran::administrasi();
         $actions = [
             ['label' => 'File', 'url' => route('setoran.setoran_bank.file.index', [$penjualan->penjualan_id, $penitipan->penarikan_id]), 'color' => 'primary', 'icon' => 'folder-open'],
         ];

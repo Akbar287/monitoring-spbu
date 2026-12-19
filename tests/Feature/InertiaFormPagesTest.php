@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\UserLogin;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class InertiaFormPagesTest extends TestCase
@@ -114,7 +115,9 @@ class InertiaFormPagesTest extends TestCase
 
         $checked = 0;
         foreach ($this->entities as $prefix => [$table, $pk]) {
-            $row = DB::table($table)->first();
+            $row = DB::table($table)
+                ->when(Schema::hasColumn($table, 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'))
+                ->first();
             if (! $row) {
                 continue; // tabel kosong di lingkungan ini — lewati
             }

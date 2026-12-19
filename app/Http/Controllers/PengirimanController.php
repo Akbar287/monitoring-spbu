@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\FileLo;
 use App\Models\Pengiriman;
 use App\Models\Pembayaran;
@@ -208,7 +209,7 @@ class PengirimanController extends Controller
                 ->make(true);
         }
         $user = auth()->user()->member()->first();
-        $isPJ = optional(optional(optional($user)->jabatan()->first())->level()->first())->nama_level === 'Penanggung Jawab';
+        $isPJ = Peran::pengelola();
         $isPenerima = $user?->getKey() === $pengiriman->member_id;
 
         $actions = [
@@ -226,7 +227,7 @@ class PengirimanController extends Controller
                     ? ['label' => 'Batalkan Konfirmasi Admin', 'method' => 'put', 'url' => route('pengiriman.admin_down', $pengiriman->pengiriman_id), 'color' => 'danger', 'icon' => 'times', 'confirm' => 'Konfirmasi akan dibatalkan?']
                     : ['label' => 'Konfirmasi Admin', 'method' => 'put', 'url' => route('pengiriman.admin_top', $pengiriman->pengiriman_id), 'color' => 'success', 'icon' => 'check', 'confirm' => 'Pengiriman akan dikonfirmasi?'];
             }
-            if (! $pengiriman->is_done && $this->canConfirmTop()) {
+            if (! $pengiriman->is_done && Peran::topManajemen()) {
                 $actions[] = $pengiriman->is_confirmation_top
                     ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pengiriman.top_down', $pengiriman->pengiriman_id), 'color' => 'danger', 'icon' => 'times', 'confirm' => 'Konfirmasi akan dibatalkan ?']
                     : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pengiriman.top_top', $pengiriman->pengiriman_id), 'color' => 'success', 'icon' => 'check', 'confirm' => 'Pengiriman akan dikonfirmasi ?'];
@@ -319,7 +320,7 @@ class PengirimanController extends Controller
             'actions' => [
                 ['label' => 'Tambah Lampiran', 'url' => route('pengiriman.file_lo_show.lampiran.create', [$pengiriman->pengiriman_id, $file_lo->file_lo_id]), 'color' => 'primary', 'icon' => 'plus'],
             ],
-            'deleteUrl' => (auth()->user()->member_id === $pengiriman->member_id || auth()->user()->member?->jabatan()->first()?->level?->nama_level === 'Penanggung Jawab')
+            'deleteUrl' => (auth()->user()->member_id === $pengiriman->member_id || Peran::pengelola())
                 && ! $pengiriman->is_done && ! $pengiriman->is_confirmation_admin && ! $pengiriman->is_confirmation_top
                 ? route('pengiriman.file_lo.delete', [$pengiriman, $file_lo]) : null,
         ]);
@@ -439,10 +440,9 @@ class PengirimanController extends Controller
 
     private function confirm(Pengiriman $pengiriman, string $field, bool $value)
     {
-        $level = auth()->user()->member?->jabatan()->first()?->level;
         abort_unless($field === 'is_confirmation_admin'
-            ? $level?->nama_level === 'Penanggung Jawab'
-            : $this->canConfirmTop(), 403);
+            ? Peran::pengelola()
+            : Peran::topManajemen(), 403);
         DB::transaction(function () use ($pengiriman, $field, $value) {
             $pengiriman = Pengiriman::lockForUpdate()->findOrFail($pengiriman->getKey());
             abort_if($pengiriman->is_done, 409);
@@ -452,16 +452,10 @@ class PengirimanController extends Controller
         return redirect()->route('pengiriman.show', $pengiriman);
     }
 
-    private function canConfirmTop(): bool
-    {
-        $level = auth()->user()->member?->jabatan()->first()?->level;
-        return $level?->nama_level === 'Direktur' || $level?->divisi?->nama_divisi === 'Top Manajemen';
-    }
-
     private function requireLoEditor(Pengiriman $pengiriman): void
     {
         abort_unless(auth()->user()->member_id === $pengiriman->member_id
-            || auth()->user()->member?->jabatan()->first()?->level?->nama_level === 'Penanggung Jawab', 403);
+            || Peran::pengelola(), 403);
         abort_if($pengiriman->is_done || $pengiriman->is_confirmation_admin || $pengiriman->is_confirmation_top, 409);
     }
 

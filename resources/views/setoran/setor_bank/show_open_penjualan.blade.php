@@ -255,7 +255,7 @@
                                     <a type="button" href="{{ route('setoran.setoran_bank.index_setoran_bank_penjualan') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
                                     <a type="button" href="{{ route('setoran.setoran_bank.bank.index', $penjualan->penjualan_id) }}" class="btn btn-success mr-2"><i class="fas fa-building"></i> Bank</a>
                                     @if($penjualan->status_setoran()->first()->nama_status !== 'Selesai')
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->divisi()->first()->nama_divisi == 'Top Manajemen')
+                                    @if(\App\Support\Peran::topManajemen())
                                     @if($penjualan->is_accepted_top)
                                     <form action="{{ route('setoran.setoran_bank.update_status_top_0x002', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Penjualan akan Tidak Dikonfirmasi!" title="Konfirmasi Data" class="btn btn-danger"><i class="fas fa-times"></i> Konfirmasi Top</button>
@@ -266,7 +266,7 @@
                                     </form>
                                     @endif
                                     @endif
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->nama_jabatan == 'Admin')
+                                    @if(\App\Support\Peran::administrasi())
                                     <form action="{{ route('setoran.closing.confirm.confirmed_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                         <button type="submit" data-confirm-message="Setoran Bank akan di kembalikan ke Closing Setoran!" title="Lanjutkan Data" class="btn btn-info mr-2"><i class="fas fa-arrow-left"></i> Kembali ke Closing</button>
                                     </form>

@@ -314,7 +314,7 @@ export const KONFIGURASI = {
         ikon: 'layers-outline',
         warna: 'pink',
         deskripsi: 'Tingkatan & hak akses',
-        catatanForm: 'Nama level menentukan hak akses: "Penanggung Jawab", "Komisaris", "Direktur Utama", "Direktur", "Operator", dan "Keamanan" dikenali khusus oleh sistem. Nama lain hanya mendapat menu dasar.',
+        catatanForm: 'Gunakan nama level yang sama dengan nama jabatan. Perubahan nama dapat memengaruhi akses menu.',
         fields: [
             { name: 'divisi_id', label: 'Divisi', type: 'select', opsi: 'divisi', required: true },
             { name: 'nama_level', label: 'Nama Level', type: 'text', required: true, maxLength: 64 },

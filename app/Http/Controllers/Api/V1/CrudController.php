@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
  * store/update/destroy diwarisi dari sini supaya seluruh resource berperilaku
  * identik di sisi klien.
  *
- * Semua route yang memakai controller ini dijaga `level:Penanggung Jawab`
+ * Semua route yang memakai controller ini dijaga `akses.penuh`
  * (lihat routes/mobile.php).
  */
 abstract class CrudController extends Controller

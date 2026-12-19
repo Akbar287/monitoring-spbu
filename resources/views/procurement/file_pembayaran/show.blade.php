@@ -51,7 +51,7 @@
                             <div class="row mb-0">
                                 <div class="col-md-6 offset-md-4 d-flex align-items-end">
                                     <a type="button" href="{{ route('pembayaran.detail',[$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]) }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
-                                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' || Auth::user()->member_id == $pembayaran->member_id)
+                                    @if(\App\Support\Peran::pengelola() || Auth::user()->member_id == $pembayaran->member_id)
                                     <a type="button" href="{{ route('pembayaran.file.edit', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id, $file->file_pembayaran_id]) }}" class="btn mx-2 btn-success"><i class="fas fa-pen"></i> Ubah</a>
                                     <form action="{{ route('pembayaran.file.destroy', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id, $file->file_pembayaran_id]) }}" method="POST">@csrf @method('delete')
                                         <button type="submit" data-confirm-message="Pembayaran akan dihapus!" data-confirm-danger="true" title="Hapus Data" class="btn btn-danger"><i class="fas fa-trash"></i> Hapus</button>

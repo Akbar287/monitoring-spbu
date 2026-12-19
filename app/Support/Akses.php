@@ -7,10 +7,6 @@ use App\Models\Member;
 /**
  * Aturan hak akses menu aplikasi mobile.
  *
- * Pembagiannya berbasis **nama jabatan**, bukan level — sebagian jabatan
- * berbagi level yang sama (mis. Admin, Manajer, dan Supervisor sama-sama
- * berlevel "Penanggung Jawab") tetapi hak aksesnya sengaja dibedakan.
- *
  * Kelas ini satu-satunya sumber kebenaran: dipakai middleware
  * EnsureAksesPenuh di server, dan dikirim ke klien sebagai flag
  * `akses_penuh` lewat MobileProfile supaya aplikasi tidak menyalin daftarnya.
@@ -22,11 +18,10 @@ class Akses
      * Konfigurasi). Perbandingan tidak peka huruf besar/kecil.
      */
     public const JABATAN_PENUH = [
-        'direktur utama',
-        'direktur',
-        'komisaris',
-        'admin',
-        'manajer',
+        Peran::SUPER_ADMIN,
+        ...Peran::DIREKSI,
+        Peran::ADMINISTRASI,
+        Peran::MANAJER,
     ];
 
     /**
@@ -53,7 +48,7 @@ class Akses
             return false;
         }
 
-        foreach ($member->jabatan()->get() as $jabatan) {
+        foreach ($member->jabatan as $jabatan) {
             if (self::jabatanPenuh($jabatan->nama_jabatan)) {
                 return true;
             }
@@ -72,8 +67,8 @@ class Akses
             return false;
         }
 
-        foreach ($member->jabatan()->get() as $jabatan) {
-            $divisi = optional(optional($jabatan->level()->first())->divisi()->first())->nama_divisi;
+        foreach ($member->jabatan as $jabatan) {
+            $divisi = $jabatan->level?->divisi?->nama_divisi;
 
             if (! is_null($divisi)
                 && in_array(mb_strtolower(trim($divisi)), self::DIVISI_TANPA_JADWAL, true)) {
@@ -90,6 +85,6 @@ class Akses
             return false;
         }
 
-        return in_array(mb_strtolower(trim($namaJabatan)), self::JABATAN_PENUH, true);
+        return in_array(mb_strtolower(trim($namaJabatan)), array_map('mb_strtolower', self::JABATAN_PENUH), true);
     }
 }

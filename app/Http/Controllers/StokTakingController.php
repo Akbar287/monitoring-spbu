@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\DokumenStok;
 use App\Models\Dombak;
 use App\Models\JamKerja;
@@ -291,7 +292,7 @@ class StokTakingController extends Controller
         $actions = [
             ['label' => 'File', 'url' => route('stok-taking.file.index', $stok->dokumen_stok_id), 'color' => 'info', 'icon' => 'folder-open'],
         ];
-        $bolehAksi = ! $stok->is_confirmation && \Illuminate\Support\Facades\Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab';
+        $bolehAksi = ! $stok->is_confirmation && Peran::pengelola();
         if ($bolehAksi) {
             $actions[] = ['label' => 'Konfirmasi', 'url' => route('stok-taking.confirmation', $stok->dokumen_stok_id), 'method' => 'put', 'confirm' => 'Stok Inventory akan dikonfirmasi! Lanjutkan?', 'color' => 'success', 'icon' => 'check'];
         }

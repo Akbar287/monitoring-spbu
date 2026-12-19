@@ -16,7 +16,7 @@ export default function Index({ title, riwayat, filters, records, dombak, produk
             <a className="btn btn-light" href={`${baseUrl}/astm`}>Tabel ASTM</a>
             {bolehMencatat && <a className="btn btn-primary" href={`${baseUrl}/create`}>Isi / Buka Catatan Harian</a>}
         </PageHeader>
-        <p>{riwayat ? 'Density yang sudah disetujui Admin atau Manajer. Buka catatan untuk menambah Penerimaan atau Akhir pada tanggal yang sama.' : 'Pemeriksaan density yang menunggu validasi dan pemeriksaan Akhir yang belum diisi. Persetujuan berlaku per pemeriksaan.'}</p>
+        <p>{riwayat ? 'Density yang sudah disetujui Administrasi atau Manajer. Buka catatan untuk menambah Penerimaan atau Akhir pada tanggal yang sama.' : 'Pemeriksaan density yang menunggu validasi dan pemeriksaan Akhir yang belum diisi. Persetujuan berlaku per pemeriksaan.'}</p>
         <div className="card d-print-none"><div className="card-body">
             <form data-no-inertia onSubmit={filter} className="row align-items-end">
                 {[['mulai', 'Dari Tanggal'], ['selesai', 'Sampai Tanggal']].map(([key, label]) => <div className="form-group col-md-2" key={key}>

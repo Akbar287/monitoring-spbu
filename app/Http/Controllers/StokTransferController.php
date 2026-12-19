@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Peran;
 use App\Models\Dombak;
 use App\Models\DombakTransfer;
 use App\Models\JamKerja;
@@ -501,7 +502,7 @@ class StokTransferController extends Controller
         ];
 
         $actions = [];
-        $bolehAksi = ! $dombakTransfer->is_confirmation && \Illuminate\Support\Facades\Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab';
+        $bolehAksi = ! $dombakTransfer->is_confirmation && Peran::pengelola();
         if ($bolehAksi) {
             $actions[] = ['label' => 'Ubah', 'url' => route('stok-transfer.edit', $dombakTransfer->dombak_transfer_id), 'color' => 'success', 'icon' => 'pen'];
             $actions[] = ['label' => 'Konfirmasi', 'url' => route('stok-transfer.confirmation', $dombakTransfer->dombak_transfer_id), 'method' => 'put', 'confirm' => 'Stok Transfer akan dikonfirmasi! Lanjutkan?', 'color' => 'info', 'icon' => 'check'];

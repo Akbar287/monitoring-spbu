@@ -6,7 +6,7 @@ const OpsiContext = createContext(null);
 /**
  * Daftar pilihan dropdown master (SPBU, produk, jabatan, …) dimuat sekali
  * lalu dipakai bersama seluruh form. Hanya diambil bila pengguna berhak
- * membuka modul Master, karena endpoint-nya dibatasi Penanggung Jawab.
+ * membuka modul Master, karena endpoint-nya memerlukan akses penuh.
  */
 export function OpsiProvider({ aktif, children }) {
     const [opsi, setOpsi] = useState({});

@@ -238,7 +238,7 @@
                         </div>
                     </div>
 
-                    @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                    @if(\App\Support\Peran::pengelola())
                     <div class="row mb-0">
                         <div class="col-md-8 offset-md-4 d-flex align-items-end">
                             @if($dp->is_confirmed)
@@ -269,7 +269,7 @@
                         <div class="col-md-8 offset-md-4 d-flex align-items-end">
                             <a type="button" href="{{ route('setoran.closing') }}" class="btn btn-primary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
 
-                            @if(Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab')
+                            @if(\App\Support\Peran::pengelola())
                             <form action="{{ route('setoran.penitipan.update_closing_from', $penjualan->penjualan_id) }}" method="POST">@csrf @method('put')
                                 <input type="hidden" name="type" value="top">
                                 <button type="submit" data-confirm-message="Closing dikembalikan ke penitipan?" title="Konfirmasi Data" class="btn mr-2 btn-danger"><i class="fas fa-arrow-left"></i> Kembali ke Penitipan</button>

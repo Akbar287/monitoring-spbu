@@ -69,16 +69,4 @@ class SetoranShow
             ];
         })->values()->all();
     }
-
-    public static function levelInfo(): array
-    {
-        $jabatan = optional(auth()->user()->member()->first())->jabatan()->first();
-        $level = $jabatan ? $jabatan->level()->first() : null;
-
-        return [
-            'level' => optional($level)->nama_level,
-            'divisi' => $level ? optional($level->divisi()->first())->nama_divisi : null,
-            'jabatan' => optional($jabatan)->nama_jabatan,
-        ];
-    }
 }
