@@ -1,13 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { isInertiaUrl, localUrl } from '../lib/inertiaRoutes';
+import { useColorTheme } from '../lib/theme';
 
 export default function PublicLayout({ title, heroTitle, heroSubtitle, children }) {
     const { spa } = usePage().props;
     const spaRoutes = spa?.routes || [];
-    const [theme, setTheme] = useState(() =>
-        typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'light' : 'light'
-    );
+    const theme = useColorTheme();
 
     useEffect(() => {
         const onClick = (e) => {
@@ -50,12 +49,6 @@ export default function PublicLayout({ title, heroTitle, heroSubtitle, children 
         return () => document.removeEventListener('click', onClick, true);
     }, [spaRoutes]);
 
-    const toggleTheme = () => {
-        if (window.spbuTheme) {
-            setTheme(window.spbuTheme.toggle());
-        }
-    };
-
     return (
         <>
             <Head title={title} />
@@ -71,7 +64,7 @@ export default function PublicLayout({ title, heroTitle, heroSubtitle, children 
                             <button
                                 type="button"
                                 className="portal-theme-toggle"
-                                onClick={toggleTheme}
+                                onClick={() => window.spbuTheme.toggle()}
                                 title={theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap'}
                                 aria-label={theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap'}
                             >

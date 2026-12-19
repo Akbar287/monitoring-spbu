@@ -15,66 +15,7 @@
 
     <title>{{ config('app.name', 'Monitoring SPBU') }}</title>
 
-    <script>
-        (function () {
-            var key = 'spbu-theme';
-
-            function preferredTheme() {
-                try {
-                    var saved = localStorage.getItem(key);
-                    if (saved === 'dark' || saved === 'light') return saved;
-                    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                } catch (e) {
-                    return 'light';
-                }
-            }
-
-            function applyTheme(theme, persist) {
-                document.documentElement.dataset.theme = theme;
-                document.documentElement.style.colorScheme = theme;
-                if (persist) {
-                    try {
-                        localStorage.setItem(key, theme);
-                    } catch (e) {}
-                }
-            }
-
-            function syncButtons() {
-                var theme = document.documentElement.dataset.theme || preferredTheme();
-                document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-                    button.setAttribute('aria-label', theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap');
-                    button.setAttribute('title', theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap');
-                    button.innerHTML = '<i class="fas fa-' + (theme === 'dark' ? 'sun' : 'moon') + '"></i>';
-                });
-            }
-
-            window.spbuTheme = {
-                get: preferredTheme,
-                set: function (theme) {
-                    applyTheme(theme, true);
-                    syncButtons();
-                },
-                toggle: function () {
-                    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-                    applyTheme(next, true);
-                    syncButtons();
-                    return next;
-                }
-            };
-
-            applyTheme(preferredTheme(), false);
-
-            document.addEventListener('DOMContentLoaded', function () {
-                syncButtons();
-                document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-                    button.addEventListener('click', function (event) {
-                        event.preventDefault();
-                        window.spbuTheme.toggle();
-                    });
-                });
-            });
-        })();
-    </script>
+    @include('layouts.theme')
 
     <!-- Scripts -->
     <script src="{{ asset('js/app.js') }}" defer></script>
@@ -223,7 +164,7 @@
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur Utama' ||
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Direktur')
                                 <li
-                                    class="dropdown {{ Route::currentRouteName() == 'monitoring.index' ||Route::currentRouteName() == 'monitoring.create' ||Route::currentRouteName() == 'monitoring.show' ||Route::currentRouteName() == 'monitoring.edit' ||Route::currentRouteName() == 'monitoring.dombak.index' ||Route::currentRouteName() == 'monitoring.dombak.create' ||Route::currentRouteName() == 'stok-taking.index' ||Route::currentRouteName() == 'stok-taking.create' ||Route::currentRouteName() == 'stok-taking.edit' ||Route::currentRouteName() == 'stok-taking.show' ||Route::currentRouteName() == 'stok-taking.file.index' ||Route::currentRouteName() == 'stok-taking.file.create' ||Route::currentRouteName() == 'stok-taking.file.edit' ||Route::currentRouteName() == 'stok-taking.file.show' ||Route::currentRouteName() == 'penerimaan.index' ||Route::currentRouteName() == 'penerimaan.show' ||Route::currentRouteName() == 'penerimaan.show_penerimaan' ||Route::currentRouteName() == 'penerimaan.riwayat' ||Route::currentRouteName() == 'penerimaan.riwayat.show' ||Route::currentRouteName() == 'penerimaan.file.index' ||Route::currentRouteName() == 'penerimaan.file.show' ||Route::currentRouteName() == 'penerimaan.file.create' ||Route::currentRouteName() == 'penerimaan.file.edit' ||Route::currentRouteName() == 'menu.stok' ||Route::currentRouteName() == 'monitoring.show_riwayat' ||Route::currentRouteName() == 'monitoring.show_detail_riwayat' ||Route::currentRouteName() == 'penerimaan.verifikasi' ||Route::currentRouteName() == 'penerimaan.verifikasi.show' ||Route::currentRouteName() == 'penerimaan.file.riwayat.index' ||Route::currentRouteName() == 'penerimaan.file.riwayat.show' ||Route::currentRouteName() == 'stok-transfer.index' ||Route::currentRouteName() == 'stok-transfer.create' ||Route::currentRouteName() == 'stok-transfer.edit' ||Route::currentRouteName() == 'stok-transfer.show' ||Route::currentRouteName() == 'stok-transfer.file.index' ||Route::currentRouteName() == 'stok-transfer.file.create' ||Route::currentRouteName() == 'stok-transfer.file.edit' ||Route::currentRouteName() == 'stok-transfer.file.show' ||Route::currentRouteName() == 'stok-summary.index' ||Route::currentRouteName() == 'stok-summary.create' ||Route::currentRouteName() == 'stok-summary.edit' ||Route::currentRouteName() == 'stok-summary.show'? 'active': '' }}">
+                                    class="dropdown {{ request()->routeIs('volume-dombak.index') || Route::currentRouteName() == 'monitoring.index' ||Route::currentRouteName() == 'monitoring.create' ||Route::currentRouteName() == 'monitoring.show' ||Route::currentRouteName() == 'monitoring.edit' ||Route::currentRouteName() == 'monitoring.dombak.index' ||Route::currentRouteName() == 'monitoring.dombak.create' ||Route::currentRouteName() == 'stok-taking.index' ||Route::currentRouteName() == 'stok-taking.create' ||Route::currentRouteName() == 'stok-taking.edit' ||Route::currentRouteName() == 'stok-taking.show' ||Route::currentRouteName() == 'stok-taking.file.index' ||Route::currentRouteName() == 'stok-taking.file.create' ||Route::currentRouteName() == 'stok-taking.file.edit' ||Route::currentRouteName() == 'stok-taking.file.show' ||Route::currentRouteName() == 'penerimaan.index' ||Route::currentRouteName() == 'penerimaan.show' ||Route::currentRouteName() == 'penerimaan.show_penerimaan' ||Route::currentRouteName() == 'penerimaan.riwayat' ||Route::currentRouteName() == 'penerimaan.riwayat.show' ||Route::currentRouteName() == 'penerimaan.file.index' ||Route::currentRouteName() == 'penerimaan.file.show' ||Route::currentRouteName() == 'penerimaan.file.create' ||Route::currentRouteName() == 'penerimaan.file.edit' ||Route::currentRouteName() == 'menu.stok' ||Route::currentRouteName() == 'monitoring.show_riwayat' ||Route::currentRouteName() == 'monitoring.show_detail_riwayat' ||Route::currentRouteName() == 'penerimaan.verifikasi' ||Route::currentRouteName() == 'penerimaan.verifikasi.show' ||Route::currentRouteName() == 'penerimaan.file.riwayat.index' ||Route::currentRouteName() == 'penerimaan.file.riwayat.show' ||Route::currentRouteName() == 'stok-transfer.index' ||Route::currentRouteName() == 'stok-transfer.create' ||Route::currentRouteName() == 'stok-transfer.edit' ||Route::currentRouteName() == 'stok-transfer.show' ||Route::currentRouteName() == 'stok-transfer.file.index' ||Route::currentRouteName() == 'stok-transfer.file.create' ||Route::currentRouteName() == 'stok-transfer.file.edit' ||Route::currentRouteName() == 'stok-transfer.file.show' ||Route::currentRouteName() == 'stok-summary.index' ||Route::currentRouteName() == 'stok-summary.create' ||Route::currentRouteName() == 'stok-summary.edit' ||Route::currentRouteName() == 'stok-summary.show'? 'active': '' }}">
                                     <a href="#" class="nav-link has-dropdown"><i class="fas fa-tint"></i>
                                         <span>Manajemen Persediaan</span></a>
                                     <ul class="dropdown-menu">
@@ -236,6 +177,9 @@
                                                 <a class="nav-link" href="{{ url('/stok/monitoring') }}">Monitoring
                                                     Stok</a></li>
                                         @endif
+                                        <li class="{{ request()->routeIs('volume-dombak.index') ? 'active' : '' }}">
+                                            <a class="nav-link" href="{{ route('volume-dombak.index') }}">Volume Dombak</a>
+                                        </li>
                                         @if (Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Penanggung Jawab' ||
                                                 Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator' ||
                                                 Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Komisaris' ||

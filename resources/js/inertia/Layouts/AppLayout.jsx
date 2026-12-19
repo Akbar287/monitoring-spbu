@@ -1,22 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { isInertiaUrl, localUrl } from '../lib/inertiaRoutes';
+import { useThemePreference } from '../lib/theme';
 
 // Breakpoint mobile (di bawah ini sidebar jadi overlay, bukan rail)
 const MOBILE_BP = 1024;
-const THEME_KEY = 'spbu-theme';
 const RAIL_KEY = 'spbu-sidebar-rail';
-
-const getInitialTheme = () => {
-    if (typeof window === 'undefined') return 'light';
-    try {
-        const saved = window.localStorage.getItem(THEME_KEY);
-        if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-        return 'light';
-    }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-};
 
 const getInitialRail = () => {
     if (typeof window === 'undefined') return false;
@@ -25,12 +14,6 @@ const getInitialRail = () => {
     } catch {
         return false;
     }
-};
-
-const applyColorTheme = (theme) => {
-    if (typeof document === 'undefined') return;
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
 };
 
 const pathOf = (u) => {
@@ -122,22 +105,11 @@ export default function AppLayout({ title, children }) {
     const { auth, navigation, urls, flash, spa } = page.props;
     const current = pathOf(page.url);
     const spaRoutes = spa?.routes || [];
-    // Tema: nilai awal dari localStorage / preferensi sistem; diganti lewat
-    // item di menu nav-user (tak ada di header karena navbar dihapus).
-    const [theme, setTheme] = useState(getInitialTheme);
+    const themePreference = useThemePreference();
     const [rail, setRail] = useState(getInitialRail);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [userMenu, setUserMenu] = useState(false);
     const userRef = useRef(null);
-
-    useEffect(() => {
-        applyColorTheme(theme);
-        try {
-            window.localStorage.setItem(THEME_KEY, theme);
-        } catch {
-            
-        }
-    }, [theme]);
 
     useEffect(() => {
         try {
@@ -256,8 +228,6 @@ export default function AppLayout({ title, children }) {
         e.preventDefault();
         router.post(urls.logout);
     };
-    const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
-
     const menuHeader = useMemo(() => auth?.level ?? 'Menu Utama', [auth]);
 
     return (
@@ -312,10 +282,14 @@ export default function AppLayout({ title, children }) {
                                 <a href={urls.notifikasi} className="sb-user-item">
                                     <i className="fas fa-bell"></i> Notifikasi
                                 </a>
-                                <button type="button" className="sb-user-item" onClick={toggleTheme}>
-                                    <i className={`fas fa-${theme === 'dark' ? 'sun' : 'moon'}`}></i>
-                                    {theme === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
-                                </button>
+                                <label className="sb-user-item sb-theme-field">
+                                    <i className="fas fa-adjust" aria-hidden="true"></i> Tema
+                                    <select value={themePreference} onChange={(event) => window.spbuTheme.set(event.target.value)}>
+                                        <option value="light">Terang</option>
+                                        <option value="dark">Gelap</option>
+                                        <option value="system">Sistem</option>
+                                    </select>
+                                </label>
                                 <div className="sb-user-sep"></div>
                                 <a href={urls.logout} onClick={logout} className="sb-user-item danger">
                                     <i className="fas fa-arrow-right-from-bracket"></i> Keluar
@@ -548,6 +522,9 @@ html[data-theme=dark] .sb-user-btn.open{background:rgba(255,255,255,.07)}
   text-decoration:none;color:var(--foreground);font-size:13px;font-weight:500;font-family:inherit;text-align:left;
   padding:9px 10px;border-radius:7px;transition:background .15s}
 .sb-user-item i{width:16px;text-align:center;color:var(--muted)}
+.sb-theme-field{margin:0}
+.sb-theme-field select{margin-left:auto;color:var(--foreground);background:var(--surface);border:1px solid var(--border);
+  border-radius:6px;padding:3px 5px;font-size:inherit}
 .sb-user-item:hover{background:rgba(255,255,255,.24)}
 html[data-theme=dark] .sb-user-item:hover{background:rgba(255,255,255,.07)}
 .sb-user-item.danger{color:#ef4444}

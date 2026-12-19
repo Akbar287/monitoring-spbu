@@ -148,6 +148,7 @@ class LevelController extends Controller
     public function levelData()
     {
         return [
+            'divisi_id' => request('divisi_id'),
             'nama_level' => request('nama_level'),
             'keterangan' => request('keterangan'),
             'is_aktif' => request('is_aktif') == 'true' ? 1 : 0,

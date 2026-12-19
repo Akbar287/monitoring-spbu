@@ -148,6 +148,7 @@ class JabatanController extends Controller
     public function jabatanData()
     {
         return [
+            'level_id' => request('level_id'),
             'nama_jabatan' => request('nama_jabatan'),
             'keterangan' => request('keterangan'),
             'is_aktif' => request('is_aktif') == 'true' ? 1 : 0,

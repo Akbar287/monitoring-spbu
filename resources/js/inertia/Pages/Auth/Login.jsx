@@ -1,5 +1,6 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { useColorTheme } from '../../lib/theme';
 
 // Halaman login — port React dari auth/login.blade.php (split-screen).
 // POST via useForm ke route('login'); error validasi (key: username) tampil
@@ -148,19 +149,11 @@ html[data-theme=dark] .btn-submit{box-shadow:0 10px 24px rgba(79,95,220,.45)}
 export default function Login({ action, homeUrl }) {
     const { data, setData, post, processing, errors } = useForm({ username: '', password: '' });
     const [showPass, setShowPass] = useState(false);
-    const [theme, setTheme] = useState(() =>
-        typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'light' : 'light'
-    );
+    const theme = useColorTheme();
 
     const submit = (e) => {
         e.preventDefault();
         post(action);
-    };
-
-    const toggleTheme = () => {
-        if (window.spbuTheme) {
-            setTheme(window.spbuTheme.toggle());
-        }
     };
 
     return (
@@ -175,7 +168,7 @@ export default function Login({ action, homeUrl }) {
             <button
                 type="button"
                 className="theme-toggle"
-                onClick={toggleTheme}
+                onClick={() => window.spbuTheme.toggle()}
                 title={theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap'}
                 aria-label={theme === 'dark' ? 'Gunakan mode terang' : 'Gunakan mode gelap'}
             >

@@ -275,6 +275,9 @@ Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($r
 
     // Manajemen Persediaan
     $route->get('/stok', App\Http\Controllers\StokController::class)->name('menu.stok');
+    $route->get('/stok/volume-dombak', [App\Http\Controllers\VolumeDombakController::class, 'index'])->name('volume-dombak.index');
+    $route->get('/stok/volume-dombak/data/{source}', [App\Http\Controllers\VolumeDombakController::class, 'data'])
+        ->whereIn('source', ['inventory', 'history', 'status', 'deliveries', 'alarms', 'syslog'])->name('volume-dombak.data');
 
     $route->get('/stok/monitoring/{stok}/riwayat', [App\Http\Controllers\MonitoringController::class, 'show_riwayat'])->name('monitoring.show_riwayat');
     $route->get('/stok/monitoring/{stok}/riwayat/{dokumenStok}', [App\Http\Controllers\MonitoringController::class, 'show_detail_riwayat'])->name('monitoring.show_detail_riwayat');

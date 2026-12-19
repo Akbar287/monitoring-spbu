@@ -64,6 +64,13 @@ class StokController extends Controller
                 ],
             ];
         }
+        $allMenu[] = [
+            'nama' => 'Volume Dombak',
+            'icon' => 'gas-pump',
+            'url' => route('volume-dombak.index'),
+            'color' => 'primary',
+        ];
+
         // Komposisi stok per produk
         $stok = DB::table('produk')
             ->leftJoin('stok_inventory', 'stok_inventory.produk_id', 'produk.produk_id')

@@ -61,6 +61,7 @@ class Navigation
             if (!$operator) {
                 $stok[] = ['label' => 'Monitoring Stok', 'url' => url('/stok/monitoring')];
             }
+            $stok[] = ['label' => 'Volume Dombak', 'url' => route('volume-dombak.index')];
             $stok[] = ['label' => 'Penerimaan BBM', 'url' => url('/stok/penerimaan')];
             $stok[] = ['label' => 'Stok Taking', 'url' => url('/stok/stok-taking')];
             $stok[] = ['label' => 'Stok Transfer', 'url' => url('/stok/stok-transfer')];
