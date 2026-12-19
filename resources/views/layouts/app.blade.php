@@ -276,10 +276,7 @@
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'IT' ||
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Staff IT' ||
                                     Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Supervisor' ||
-                                    Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator' ||
-                                    Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator' ||
-                                    Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator' ||
-                                    Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Operator')
+                                    Auth::user()->member()->first()->jabatan()->first()->level()->first()->nama_level == 'Super Admin')
                                 <li class="dropdown">
                                     <a href="#" class="nav-link has-dropdown"><i class="fas fa-upload"></i>
                                         <span>Tera</span></a>
