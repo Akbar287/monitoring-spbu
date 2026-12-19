@@ -1,3 +1,4 @@
+import PageHeading from '../../Components/PageHeading';
 import { confirmAction } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -24,7 +25,6 @@ export default function Index({
     selectFilters = [],
     table,
 }) {
-    const { urls } = usePage().props;
     const currentPath = usePage().url.split('?')[0];
 
     const [mulai, setMulai] = useState(dateFilter?.mulai ?? '');
@@ -53,28 +53,10 @@ export default function Index({
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
-                {lead && (
-                    <>
-                        <h2 className="section-title">{title}</h2>
-                        <p className="section-lead">{lead}</p>
-                    </>
-                )}
+                {lead && <p className="section-lead">{lead}</p>}
 
                 {hasFilter && (
                     <div className="card mb-3">
@@ -140,7 +122,7 @@ export default function Index({
                     <div className="col-md-12">
                         <div className="card">
                             <div className="card-header">
-                                <h4>{cardTitle || `List ${title}`}</h4>
+                                <h4>{cardTitle || `Daftar ${title}`}</h4>
                                 {(createUrl || headerActions.length > 0) && (
                                     <div className="card-header-action">
                                         {headerActions.map((a) =>

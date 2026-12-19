@@ -35,6 +35,7 @@
 
     <!-- Dashboard / menu-tile shared styles -->
     <link href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}" rel="stylesheet">
 </head>
 
 <body>
@@ -50,10 +51,13 @@
                 </div>
                 <ul class="navbar-nav navbar-right">
                     <li class="dropdown d-flex">
-                        <a href="#" class="nav-link nav-link-lg nav-link-user topbar-icon-btn theme-toggle-btn"
-                            data-theme-toggle aria-label="Gunakan mode gelap" title="Gunakan mode gelap">
-                            <i class="fas fa-moon"></i>
-                        </a>
+                        <div class="theme-picker" role="group" aria-label="Tema tampilan">
+                            @foreach (['light' => ['Terang', 'sun'], 'dark' => ['Gelap', 'moon'], 'system' => ['Sistem', 'desktop']] as $mode => [$label, $icon])
+                                <button type="button" data-theme-choice="{{ $mode }}" title="{{ $label }}" aria-label="{{ $label }}">
+                                    <i class="fas fa-{{ $icon }}"></i>
+                                </button>
+                            @endforeach
+                        </div>
                         <a href="{{ url('/profil') }}" class="nav-link nav-link-lg nav-link-user">
                             <img alt="profile"
                                 src="{{ asset('/storage/profile_img/' . auth()->user()?->member?->avatar) }}"
@@ -74,16 +78,10 @@
             <div class="main-sidebar">
                 <aside id="sidebar-wrapper">
                     <div class="sidebar-brand align-items-center">
-                        <a href="{{ url('/') }}">
-                            <img src="{{ asset('/images/logo.jpg') }}" alt="logo" class="img-responsive"
-                                width="30">
-                            SPBU</a>
+                        <a href="{{ url('/home') }}" class="station-brand"><i class="fas fa-gas-pump"></i> SPBU</a>
                     </div>
                     <div class="sidebar-brand sidebar-brand-sm">
-                        <a href="{{ url('/') }}">
-                            <img src="{{ asset('/images/logo.jpg') }}" alt="logo" class="img-responsive"
-                                width="30">
-                        </a>
+                        <a href="{{ url('/home') }}" aria-label="SPBU" class="station-brand"><i class="fas fa-gas-pump"></i></a>
                     </div>
                     @php
                         $levelMenu = \App\Support\Peran::level(auth()->user());

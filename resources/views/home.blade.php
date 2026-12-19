@@ -2,67 +2,25 @@
 
 @section('content')
     @if (\App\Support\Peran::manajemen())
-        <div class="row">
-            <div class="col-lg-3 col-md-6 col-sm-6 col-12">
-                <div class="card card-statistic-1">
-                    <div class="card-icon bg-primary">
-                        <i class="far fa-user"></i>
-                    </div>
-                    <div class="card-wrap">
-                        <div class="card-header">
-                            <h4>Total Member</h4>
-                        </div>
-                        <div class="card-body">
-                            {{ $data['member'] }}
-                        </div>
-                    </div>
-                </div>
+        <div class="station-banner sky-panel">
+            <div class="station-copy">
+                <div class="station-date"><i class="far fa-calendar-alt"></i> {{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, j F Y') }}</div>
+                <h1>Selamat datang, <span>{{ auth()->user()?->member?->ktp?->nama }}!</span></h1>
+                <p>{{ \App\Support\Peran::level(auth()->user()) }}</p>
+                <a href="{{ route('menu.stok') }}" class="sky-cta">Lihat persediaan <i class="fas fa-arrow-right"></i></a>
             </div>
-            <div class="col-lg-3 col-md-6 col-sm-6 col-12">
-                <div class="card card-statistic-1">
-                    <div class="card-icon bg-danger">
-                        <i class="fas fa-tint"></i>
-                    </div>
-                    <div class="card-wrap">
-                        <div class="card-header">
-                            <h4>Produk</h4>
-                        </div>
-                        <div class="card-body">
-                            {{ $data['produk'] }}
-                        </div>
-                    </div>
-                </div>
+            <div class="station-scene" aria-hidden="true">
+                <span class="sky-cloud cloud-west"></span><span class="sky-cloud cloud-east"></span>
+                <img src="{{ asset('images/spbu-station.webp') }}" alt="">
             </div>
-            <div class="col-lg-3 col-md-6 col-sm-6 col-12">
-                <div class="card card-statistic-1">
-                    <div class="card-icon bg-warning">
-                        <i class="fas fa-truck"></i>
-                    </div>
-                    <div class="card-wrap">
-                        <div class="card-header">
-                            <h4>Pengiriman</h4>
-                        </div>
-                        <div class="card-body">
-                            {{ $data['pengiriman'] }}
-                        </div>
-                    </div>
+        </div>
+        <div class="station-stats">
+            @foreach (['member' => ['member', 'Total Member'], 'produk' => ['product', 'Produk'], 'pengiriman' => ['delivery', 'Pengiriman'], 'dombak' => ['tank', 'Dombak']] as $key => [$kind, $label])
+                <div class="station-stat stat-{{ $kind }}">
+                    <div><span>{{ $label }}</span><strong>{{ number_format($data[$key], 0, ',', '.') }}</strong></div>
+                    <i aria-hidden="true"></i>
                 </div>
-            </div>
-            <div class="col-lg-3 col-md-6 col-sm-6 col-12">
-                <div class="card card-statistic-1">
-                    <div class="card-icon bg-success">
-                        <i class="fas fa-thermometer-half"></i>
-                    </div>
-                    <div class="card-wrap">
-                        <div class="card-header">
-                            <h4>Dombak</h4>
-                        </div>
-                        <div class="card-body">
-                            {{ $data['dombak'] }}
-                        </div>
-                    </div>
-                </div>
-            </div>
+            @endforeach
         </div>
         <div class="row">
             <div class="col-12">

@@ -23,6 +23,9 @@
         }
 
         function syncButtons() {
+            document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
+                button.setAttribute('aria-pressed', String(button.dataset.themeChoice === preference));
+            });
             var dark = resolvedTheme() === 'dark';
             var label = dark ? 'Gunakan mode terang' : 'Gunakan mode gelap';
             document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
@@ -68,6 +71,9 @@
         });
         document.addEventListener('DOMContentLoaded', function () {
             syncButtons();
+            document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
+                button.addEventListener('click', function () { setPreference(button.dataset.themeChoice); });
+            });
             document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
                 button.addEventListener('click', function (event) {
                     event.preventDefault();

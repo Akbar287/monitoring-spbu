@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { isInertiaUrl, localUrl } from '../lib/inertiaRoutes';
-import { useThemePreference } from '../lib/theme';
+import ThemeSwitch from '../Components/ThemeSwitch';
+import MenuSearch from '../Components/MenuSearch';
 
 // Breakpoint mobile (di bawah ini sidebar jadi overlay, bukan rail)
 const MOBILE_BP = 1024;
@@ -44,7 +45,9 @@ const childIsActive = (current, c) => (c.exact ? current === pathOf(c.url) : pre
 // Saat rail, flyout dipasang position:fixed (agar tidak ter-clip overflow
 // .sb-nav) lalu posisinya di-set dari rect item lewat CSS var --fly-top.
 const pinFlyout = (e) => {
-    const top = e.currentTarget.getBoundingClientRect().top;
+    const item = e.currentTarget;
+    const flyout = item.querySelector('.sb-flyout');
+    const top = Math.min(item.getBoundingClientRect().top, window.innerHeight - (flyout?.offsetHeight || 0) - 12);
     e.currentTarget.style.setProperty('--fly-top', `${Math.max(top, 8)}px`);
 };
 
@@ -56,8 +59,8 @@ function SidebarItem({ item, current }) {
 
     if (!hasChildren) {
         return (
-            <li className={`sb-item ${active ? 'active' : ''}`} onMouseEnter={pinFlyout}>
-                <NavAnchor item={item} className="sb-link">
+            <li className={`sb-item ${active ? 'active' : ''}`} onMouseEnter={pinFlyout} onFocus={pinFlyout}>
+                <NavAnchor item={item} className="sb-link" aria-label={item.label}>
                     <i className={`sb-ico fas fa-${item.icon}`}></i>
                     <span className="sb-label">{item.label}</span>
                 </NavAnchor>
@@ -68,10 +71,10 @@ function SidebarItem({ item, current }) {
     }
 
     return (
-        <li className={`sb-item has-sub ${active ? 'active' : ''} ${open ? 'open' : ''}`} onMouseEnter={pinFlyout}>
+        <li className={`sb-item has-sub ${active ? 'active' : ''} ${open ? 'open' : ''}`} onMouseEnter={pinFlyout} onFocus={pinFlyout}>
             <button
                 type="button"
-                className="sb-link"
+                className="sb-link" aria-label={item.label}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
             >
@@ -105,8 +108,8 @@ export default function AppLayout({ title, children }) {
     const { auth, navigation, urls, flash, spa } = page.props;
     const current = pathOf(page.url);
     const spaRoutes = spa?.routes || [];
-    const themePreference = useThemePreference();
     const [rail, setRail] = useState(getInitialRail);
+    const [desktop, setDesktop] = useState(() => window.innerWidth > MOBILE_BP);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [userMenu, setUserMenu] = useState(false);
     const userRef = useRef(null);
@@ -194,11 +197,20 @@ export default function AppLayout({ title, children }) {
     // Tutup overlay mobile saat layar membesar, dan saat berpindah halaman.
     useEffect(() => {
         const onResize = () => {
+            setDesktop(window.innerWidth > MOBILE_BP);
             if (window.innerWidth > MOBILE_BP) setMobileOpen(false);
         };
+        const onEscape = (e) => {
+            if (e.key === 'Escape') {
+                setMobileOpen(false);
+                setUserMenu(false);
+            }
+        };
+        window.addEventListener('keydown', onEscape);
         window.addEventListener('resize', onResize);
         const offNavigate = router.on('success', () => setMobileOpen(false));
         return () => {
+            window.removeEventListener('keydown', onEscape);
             window.removeEventListener('resize', onResize);
             offNavigate();
         };
@@ -235,19 +247,14 @@ export default function AppLayout({ title, children }) {
             <Head title={title} />
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-            <div className={`app-shell ${rail ? 'rail' : ''}`}>
+            <div className={`app-shell ${desktop && rail ? 'rail' : ''}`}>
                 {mobileOpen && <div className="sb-backdrop" onClick={() => setMobileOpen(false)}></div>}
-
-                {/* pemicu mengambang khusus mobile (pengganti navbar) */}
-                <button type="button" className="mobile-trigger" onClick={openMobile} aria-label="Buka menu">
-                    <i className="fas fa-bars"></i>
-                </button>
 
                 <aside className={`app-sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
                     <div className="sb-brand">
-                        <NavAnchor item={{ url: urls.home, inertia: false }} className="sb-brand-link">
+                        <NavAnchor item={{ url: urls.home, inertia: false }} className="sb-brand-link" aria-label="Monitoring SPBU">
                             <span className="sb-brand-logo">
-                                <img src="/images/logo.jpg" alt="logo" width="26" />
+                                <i className="fas fa-gas-pump" aria-hidden="true" />
                             </span>
                             <span className="sb-brand-text">
                                 <strong>SPBU</strong>
@@ -256,7 +263,7 @@ export default function AppLayout({ title, children }) {
                         </NavAnchor>
                     </div>
 
-                    <nav className="sb-nav">
+                    <nav className="sb-nav" aria-label="Menu utama">
                         <div className="sb-group-label">{menuHeader}</div>
                         <ul className="sb-menu">
                             {navigation.map((item) => (
@@ -266,8 +273,11 @@ export default function AppLayout({ title, children }) {
                     </nav>
 
                     <div className="sb-user" ref={userRef}>
-                        <button type="button" className={`sb-user-btn ${userMenu ? 'open' : ''}`} onClick={() => setUserMenu((v) => !v)}>
-                            <img className="sb-avatar" src={auth?.avatar} alt="profil" />
+                        <button type="button" aria-label="Menu pengguna" aria-expanded={userMenu} className={`sb-user-btn ${userMenu ? 'open' : ''}`} onClick={() => setUserMenu((v) => !v)}>
+                            <span className="sb-avatar">
+                                {(auth?.nama || 'P').slice(0, 1).toUpperCase()}
+                                {auth?.avatar && <img src={auth.avatar} alt="" onError={(e) => { e.currentTarget.hidden = true; }} />}
+                            </span>
                             <span className="sb-user-info">
                                 <strong>{auth?.nama || 'Pengguna'}</strong>
                                 <small>{auth?.level || 'Akun'}</small>
@@ -282,14 +292,6 @@ export default function AppLayout({ title, children }) {
                                 <a href={urls.notifikasi} className="sb-user-item">
                                     <i className="fas fa-bell"></i> Notifikasi
                                 </a>
-                                <label className="sb-user-item sb-theme-field">
-                                    <i className="fas fa-adjust" aria-hidden="true"></i> Tema
-                                    <select value={themePreference} onChange={(event) => window.spbuTheme.set(event.target.value)}>
-                                        <option value="light">Terang</option>
-                                        <option value="dark">Gelap</option>
-                                        <option value="system">Sistem</option>
-                                    </select>
-                                </label>
                                 <div className="sb-user-sep"></div>
                                 <a href={urls.logout} onClick={logout} className="sb-user-item danger">
                                     <i className="fas fa-arrow-right-from-bracket"></i> Keluar
@@ -298,17 +300,19 @@ export default function AppLayout({ title, children }) {
                         )}
                     </div>
 
-                    {/* strip tepi (ala shadcn SidebarRail) — ciutkan/lebarkan di desktop */}
-                    <button
-                        type="button"
-                        className="sb-rail-toggle"
-                        onClick={toggleRail}
-                        title={rail ? 'Lebarkan menu' : 'Ciutkan menu'}
-                        aria-label={rail ? 'Lebarkan menu' : 'Ciutkan menu'}
-                    ></button>
                 </aside>
 
                 <div className="app-main">
+                    <header className="studio-bar">
+                        <button type="button" className="bar-icon" onClick={desktop ? toggleRail : openMobile}
+                            aria-expanded={desktop ? !rail : mobileOpen} aria-label={desktop && !rail ? 'Ciutkan menu' : 'Buka menu'}>
+                            <i className="fas fa-bars" />
+                        </button>
+                        <strong>{current === pathOf(urls.home) ? 'Dashboard' : 'Monitoring SPBU'}</strong>
+                        <MenuSearch navigation={navigation} />
+                        <ThemeSwitch />
+                        <a href={urls.notifikasi} className="bar-icon" aria-label="Notifikasi"><i className="far fa-bell" /></a>
+                    </header>
                     <div className="app-content">
                         <section className="section">
                             {flash?.msg && <div dangerouslySetInnerHTML={{ __html: flash.msg }} />}
@@ -324,97 +328,15 @@ export default function AppLayout({ title, children }) {
     );
 }
 
-// CSS scoped ke shell baru (kelas sb-*/hdr-*/app-*), memakai token desain
-// theme.css (--surface/--border/--foreground/--muted/--pri) agar selaras dengan
-// kartu & tabel, dan otomatis mengikuti mode gelap. Sengaja pakai nama kelas
-// sendiri supaya tidak bentrok aturan stisla lama (.main-navbar/.main-sidebar).
 const CSS = `
-:root{
-  --shell-w:264px;--shell-rail:76px;--shell-header:60px;
-  --glass-bg:rgba(255,255,255,.46);
-  --glass-bg-strong:rgba(255,255,255,.66);
-  --glass-border:rgba(255,255,255,.72);
-  --glass-divider:rgba(255,255,255,.44);
-  --glass-highlight:rgba(255,255,255,.48);
-  --glass-shadow:0 22px 58px rgba(31,36,64,.14);
-  --glass-inset:inset 0 1px 0 rgba(255,255,255,.70), inset 0 -1px 0 rgba(255,255,255,.24);
-  --app-ink-bg:
-    radial-gradient(920px 560px at 8% 4%, rgba(103,119,239,.22) 0%, rgba(103,119,239,.10) 34%, transparent 68%),
-    radial-gradient(780px 520px at 96% 10%, rgba(139,79,240,.18) 0%, rgba(139,79,240,.08) 36%, transparent 70%),
-    radial-gradient(760px 500px at 18% 92%, rgba(79,195,240,.16) 0%, rgba(79,195,240,.07) 35%, transparent 72%),
-    linear-gradient(135deg,#eef0fb 0%,#f8f9ff 52%,#eef4ff 100%);
-}
-html[data-theme=dark]{
-  --glass-bg:rgba(15,23,42,.56);
-  --glass-bg-strong:rgba(30,41,59,.62);
-  --glass-border:rgba(255,255,255,.14);
-  --glass-divider:rgba(255,255,255,.09);
-  --glass-highlight:rgba(255,255,255,.10);
-  --glass-shadow:0 24px 66px rgba(0,0,0,.38);
-  --glass-inset:inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.06);
-  --app-ink-bg:
-    radial-gradient(1120px 680px at 10% 2%, rgba(70,82,201,.46) 0%, rgba(70,82,201,.20) 34%, transparent 68%),
-    radial-gradient(980px 620px at 96% 12%, rgba(116,64,201,.38) 0%, rgba(116,64,201,.16) 36%, transparent 70%),
-    radial-gradient(860px 560px at 22% 90%, rgba(38,150,190,.24) 0%, rgba(38,150,190,.10) 38%, transparent 72%),
-    linear-gradient(135deg,#0d1024 0%,#12162e 100%);
-}
-/* Background "ink" setelah login. Semua halaman authenticated lewat AppLayout,
-   jadi perubahan background cukup dikendalikan dari file ini. */
-.app-shell{
-  display:flex;
-  min-height:100vh;
-  color:var(--foreground);
-  background:var(--app-ink-bg);
-  background-attachment:fixed;
-}
-.app-shell *{
-  box-sizing:border-box;
-}
-.app-glass,
-.app-sidebar,
-.app-content .section .section-header,
-.app-content .card,
-.sb-user-menu,
-.app-shell.rail .sb-flyout,
-.mobile-trigger{
-  background:
-    linear-gradient(135deg,var(--glass-highlight) 0%, transparent 42%),
-    linear-gradient(180deg,var(--glass-bg-strong) 0%, var(--glass-bg) 100%) !important;
-  border:1px solid var(--glass-border) !important;
-  box-shadow:var(--glass-shadow), var(--glass-inset) !important;
-  backdrop-filter:blur(28px) saturate(1.35);
-  -webkit-backdrop-filter:blur(28px) saturate(1.35);
-}
-.app-content .section .section-header,
-.app-content .card,
-.sb-user-menu,
-.app-shell.rail .sb-flyout,
-.mobile-trigger{
-  border-radius:18px;
-}
-.app-content .section .section-header{
-  margin-bottom:24px;
-}
-.app-content .section .section-header h1,
-.app-content .section .section-header .breadcrumb-item,
-.app-content .section .section-header .breadcrumb-item a{
-  position:relative;
-  z-index:1;
-}
-.app-content .card .card-header,
-.app-content .card .card-body,
-.app-content .card .card-footer{
-  position:relative;
-  z-index:1;
-}
-.app-content .card .card-header,
-.app-content .card .card-footer{
-  background:rgba(255,255,255,.14) !important;
-  border-color:var(--glass-divider) !important;
-}
-html[data-theme=dark] .app-content .card .card-header,
-html[data-theme=dark] .app-content .card .card-footer{
-  background:rgba(15,23,42,.18) !important;
+.app-shell {
+    --shell-w: 272px;
+    --shell-rail: 76px;
+    --shell-header: 76px;
+    --glass-divider: var(--border);
+    display: flex;
+    min-height: 100vh;
+    color: var(--foreground);
 }
 .sb-backdrop{position:fixed;inset:0;z-index:940;background:rgba(2,6,23,.5);backdrop-filter:blur(1px);animation:fade .2s ease}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -489,16 +411,16 @@ html[data-theme=dark] .sb-sublink:hover{background:rgba(255,255,255,.07)}
 .app-shell.rail .sb-ico{width:auto;font-size:16px}
 /* submenu tampil sebagai flyout (fixed) saat hover; di rail .sb-flyout-menu
    ADALAH flyout-nya sendiri, jadi .sb-sub selalu tampil di dalamnya */
-.app-shell.rail .sb-flyout{position:fixed;left:calc(var(--shell-rail) + 6px);top:var(--fly-top,80px);min-width:190px;
+.app-shell.rail .sb-flyout{position:fixed;left:calc(var(--shell-rail) - 10px);top:var(--fly-top,80px);min-width:190px;
   padding:6px;opacity:0;visibility:hidden;transform:translateX(-6px);
   transition:opacity .16s ease,transform .16s ease,visibility .16s;z-index:960}
-.app-shell.rail .sb-item:hover>.sb-flyout{opacity:1;visibility:visible;transform:none}
+.app-shell.rail .sb-item:is(:hover,:focus-within)>.sb-flyout{opacity:1;visibility:visible;transform:none}
 .app-shell.rail .sb-flyout:before{content:"";position:absolute;left:-10px;top:0;width:12px;height:100%}
 .app-shell.rail .sb-flyout-head{display:block;font-size:12px;font-weight:700;color:var(--foreground);padding:6px 10px 8px;border-bottom:1px solid var(--glass-divider);margin-bottom:4px}
 .app-shell.rail .sb-flyout-menu .sb-sub{display:flex;padding:0}
 .app-shell.rail .sb-flyout-menu .sb-sub:before{display:none}
 .app-shell.rail .sb-flyout-tip{display:block;font-size:12.5px;font-weight:600;color:var(--foreground);white-space:nowrap}
-.app-shell.rail .sb-flyout-tip.sb-flyout{padding:9px 12px;top:2px}
+.app-shell.rail .sb-flyout-tip.sb-flyout{padding:9px 12px;top:var(--fly-top,80px)}
 
 /* user footer */
 .sb-user{position:relative;border-top:1px solid var(--glass-divider);padding:10px;flex-shrink:0}
@@ -531,14 +453,6 @@ html[data-theme=dark] .sb-user-item:hover{background:rgba(255,255,255,.07)}
 .sb-user-item.danger i{color:#ef4444}
 .sb-user-sep{height:1px;background:var(--glass-divider);margin:5px 0}
 
-/* strip tepi untuk ciutkan/lebarkan (ala shadcn SidebarRail) */
-.sb-rail-toggle{position:absolute;top:0;right:-8px;width:16px;height:100%;border:0;background:transparent;cursor:pointer;z-index:955;padding:0}
-.sb-rail-toggle:after{content:"";position:absolute;top:0;left:7px;width:2px;height:100%;background:transparent;border-radius:2px;transition:background .15s}
-.sb-rail-toggle:hover:after{background:var(--glass-border)}
-
-/* pemicu mengambang khusus mobile (pengganti navbar) */
-.mobile-trigger{display:none}
-
 /* ---------- MAIN ---------- */
 .app-main{flex:1;min-width:0;display:flex;flex-direction:column}
 .app-content{flex:1;display:flex;flex-direction:column;padding:28px}
@@ -551,26 +465,10 @@ html[data-theme=dark] .sb-user-item:hover{background:rgba(255,255,255,.07)}
   .app-sidebar{position:fixed;top:0;left:0;height:100vh;flex-basis:var(--shell-w);width:var(--shell-w);
     transform:translateX(-100%);box-shadow:0 20px 60px rgba(2,6,23,.35)}
   .app-sidebar.mobile-open{transform:none}
-  .app-shell.rail .app-sidebar{flex-basis:var(--shell-w);width:var(--shell-w)}
-  /* di mobile selalu mode penuh walau flag rail aktif */
-  .app-shell.rail .sb-label,.app-shell.rail .sb-caret,.app-shell.rail .sb-brand-text,
-  .app-shell.rail .sb-user-info,.app-shell.rail .sb-user-caret{display:flex}
-  .app-shell.rail .sb-brand{padding:0 12px 0 16px;justify-content:flex-start}
-  .app-shell.rail .sb-link{justify-content:flex-start;padding:9px 10px}
-  .app-shell.rail .sb-ico{width:18px;font-size:14px}
-  .app-shell.rail .sb-item.open>.sb-flyout-menu .sb-sub{display:flex}
-  .app-shell.rail .sb-flyout{position:static;opacity:1;visibility:visible;transform:none;box-shadow:none;border:0;padding:0;min-width:0;background:transparent}
-  .app-shell.rail .sb-flyout-head{display:none}
-  .app-shell.rail .sb-flyout-tip{display:none}
-  .app-shell.rail .sb-group-label{text-align:left;font-size:11px;padding:6px 10px 8px}
-  .app-shell.rail .sb-user-btn{justify-content:flex-start}
-  .sb-rail-toggle{display:none}
-  .mobile-trigger{display:grid;position:fixed;top:14px;left:14px;z-index:930;width:42px;height:42px;
-    color:var(--foreground);place-items:center;font-size:17px;cursor:pointer}
-  .app-content{padding:66px 16px 20px}
+  .app-content{padding:18px 16px 20px}
 }
 @media (prefers-reduced-motion:reduce){
-  .app-sidebar,.sb-caret,.sb-flyout,.sb-link,.sb-rail-toggle:after{transition:none}
+  .app-sidebar,.sb-caret,.sb-flyout,.sb-link,.sb-user-btn{transition:none}
   .sb-backdrop,.sb-user-menu{animation:none}
 }
 `;

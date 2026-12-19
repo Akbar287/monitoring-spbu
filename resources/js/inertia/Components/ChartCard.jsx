@@ -1,7 +1,9 @@
+import { useColorTheme } from '../lib/theme';
 import { useEffect, useRef } from 'react';
 import { buildChart, isEmptyData } from '../lib/charts';
 
 export default function ChartCard({ title, icon = 'chart-bar', color = 'primary', badge, col = 'col-lg-6 col-12', type, data, opts = {} }) {
+    const theme = useColorTheme();
     const canvasRef = useRef(null);
     const empty = isEmptyData(type, data);
 
@@ -9,7 +11,7 @@ export default function ChartCard({ title, icon = 'chart-bar', color = 'primary'
         if (empty || !canvasRef.current) return undefined;
         const chart = buildChart(canvasRef.current, type, data, opts);
         return () => chart && chart.destroy();
-    }, [empty, type, data, opts]);
+    }, [empty, type, data, opts, theme]);
 
     return (
         <div className={col}>

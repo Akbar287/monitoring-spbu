@@ -16,7 +16,7 @@ function Sidebar() {
 
 export default function Show({ title, post, previousUrl }) {
     return (
-        <PublicLayout title={title} heroTitle={post.title} heroSubtitle="Detail pengumuman dan informasi resmi SPBU.">
+        <PublicLayout title={title} heroTitle="Informasi SPBU" heroSubtitle="Detail pengumuman dan informasi resmi SPBU.">
             <div className="portal-grid">
                 <article className="article-detail">
                     <a href={previousUrl || '/'} className="back-btn">

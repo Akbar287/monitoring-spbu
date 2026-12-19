@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
+import Station from '../../Components/Station';
+import { useColorTheme } from '../../lib/theme';
 import MenuTile from '../../Components/MenuTile';
 import { buildChart, isEmptyData } from '../../lib/charts';
 
@@ -29,20 +31,11 @@ const formatTime = (value) => {
     return timeFormatter.format(new Date(value));
 };
 
-function StatCard({ icon, color, label, value }) {
+function StatCard({ kind, label, value }) {
     return (
-        <div className="col-lg-3 col-md-6 col-sm-6 col-12">
-            <div className="card card-statistic-1">
-                <div className={`card-icon bg-${color}`}>
-                    <i className={`fas fa-${icon}`}></i>
-                </div>
-                <div className="card-wrap">
-                    <div className="card-header">
-                        <h4>{label}</h4>
-                    </div>
-                    <div className="card-body">{value}</div>
-                </div>
-            </div>
+        <div className={'station-stat stat-' + kind}>
+            <div><span>{label}</span><strong>{numberFormatter.format(value)}</strong></div>
+            <i aria-hidden="true" />
         </div>
     );
 }
@@ -96,6 +89,7 @@ function prepareChartPayload(type, payload) {
 }
 
 function HomeChart({ id, type, payload, opts, status, emptyMessage }) {
+    const theme = useColorTheme();
     const ref = useRef(null);
     const chartPayload = prepareChartPayload(type, payload);
     const chartType = payload?.multi ? 'stackedBar' : type;
@@ -105,14 +99,14 @@ function HomeChart({ id, type, payload, opts, status, emptyMessage }) {
         if (!ref.current || !chartPayload || empty || status !== 'ready') return undefined;
         const chart = buildChart(ref.current, chartType, chartPayload, opts || {});
         return () => chart && chart.destroy();
-    }, [chartPayload, chartType, empty, opts, status]);
+    }, [chartPayload, chartType, empty, opts, status, theme]);
 
     if (status === 'loading' || status === 'idle') {
-        return <div className="chart-empty">Memuat chart...</div>;
+        return <div className="chart-empty">Memuat grafik…</div>;
     }
 
     if (status === 'error') {
-        return <div className="chart-empty">Chart belum bisa dimuat</div>;
+        return <div className="chart-empty">Grafik belum bisa dimuat</div>;
     }
 
     if (empty) {
@@ -123,6 +117,7 @@ function HomeChart({ id, type, payload, opts, status, emptyMessage }) {
 }
 
 export default function Index({ isManagement, nama, level, stats, menus = [], pembayaran = [], delivery = [], links }) {
+    const persediaan = menus.find((item) => item.nama === 'Manajemen Persediaan');
     const [charts, setCharts] = useState(null);
     const [chartStatus, setChartStatus] = useState(isManagement ? 'loading' : 'idle');
 
@@ -173,18 +168,29 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
 
     return (
         <AppLayout title="Dashboard">
-            {isManagement ? (
+            <div className="station-banner sky-panel">
+                <div className="station-copy">
+                    <div className="station-date"><i className="far fa-calendar-alt" /> {charts?.summary?.tanggal
+                        ? formatDate(charts.summary.tanggal)
+                        : new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' }).format(new Date())}</div>
+                    <h1>Selamat datang, <span>{nama || 'Pengguna'}!</span></h1>
+                    <p>{level}</p>
+                    {persediaan && <a href={persediaan.url} className="sky-cta">Lihat persediaan <i className="fas fa-arrow-right" /></a>}
+                </div>
+                <Station />
+            </div>
+            {isManagement && (
                 <>
-                    <div className="row">
-                        <StatCard icon="user" color="primary" label="Total Member" value={stats.member} />
-                        <StatCard icon="tint" color="danger" label="Produk" value={stats.produk} />
-                        <StatCard icon="truck" color="warning" label="Pengiriman" value={stats.pengiriman} />
-                        <StatCard icon="thermometer-half" color="success" label="Dombak" value={stats.dombak} />
+                    <div className="station-stats">
+                        <StatCard kind="member" label="Total Member" value={stats.member} />
+                        <StatCard kind="product" label="Produk" value={stats.produk} />
+                        <StatCard kind="delivery" label="Pengiriman" value={stats.pengiriman} />
+                        <StatCard kind="tank" label="Dombak" value={stats.dombak} />
                     </div>
 
                     <div className="row">
                         <div className="col-12">
-                            <div className="section-title mb-0">Ringkasan Operasional Hari Ini</div>
+                            <div className="section-title mb-0">Ringkasan operasional</div>
                             <p className="text-muted">
                                 {formatDate(charts?.summary?.tanggal)}
                                 {formatTime(charts?.summary?.generated_at) ? `, diperbarui ${formatTime(charts.summary.generated_at)}` : ''}
@@ -197,7 +203,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
 
                     <div className="row">
                         <div className="col-12">
-                            <div className="section-title mb-0">Dashboard Stok Hari Ini</div>
+                            <div className="section-title mb-0">Persediaan hari ini</div>
                             <p className="text-muted">Ringkasan persediaan BBM dan pergerakan stok per shift.</p>
                         </div>
                         <div className="col-lg-5 col-12">
@@ -212,7 +218,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
 
                     <div className="row">
                         <div className="col-12">
-                            <div className="section-title mb-0">Dashboard Penjualan Hari Ini</div>
+                            <div className="section-title mb-0">Penjualan hari ini</div>
                             <p className="text-muted">Realisasi penjualan berdasarkan nozzle dan shift kerja.</p>
                         </div>
                         <div className="col-lg-7 col-12">
@@ -225,45 +231,18 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                         </div>
                     </div>
                 </>
-            ) : (
-                <div className="row">
-                    <div className="col-md-6 col-sm-6 col-12">
-                        <div className="card card-statistic-1">
-                            <div className="card-icon bg-primary">
-                                <i className="far fa-user"></i>
-                            </div>
-                            <div className="card-wrap">
-                                <div className="card-header">
-                                    <h4>Selamat Datang</h4>
-                                </div>
-                                <div className="card-body">{nama}</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="col-md-6 col-sm-6 col-12">
-                        <div className="card card-statistic-1">
-                            <div className="card-icon bg-danger">
-                                <i className="fas fa-address-card"></i>
-                            </div>
-                            <div className="card-wrap">
-                                <div className="card-header">
-                                    <h4>Jabatan</h4>
-                                </div>
-                                <div className="card-body">{level}</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             )}
 
-            <div className="row">
-                <div className="col-12">
-                    <div className="section-title">Menu</div>
+            {menus.length > 0 && (
+                <div className="row">
+                    <div className="col-12">
+                        <div className="section-title">Menu</div>
+                    </div>
+                    {menus.map((m) => (
+                        <MenuTile key={m.nama + m.url} menu={m} />
+                    ))}
                 </div>
-                {menus.map((m) => (
-                    <MenuTile key={m.nama + m.url} menu={m} />
-                ))}
-            </div>
+            )}
 
             {isManagement && (
                 <div className="row">

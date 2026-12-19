@@ -4,7 +4,7 @@ import { Chart } from 'chart.js/auto';
 // builder menerima elemen canvas, mengembalikan instance Chart (atau null
 // jika data kosong — pemanggil yang merender placeholder).
 
-const PALETTE = ['#6777ef', '#fc544b', '#ffa426', '#47c363', '#3abaf4', '#9b59b6', '#fdb45c', '#34395e', '#00c9a7', '#f55376'];
+const PALETTE = ['#3469fe', '#ff607d', '#ffad39', '#13b996', '#2ab7f4', '#8b68f5', '#fdb45c', '#34395e', '#00c9a7', '#f55376'];
 const idr = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 const toNumber = (v) => Number(v) || 0;
 
@@ -28,7 +28,8 @@ const hexToRgba = (hex, a) => {
 function applyTheme() {
     Chart.defaults.font.family = "'Plus Jakarta Sans', 'Nunito', 'Segoe UI', sans-serif";
     Chart.defaults.font.size = 12;
-    Chart.defaults.color = '#6c757d';
+    Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#657292';
+    Chart.defaults.animation.duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650;
     Chart.defaults.plugins.legend.labels.usePointStyle = true;
     Chart.defaults.plugins.legend.labels.pointStyle = 'circle';
     Chart.defaults.plugins.legend.labels.boxWidth = 8;
@@ -44,7 +45,7 @@ const TOOLTIP = {
     usePointStyle: true,
     boxPadding: 6,
 };
-const GRID_Y = { border: { display: false }, grid: { color: 'rgba(0,0,0,0.05)', drawBorder: false } };
+const GRID_Y = { border: { display: false }, grid: { color: 'rgba(125,146,187,0.16)', drawBorder: false } };
 const GRID_X = { grid: { display: false }, border: { display: false } };
 
 export function isEmptyData(type, d) {
@@ -67,7 +68,7 @@ export function buildChart(canvas, type, d, opt = {}) {
                 datasets: [{
                     data: d.data,
                     backgroundColor: d.backgroundColor || d.labels.map((_, i) => PALETTE[i % PALETTE.length]),
-                    borderColor: '#ffffff',
+                    borderColor: getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#fff',
                     borderWidth: 3,
                     hoverOffset: 10,
                 }],

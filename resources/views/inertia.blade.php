@@ -13,6 +13,7 @@
     <!-- Stisla + FontAwesome (hasil build Mix) & tema bersama -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
     <link href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}" rel="stylesheet">
 
     <!-- Icon -->
     <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">

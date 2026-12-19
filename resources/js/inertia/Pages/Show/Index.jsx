@@ -1,3 +1,4 @@
+import PageHeading from '../../Components/PageHeading';
 import { confirmAction, confirmNavigation } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -29,7 +30,7 @@ export default function Index({
     tables = [],
     table,
 }) {
-    const { errors = {}, urls } = usePage().props;
+    const { errors = {} } = usePage().props;
 
     const onDelete = async () => {
         if (await confirmAction(deleteConfirm || 'Data ini akan dihapus secara permanen.', true)) {
@@ -45,20 +46,7 @@ export default function Index({
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
                 {Object.entries(errors).map(([key, message]) => (
@@ -69,7 +57,7 @@ export default function Index({
                     <div className="col-12 col-lg-9">
                         <div className="card">
                             <div className="card-header">
-                                <h4>{title}</h4>
+                                <h4>Detail</h4>
                                 <div className="card-header-action">
                                     {actions.map((a) =>
                                         a.method ? (

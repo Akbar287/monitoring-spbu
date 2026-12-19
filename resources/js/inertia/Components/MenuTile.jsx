@@ -1,3 +1,5 @@
+import ModuleIcon from './ModuleIcon';
+
 const GRADIENTS = {
     primary: 'linear-gradient(135deg, #6777ef, #3c4fd6)',
     secondary: 'linear-gradient(135deg, #98a6ad, #6c757d)',
@@ -11,9 +13,11 @@ export default function MenuTile({ menu }) {
     return (
         <div className="col-lg-3 col-md-6 col-sm-6 col-12 mb-4">
             <a href={menu.url} className="menu-tile" title={menu.nama}>
-                <div className="menu-ico" style={{ background: GRADIENTS[menu.color] || GRADIENTS.primary }}>
-                    <i className={`fas fa-${menu.icon}`}></i>
-                </div>
+                <ModuleIcon name={menu.nama}>
+                    <div className="menu-ico" style={{ background: GRADIENTS[menu.color] || GRADIENTS.primary }}>
+                        <i className={`fas fa-${menu.icon}`}></i>
+                    </div>
+                </ModuleIcon>
                 <div className="menu-tile-body">
                     <h4>{menu.nama}</h4>
                     <span>

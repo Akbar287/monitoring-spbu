@@ -1,5 +1,6 @@
+import PageHeading from '../../Components/PageHeading';
 import { confirmAction } from '../../../confirmation';
-import { router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 import FileDropzone from '../../Components/FileDropzone';
 
@@ -11,7 +12,6 @@ import FileDropzone from '../../Components/FileDropzone';
 //             value, options?: [{value,label}], placeholder?, hint?, rows?}]
 // Error validasi Laravel otomatis tampil per-field lewat shared prop `errors`.
 export default function Index({ title, breadcrumbs = [], backUrl, method = 'post', action, fields = [], downloads = [], deleteUrl }) {
-    const { urls } = usePage().props;
     const { data, setData, post, put, processing, errors, transform } = useForm(
         Object.fromEntries(fields.map((f) => [f.name, f.value ?? '']))
     );
@@ -128,28 +128,12 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
                 <div className="row justify-content-center">
                     <div className="col-12 col-lg-9">
                         <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
                             <div className="card-body">
                                 {downloads.length > 0 && (
                                     <div className="mb-3 d-flex flex-wrap" style={{ gap: 8 }}>

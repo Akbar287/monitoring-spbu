@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#73aaff" stop-opacity=".12"/>
+    </linearGradient>
+    <pattern id="windows" width="12" height="14" patternUnits="userSpaceOnUse">
+      <rect x="1" y="1" width="6" height="8" fill="#fff" opacity=".36"/>
+    </pattern>
+    <path id="city" d="M0 280V177h51v-32h40v18h26V89h45v51h43V67h8V53h24v14h9v110h26v-43h45V92h48v59h27V49h42v83h66v59h116v-67h39V87h33v79h64V91h50v38h13V42h10V31h22v11h12v75h21V94h40v203H0z"/>
+  </defs>
+  <path fill="#fff" opacity=".29" d="M0 155Q185 63 300 163T613 150T910 119V300H0Z"/>
+  <use href="#city" fill="url(#haze)"/><use href="#city" fill="url(#windows)"/>
+  <path fill="#72aeef" opacity=".31" d="M0 203Q111 127 306 216T621 194T910 155V300H0Z"/>
+  <path fill="#fff" opacity=".40" d="M0 247Q164 193 340 246T720 229T910 198V300H0Z"/>
+</svg>

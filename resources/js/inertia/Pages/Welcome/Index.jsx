@@ -6,27 +6,11 @@ function Sidebar() {
     return (
         <aside>
             <div className="widget">
-                <h5><i className="fas fa-lock"></i> Login ke Aplikasi</h5>
-                <p>Akses dashboard monitoring SPBU menggunakan Username dan Password Anda.</p>
+                <h5><i className="fas fa-gas-pump"></i> Monitoring SPBU</h5>
+                <p>Masuk untuk melihat stok BBM, pengiriman, dan laporan penjualan.</p>
                 <a href="/login" className="portal-login">
-                    <i className="fas fa-sign-in-alt"></i> Masuk Sekarang
+                    Masuk ke aplikasi <i className="fas fa-arrow-right" />
                 </a>
-            </div>
-            <div className="widget">
-                <h5><i className="fas fa-compass"></i> Akses Cepat</h5>
-                <ul className="tip-list">
-                    <li><i className="fas fa-newspaper"></i> Informasi operasional terbaru.</li>
-                    <li><i className="fas fa-shield-alt"></i> Pengumuman resmi manajemen.</li>
-                    <li><i className="fas fa-gas-pump"></i> Update aktivitas SPBU.</li>
-                </ul>
-            </div>
-            <div className="widget">
-                <h5><i className="fas fa-circle-info"></i> Tentang Portal</h5>
-                <ul className="tip-list">
-                    <li><i className="fas fa-bullhorn"></i> Pengumuman resmi SPBU.</li>
-                    <li><i className="fas fa-tags"></i> Telusuri artikel berdasarkan kategori dan tag.</li>
-                    <li><i className="fas fa-clock"></i> Selalu diperbarui dengan informasi terbaru.</li>
-                </ul>
             </div>
         </aside>
     );
@@ -116,15 +100,15 @@ export default function Index({ title, heroTitle, heroSubtitle, heading, article
                     {articles.length > 0 ? (
                         <>
                             <FeaturedArticle article={featured} />
-                            <div className="section-panel portal-section-title">
+                            {rest.length > 0 && <div className="section-panel portal-section-title">
                                 <div>
                                     <span>Berita & Artikel</span>
                                     <h2>Informasi Terbaru</h2>
                                 </div>
                                 <i className="fas fa-bolt"></i>
-                            </div>
+                            </div>}
                             <div className="article-grid">
-                                {(rest.length ? rest : articles).map((article, index) => (
+                                {rest.map((article, index) => (
                                     <ArticleCard key={article.id} article={article} index={index} />
                                 ))}
                             </div>
@@ -132,7 +116,8 @@ export default function Index({ title, heroTitle, heroSubtitle, heading, article
                         </>
                     ) : (
                         <div className="empty-state">
-                            <i className="far fa-folder-open"></i>
+                            <i className="far fa-newspaper"></i>
+                            <h3>Informasi terbaru</h3>
                             <p>Belum ada artikel yang tersedia saat ini.</p>
                         </div>
                     )}
