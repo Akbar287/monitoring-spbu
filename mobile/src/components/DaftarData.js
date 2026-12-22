@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Card, EmptyState, ErrorState, Loading } from './ui';
 import Paginasi from './Paginasi';
-import { colors, radius, spacing, typography } from '../theme';
+import { ditekan, radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Komponen daftar tunggal untuk SELURUH layar list aplikasi.
@@ -29,6 +29,8 @@ export default function DaftarData({
     perPage = 20,
     segarkanSaatFokus = true,
 }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const [fokus, setFokus] = useState(false);
     const [cariInput, setCariInput] = useState('');
     const [cari, setCari] = useState('');
     const [halaman, setHalaman] = useState(1);
@@ -89,7 +91,7 @@ export default function DaftarData({
                 renderItem={({ item }) => (render
                     ? render(item)
                     : (
-                        <Pressable onPress={() => onTekan?.(item)}>
+                        <Pressable style={({ pressed }) => pressed && ditekan} onPress={() => onTekan?.(item)}>
                             <Card tone={tone}>
                                 <View style={styles.baris}>
                                     <View style={styles.isiBaris}>
@@ -112,10 +114,12 @@ export default function DaftarData({
             {kepala}
 
             {!!cariPlaceholder && (
-                <View style={styles.cariBar}>
-                    <Ionicons name="search" size={18} color={colors.textMuted} />
+                <View style={[styles.cariBar, fokus && { borderColor: colors.primary }]}>
+                    <Ionicons name="search" size={20} color={colors.primary} />
                     <TextInput
                         value={cariInput}
+                        onFocus={() => setFokus(true)}
+                        onBlur={() => setFokus(false)}
                         onChangeText={setCariInput}
                         placeholder={cariPlaceholder}
                         placeholderTextColor={colors.textMuted}
@@ -123,12 +127,12 @@ export default function DaftarData({
                         autoCorrect={false}
                     />
                     {cariInput.length > 0 && (
-                        <Pressable onPress={() => setCariInput('')} hitSlop={10}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Hapus pencarian" onPress={() => setCariInput('')} hitSlop={10}>
                             <Ionicons name="close-circle" size={18} color={colors.textMuted} />
                         </Pressable>
                     )}
                     {!!filter && (
-                        <Pressable onPress={() => setBukaFilter((v) => !v)} hitSlop={10}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Filter" accessibilityState={{ expanded: bukaFilter }} onPress={() => setBukaFilter((v) => !v)} hitSlop={10}>
                             <Ionicons
                                 name="options-outline"
                                 size={20}
@@ -146,14 +150,14 @@ export default function DaftarData({
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors, bayangan }) => ({
     cariBar: {
         flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md,
         minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border,
-        backgroundColor: colors.surface, marginBottom: spacing.sm,
+        backgroundColor: colors.surface, ...bayangan.kartu,
     },
-    cariInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
-    list: { gap: spacing.md, paddingBottom: 96, flexGrow: 1 },
+    cariInput: { flex: 1, minWidth: 0, fontSize: 14, color: colors.text, paddingVertical: 0 },
+    list: { gap: spacing.md, paddingTop: 2, paddingBottom: spacing.xl, flexGrow: 1 },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     isiBaris: { flex: 1, gap: 2 },
-});
+}));

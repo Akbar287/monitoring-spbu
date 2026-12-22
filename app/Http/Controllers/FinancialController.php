@@ -140,7 +140,7 @@ class FinancialController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Financial',
             'description' => 'Tren pendapatan, arus petty cash, dan komposisi transaksi kas kecil.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

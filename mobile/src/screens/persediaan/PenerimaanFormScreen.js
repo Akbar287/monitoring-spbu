@@ -1,5 +1,7 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Card, Field, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
 import SelectField from '../../components/SelectField';
@@ -8,13 +10,16 @@ import TimeField from '../../components/TimeField';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { useTema, buatGaya } from '../../theme';
 
 const barisKosong = () => ({ dombak_id: '', tinggi_sebelum: '', tinggi_sesudah: '', jumlah: '', konversi: [] });
 
 /** Bongkar satu LO ke satu atau beberapa dombak. */
 export default function PenerimaanFormScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
     const { loId, judul } = route.params;
+    const { user } = useAuth();
+    const dapatIsi = boleh(user, 'persediaan/penerimaan', true) && boleh(user, 'opsi') && boleh(user, 'persediaan/dombak');
     const { ambil: ambilOpsi } = useOpsi();
 
     const [lo, setLo] = useState(null);
@@ -27,9 +32,13 @@ export default function PenerimaanFormScreen({ route, navigation }) {
     const [error, setError] = useState(null);
 
     useEffect(() => {
-        Persediaan.penerimaan.detailLo(loId).then(setLo).catch((e) => setError(e));
-        Persediaan.dombak().then((d) => setDombakList(d.items.filter((x) => x.siap))).catch(() => setDombakList([]));
-    }, [loId]);
+        if (!dapatIsi) return;
+        Promise.all([Persediaan.penerimaan.detailLo(loId), Persediaan.dombak()])
+            .then(([detail, d]) => {
+                setLo(detail);
+                setDombakList(d.items.filter(x => x.siap && x.produk_id === detail.produk_id));
+            }).catch(setError);
+    }, [loId, dapatIsi]);
 
     const ubah = (i, kunci, nilai) => setAlokasi((lama) =>
         lama.map((b, idx) => (idx === i ? { ...b, [kunci]: nilai } : b)));
@@ -71,7 +80,8 @@ export default function PenerimaanFormScreen({ route, navigation }) {
         }
     };
 
-    if (!lo && !error) return <Halaman judul="Penerimaan" warna="hijau"><Loading /></Halaman>;
+    if (!dapatIsi) return <Halaman judul="Penerimaan" warna="hijau"><Notice>Form ini memerlukan izin Kelola Penerimaan serta Lihat Pilihan Formulir dan Dombak.</Notice></Halaman>;
+    if (!lo) return <Halaman judul="Penerimaan" warna="hijau">{error ? <Notice>{error.message}</Notice> : <Loading />}</Halaman>;
 
     const lengkap = jamKerjaId && alokasi.every((b) => b.dombak_id && b.tinggi_sebelum && b.tinggi_sesudah && b.jumlah !== '');
 
@@ -163,10 +173,10 @@ export default function PenerimaanFormScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     labelTerang: { fontSize: 13, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
     angka: { fontSize: 24, fontWeight: '800', color: '#fff' },
     baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     tautan: { color: colors.primary, fontWeight: '700', fontSize: 13 },
     catatan: { textAlign: 'center' },
-});
+}));

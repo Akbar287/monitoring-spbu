@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\V1\Persediaan\PersediaanController;
 use App\Http\Controllers\Api\V1\Persediaan\StokSummaryController;
 use App\Http\Controllers\Api\V1\Persediaan\StokTakingController;
 use App\Http\Controllers\Api\V1\Persediaan\StokTransferController;
+use App\Http\Controllers\Api\V1\Persediaan\VolumeDombakController;
 use App\Http\Controllers\Api\V1\Procurement\DeliveryController;
 use App\Http\Controllers\Api\V1\Procurement\Ms2Controller;
 use App\Http\Controllers\Api\V1\Procurement\PembayaranController;
@@ -44,6 +45,8 @@ use App\Http\Controllers\Api\V1\Setoran\PenjualanDetailController;
 use App\Http\Controllers\Api\V1\Setoran\SetoranController;
 use App\Http\Controllers\Api\V1\Totalisator\TotalisatorController;
 use App\Http\Controllers\Api\V1\ReferensiController;
+use App\Http\Controllers\Api\V1\Procurement\KitirController;
+use App\Http\Controllers\Api\V1\Persediaan\ValidasiPenerimaanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -83,10 +86,15 @@ Route::get('ping', fn () => \App\Support\ApiResponse::ok([
     'time' => now()->toIso8601String(),
 ]))->name('mobile.ping');
 
-Route::middleware('auth:sanctum')->group(function () use ($crud) {
+Route::middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me'])->name('mobile.auth.me');
     Route::post('auth/logout', [AuthController::class, 'logout'])->name('mobile.auth.logout');
     Route::post('auth/logout-all', [AuthController::class, 'logoutAll'])->name('mobile.auth.logout_all');
+});
+
+Route::middleware(['auth:sanctum', 'permission'])->group(function () use ($crud) {
+    Route::get('persediaan/volume-dombak', VolumeDombakController::class)
+        ->name('mobile.persediaan.volume-dombak');
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('mobile.dashboard');
 
@@ -111,16 +119,20 @@ Route::middleware('auth:sanctum')->group(function () use ($crud) {
 
     /*
     |----------------------------------------------------------------------
-    | Procurement — perencanaan sampai delivery
+    | Procurement — Kitir, perencanaan, MS2, pembayaran, pengiriman
     |----------------------------------------------------------------------
-    | Sepadan dengan menu "Procurement" di web, yang terbuka untuk PJ,
-    | direksi, dan operator — jadi cukup dijaga autentikasi, tanpa `level`.
-    | Seluruh nilai uang dikirim sebagai string 6 desimal (App\Support\Uang).
+    | Sebelum aktivasi gunakan akses.penuh. Sesudahnya, middleware permission
+    | memeriksa setiap tahap. Konfirmasi tetap mengikuti kewenangan jabatan.
     */
     Route::prefix('procurement')->middleware('akses.penuh')->group(function () {
         Route::get('ringkasan', [ProcurementController::class, 'ringkasan'])->name('mobile.procurement.ringkasan');
 
-        // Tahap 1 — Perencanaan
+        // Kitir dan perencanaan
+        Route::apiResource('kitir', KitirController::class)->names('mobile.procurement.kitir');
+        Route::post('kitir/{kitir}/produk', [KitirController::class, 'produk'])->name('mobile.procurement.kitir.produk.store');
+        Route::put('kitir/{kitir}/produk/{item}', [KitirController::class, 'produk'])->name('mobile.procurement.kitir.produk.update');
+        Route::delete('kitir/{kitir}/produk/{item}', [KitirController::class, 'hapus'])->name('mobile.procurement.kitir.produk.destroy');
+        Route::get('perencanaan/{id}/opsi', [PerencanaanController::class, 'opsi'])->name('mobile.procurement.perencanaan.opsi');
         Route::get('perencanaan', [PerencanaanController::class, 'index'])->name('mobile.procurement.perencanaan.index');
         Route::post('perencanaan', [PerencanaanController::class, 'store'])->name('mobile.procurement.perencanaan.store');
         Route::get('perencanaan/{id}', [PerencanaanController::class, 'show'])->name('mobile.procurement.perencanaan.show');
@@ -131,7 +143,7 @@ Route::middleware('auth:sanctum')->group(function () use ($crud) {
         Route::put('perencanaan/{id}/produk/{detail}', [PerencanaanController::class, 'ubahProduk'])->name('mobile.procurement.perencanaan.produk.update');
         Route::delete('perencanaan/{id}/produk/{detail}', [PerencanaanController::class, 'hapusProduk'])->name('mobile.procurement.perencanaan.produk.destroy');
 
-        // Tahap 2 — Pembelian
+        // Pembelian lama
         Route::get('pembelian', [PembelianController::class, 'index'])->name('mobile.procurement.pembelian.index');
         Route::get('pembelian/{id}', [PembelianController::class, 'show'])->name('mobile.procurement.pembelian.show');
         Route::put('pembelian/{id}/produk/{detail}', [PembelianController::class, 'ubahHarga'])->name('mobile.procurement.pembelian.harga');
@@ -153,23 +165,23 @@ Route::middleware('auth:sanctum')->group(function () use ($crud) {
         Route::post('pembayaran/{id}/{bayar}/lampiran', [PembayaranController::class, 'lampiranStore'])->name('mobile.procurement.pembayaran.lampiran.store');
         Route::delete('pembayaran/{id}/{bayar}/lampiran/{file}', [PembayaranController::class, 'lampiranDestroy'])->name('mobile.procurement.pembayaran.lampiran.destroy');
 
-        // Tahap 4 — MS2
+        // MS2 dibentuk oleh persetujuan rencana.
         Route::get('ms2', [Ms2Controller::class, 'index'])->name('mobile.procurement.ms2.index');
-        Route::get('ms2/kandidat', [Ms2Controller::class, 'kandidat'])->name('mobile.procurement.ms2.kandidat');
-        Route::post('ms2', [Ms2Controller::class, 'store'])->name('mobile.procurement.ms2.store');
-        Route::get('ms2/{id}', [Ms2Controller::class, 'show'])->name('mobile.procurement.ms2.show');
-        Route::delete('ms2/{id}', [Ms2Controller::class, 'destroy'])->name('mobile.procurement.ms2.destroy');
-        Route::post('ms2/{id}/kirim', [Ms2Controller::class, 'kirim'])->name('mobile.procurement.ms2.kirim');
+        Route::get('ms2/{ms2}', [Ms2Controller::class, 'show'])->whereUuid('ms2')->name('mobile.procurement.ms2.show');
+        Route::put('ms2/{ms2}/kode', [Ms2Controller::class, 'kode'])->name('mobile.procurement.ms2.kode');
+        Route::put('ms2/{ms2}/pembayaran', [Ms2Controller::class, 'lanjut'])->name('mobile.procurement.ms2.lanjut');
 
-        // Tahap 5 — Delivery
+        Route::get('delivery/antrian', [DeliveryController::class, 'antrian'])->name('mobile.procurement.delivery.antrian');
+        Route::post('delivery/antrian/{pembayaran}', [DeliveryController::class, 'store'])->name('mobile.procurement.delivery.store');
+        Route::delete('delivery/{pengiriman}', [DeliveryController::class, 'destroy'])->name('mobile.procurement.delivery.destroy');
         Route::get('delivery', [DeliveryController::class, 'index'])->name('mobile.procurement.delivery.index');
-        Route::get('delivery/{id}', [DeliveryController::class, 'show'])->name('mobile.procurement.delivery.show');
-        Route::put('delivery/{id}', [DeliveryController::class, 'ubahCatatan'])->name('mobile.procurement.delivery.update');
-        Route::put('delivery/{id}/konfirmasi', [DeliveryController::class, 'konfirmasi'])->name('mobile.procurement.delivery.konfirmasi');
-        Route::put('delivery/{id}/selesai', [DeliveryController::class, 'selesai'])->name('mobile.procurement.delivery.selesai');
-        Route::get('delivery/{id}/lo', [DeliveryController::class, 'loIndex'])->name('mobile.procurement.delivery.lo.index');
-        Route::post('delivery/{id}/lo', [DeliveryController::class, 'loStore'])->name('mobile.procurement.delivery.lo.store');
-        Route::delete('delivery/{id}/lo/{lo}', [DeliveryController::class, 'loDestroy'])->name('mobile.procurement.delivery.lo.destroy');
+        Route::get('delivery/{pengiriman}', [DeliveryController::class, 'show'])->name('mobile.procurement.delivery.show');
+        Route::put('delivery/{pengiriman}', [DeliveryController::class, 'ubahCatatan'])->name('mobile.procurement.delivery.update');
+        Route::put('delivery/{pengiriman}/konfirmasi', [DeliveryController::class, 'konfirmasi'])->name('mobile.procurement.delivery.konfirmasi');
+        Route::put('delivery/{pengiriman}/selesai', [DeliveryController::class, 'selesai'])->name('mobile.procurement.delivery.selesai');
+        Route::get('delivery/{pengiriman}/lo', [DeliveryController::class, 'loIndex'])->name('mobile.procurement.delivery.lo.index');
+        Route::post('delivery/{pengiriman}/lo', [DeliveryController::class, 'loStore'])->name('mobile.procurement.delivery.lo.store');
+        Route::delete('delivery/{pengiriman}/lo/{lo}', [DeliveryController::class, 'loDestroy'])->name('mobile.procurement.delivery.lo.destroy');
     });
 
     /*
@@ -226,6 +238,12 @@ Route::middleware('auth:sanctum')->group(function () use ($crud) {
         | App\Support\Persediaan.
         */
         Route::prefix('persediaan')->group(function () {
+            Route::prefix('validasi-penerimaan')->name('mobile.persediaan.validasi.')->controller(ValidasiPenerimaanController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('{fileLo}', 'show')->name('show');
+                Route::get('{fileLo}/foto/{foto}', 'foto')->name('foto');
+                Route::post('{fileLo}/{komponen}', 'store')->name('store');
+            });
             Route::get('ringkasan', [PersediaanController::class, 'ringkasan'])->name('mobile.persediaan.ringkasan');
             Route::get('dombak', [PersediaanController::class, 'opsiDombak'])->name('mobile.persediaan.dombak');
             Route::get('dombak/{dombak}/konversi', [PersediaanController::class, 'cariKonversi'])->name('mobile.persediaan.konversi');

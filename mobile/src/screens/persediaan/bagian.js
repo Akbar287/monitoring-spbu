@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Card, EmptyState, ErrorState, Loading } from '../../components/ui';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /** Pemilih segmen (mis. Belum dikonfirmasi / Riwayat). */
 export function Segmen({ nilai, onGanti, pilihan }) {
+    const { styles } = useTema(gaya);
     return (
         <View style={styles.segmen}>
             {pilihan.map((p) => (
@@ -27,6 +28,7 @@ export function Segmen({ nilai, onGanti, pilihan }) {
  * `ambil(page)` harus mengembalikan { items, meta }.
  */
 export function Daftar({ ambil, onTekan, kosong, tone }) {
+    const { colors, typography, styles } = useTema(gaya);
     const [items, setItems] = useState([]);
     const [meta, setMeta] = useState(null);
     const [memuat, setMemuat] = useState(true);
@@ -91,6 +93,7 @@ export function Daftar({ ambil, onTekan, kosong, tone }) {
 
 /** Tombol mengambang tambah data. */
 export function Fab({ onPress, ikon = 'add' }) {
+    const { styles } = useTema(gaya);
     return (
         <Pressable style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]} onPress={onPress}>
             <Ionicons name={ikon} size={26} color="#fff" />
@@ -98,7 +101,7 @@ export function Fab({ onPress, ikon = 'add' }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     segmen: {
         flexDirection: 'row', gap: spacing.xs, padding: 4,
         backgroundColor: colors.border + '55', borderRadius: radius.pill, marginBottom: spacing.sm,
@@ -114,8 +117,8 @@ const styles = StyleSheet.create({
 
     fab: {
         position: 'absolute', right: spacing.lg, bottom: spacing.xl,
-        width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary,
+        width: 56, height: 56, borderRadius: 28, backgroundColor: colors.terpilih,
         alignItems: 'center', justifyContent: 'center', elevation: 4,
         shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 },
     },
-});
+}));

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Pemilih nilai berbentuk modal berisi daftar yang bisa dicari.
@@ -9,6 +9,7 @@ import { colors, radius, spacing, typography } from '../theme';
  * tetap nyaman untuk daftar panjang (mis. jabatan, produk).
  */
 export default function SelectField({ label, value, options = [], onChange, placeholder = '— Pilih —', error, hint, disabled }) {
+    const { colors, typography, styles } = useTema(gaya);
     const [buka, setBuka] = useState(false);
     const [cari, setCari] = useState('');
 
@@ -84,7 +85,7 @@ export default function SelectField({ label, value, options = [], onChange, plac
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     field: { gap: spacing.xs },
     label: { fontSize: 13, fontWeight: '600', color: colors.text },
     kotak: {
@@ -141,4 +142,4 @@ const styles = StyleSheet.create({
     barisTeksAktif: { fontWeight: '700', color: colors.primaryDark },
     centang: { color: colors.primary, fontWeight: '800' },
     kosong: { textAlign: 'center', paddingVertical: spacing.xl },
-});
+}));

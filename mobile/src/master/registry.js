@@ -436,12 +436,12 @@ export const KONFIGURASI = {
  * karena angkanya harus ditampilkan apa adanya dari server.
  */
 export const KEUANGAN = [
-    { key: 'FinNeracaSaldo', layar: 'Laporan', params: { jenis: 'neraca-saldo' }, label: 'Neraca Saldo', ikon: 'checkmark-done-outline', deskripsi: 'Uji keseimbangan debit = kredit' },
-    { key: 'FinLabaRugi', layar: 'Laporan', params: { jenis: 'laba-rugi' }, label: 'Laba Rugi', ikon: 'trending-up-outline', deskripsi: 'Pendapatan − HPP − beban' },
-    { key: 'FinNeraca', layar: 'Laporan', params: { jenis: 'neraca' }, label: 'Neraca', ikon: 'scale-outline', deskripsi: 'Aset = Kewajiban + Modal' },
-    { key: 'FinBukuBesar', layar: 'BukuBesar', label: 'Buku Besar', ikon: 'book-outline', deskripsi: 'Mutasi per kode akun' },
-    { key: 'FinJurnal', layar: 'JurnalUmum', label: 'Jurnal Umum', ikon: 'list-outline', deskripsi: 'Seluruh jurnal terposting' },
-    { key: 'FinCoa', layar: 'Coa', label: 'Bagan Akun (COA)', ikon: 'pricetags-outline', deskripsi: 'Rujukan kode akun' },
+    { key: 'FinNeracaSaldo', endpoint: 'financial/neraca-saldo', layar: 'Laporan', params: { jenis: 'neraca-saldo' }, label: 'Neraca Saldo', ikon: 'checkmark-done-outline', deskripsi: 'Uji keseimbangan debit = kredit' },
+    { key: 'FinLabaRugi', endpoint: 'financial/laba-rugi', layar: 'Laporan', params: { jenis: 'laba-rugi' }, label: 'Laba Rugi', ikon: 'trending-up-outline', deskripsi: 'Pendapatan − HPP − beban' },
+    { key: 'FinNeraca', endpoint: 'financial/neraca', layar: 'Laporan', params: { jenis: 'neraca' }, label: 'Neraca', ikon: 'scale-outline', deskripsi: 'Aset = Kewajiban + Modal' },
+    { key: 'FinBukuBesar', endpoint: 'financial/buku-besar', layar: 'BukuBesar', label: 'Buku Besar', ikon: 'book-outline', deskripsi: 'Mutasi per kode akun' },
+    { key: 'FinJurnal', endpoint: 'financial/jurnal', layar: 'JurnalUmum', label: 'Jurnal Umum', ikon: 'list-outline', deskripsi: 'Seluruh jurnal terposting' },
+    { key: 'FinCoa', endpoint: 'financial/coa', layar: 'Coa', label: 'Bagan Akun (COA)', ikon: 'pricetags-outline', deskripsi: 'Rujukan kode akun' },
 ];
 
 /** Seluruh resource yang dikenal layar generik, digabung dari kedua modul. */

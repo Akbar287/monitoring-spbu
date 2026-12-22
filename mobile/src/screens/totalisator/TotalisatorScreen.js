@@ -1,13 +1,15 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Badge, Card, Halaman, Statistik } from '../../components/ui';
 import DaftarData from '../../components/DaftarData';
 import DateField from '../../components/DateField';
 import { Segmen, Fab } from '../persediaan/bagian';
 import { Totalisator } from '../../api/endpoints';
 import { liter, tanggalPendek } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 const PILIHAN = [
     { key: 'terbuka', label: 'Belum dikonfirmasi' },
@@ -15,6 +17,8 @@ const PILIHAN = [
 ];
 
 export default function TotalisatorScreen({ navigation }) {
+    const { typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const [segmen, setSegmen] = useState('terbuka');
     const [dari, setDari] = useState('');
     const [sampai, setSampai] = useState('');
@@ -78,14 +82,14 @@ export default function TotalisatorScreen({ navigation }) {
                     </Pressable>
                 )}
             />
-            <Fab onPress={() => navigation.navigate('TotalisatorForm')} />
+            {boleh(user, 'totalisator', true) && <Fab onPress={() => navigation.navigate('TotalisatorForm')} />}
         </Halaman>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     statistik: { flexDirection: 'row', gap: spacing.md, marginBottom: spacing.sm },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     isi: { flex: 1, gap: 2 },
     liter: { fontSize: 16, fontWeight: '800', color: colors.text },
-});
+}));

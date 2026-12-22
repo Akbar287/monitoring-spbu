@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
-    Image,
+    Pressable,
+    StatusBar,
+    useWindowDimensions,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
-    StyleSheet,
     Text,
     View,
 } from 'react-native';
@@ -13,10 +14,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import { Button, Field, Notice } from '../components/ui';
 import { useAuth } from '../auth/AuthContext';
-import { BASE_URL, SUMBER_BASE_URL, cekKoneksi } from '../api/client';
-import { aksen, bayangan, colors, radius, spacing, typography } from '../theme';
+import { BASE_URL, cekKoneksi } from '../api/client';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Langit, Miniatur } from '../components/Dimensi';
+import PilihanTema from '../components/PilihanTema';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 export default function LoginScreen() {
+    const { colors, typography, styles } = useTema(gaya);
+    const { height } = useWindowDimensions();
     const { masuk } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
@@ -55,11 +61,13 @@ export default function LoginScreen() {
 
     return (
         <LinearGradient
-            colors={aksen.indigo.gradien}
+            colors={colors.login}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.screen}
         >
+            <StatusBar barStyle="light-content" />
+            <Langit />
             <SafeAreaView style={styles.flex}>
             <KeyboardAvoidingView
                 style={styles.flex}
@@ -67,12 +75,15 @@ export default function LoginScreen() {
             >
                 <ScrollView contentContainerStyle={styles.isi} keyboardShouldPersistTaps="handled">
                     <View style={styles.header}>
-                        <Image source={require('../../assets/icon.png')} style={styles.logo} />
                         <Text style={styles.judul}>{NAMA_APLIKASI}</Text>
-                        <Text style={styles.slogan}>Masuk dengan akun pegawai Anda</Text>
+                        <Text style={styles.slogan}>Operasional SPBU</Text>
+                        <Miniatur jenis="stasiun" style={{ width: Math.max(152, Math.min(height * 0.32, 280)) }} />
                     </View>
-
                     <View style={styles.kartu}>
+                        <View>
+                            <Text style={typography.title}>Selamat datang</Text>
+                            <Text style={typography.muted}>Masuk dengan akun pegawai Anda.</Text>
+                        </View>
                         {!!error && (
                             <Notice tone="danger">
                                 {error.fieldError?.('username') || error.message}
@@ -80,18 +91,25 @@ export default function LoginScreen() {
                         )}
 
                         <Field
-                            label="Username"
+                            label="Username" ikon="person-outline" autoComplete="username"
                             value={username}
                             onChangeText={setUsername}
                             placeholder="mis. MGSJ-001"
                             autoCapitalize="characters"
                             autoCorrect={false}
-                            returnKeyType="next"
+                            returnKeyType="done"
                             editable={!proses}
                         />
 
                         <Field
-                            label="Password"
+                            label="Password" ikon="lock-closed-outline" autoComplete="current-password"
+                            akhir={
+                                <Pressable onPress={() => setLihatPassword(v => !v)} accessibilityRole="button"
+                                    accessibilityLabel={lihatPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                                    hitSlop={10} style={styles.toggle}>
+                                    <Ionicons name={lihatPassword ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.primary} />
+                                </Pressable>
+                            }
                             value={password}
                             onChangeText={setPassword}
                             placeholder="Kata sandi"
@@ -103,11 +121,8 @@ export default function LoginScreen() {
                             editable={!proses}
                         />
 
-                        <Text style={styles.toggle} onPress={() => setLihatPassword((v) => !v)}>
-                            {lihatPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                        </Text>
-
                         <Button label="Masuk" onPress={kirim} loading={proses} />
+                        <PilihanTema />
                     </View>
 
                     {!!hasilUji && (
@@ -117,7 +132,6 @@ export default function LoginScreen() {
                     <View style={styles.kaki}>
                         <Text style={styles.server} numberOfLines={1}>
                             Server: {BASE_URL}
-                            {SUMBER_BASE_URL === 'otomatis' ? ' (otomatis dari host Metro)' : ''}
                         </Text>
                         <Text style={styles.uji} onPress={menguji ? undefined : ujiKoneksi}>
                             {menguji ? 'Menguji koneksi…' : 'Tes koneksi ke server'}
@@ -133,23 +147,20 @@ export default function LoginScreen() {
 // nama diambil dari app.json supaya tidak ada dua sumber kebenaran
 const NAMA_APLIKASI = Constants.expoConfig?.name ?? 'SPBU';
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1 },
     flex: { flex: 1 },
-    isi: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.xl },
+    isi: { flexGrow: 1, justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 492,
+        paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, gap: spacing.md },
     header: { alignItems: 'center', gap: spacing.xs },
-    logo: { width: 84, height: 84, borderRadius: radius.xl, marginBottom: spacing.sm, ...bayangan.naik },
-    judul: { fontSize: 26, fontWeight: '800', color: '#fff' },
+    judul: { fontSize: 26, letterSpacing: -0.5, fontWeight: '900', color: '#fff' },
     kartu: {
-        backgroundColor: colors.surface,
-        borderRadius: radius.xl,
-        padding: spacing.xl,
-        gap: spacing.md,
-        ...bayangan.naik,
+        backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg,
+        boxShadow: colors.bayanganLogin,
     },
-    toggle: { fontSize: 13, color: colors.primary, fontWeight: '600' },
-    kaki: { gap: spacing.xs },
-    slogan: { fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-    server: { fontSize: 12, textAlign: 'center', color: 'rgba(255,255,255,0.75)' },
-    uji: { fontSize: 12, textAlign: 'center', color: '#fff', fontWeight: '800' },
-});
+    toggle: { width: 30, height: 40, justifyContent: 'center', alignItems: 'center' },
+    kaki: { gap: spacing.xs, marginTop: spacing.md },
+    slogan: { fontSize: 14, color: colors.atasGradienRedup },
+    server: { fontSize: 12, textAlign: 'center', color: colors.atasGradienRedup },
+    uji: { fontSize: 13, paddingVertical: spacing.sm, textAlign: 'center', color: '#fff', fontWeight: '800' },
+}));

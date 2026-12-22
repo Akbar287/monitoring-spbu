@@ -113,16 +113,27 @@ export const Kelola = {
 };
 
 /**
- * Procurement — perencanaan → pembelian → pembayaran → MS2 → delivery.
+ * Procurement — Kitir → perencanaan → MS2 → pembayaran → pengiriman.
  *
  * Seluruh nilai uang/kuantitas dikirim dan diterima sebagai STRING dengan 6
  * angka di belakang koma. Jangan pernah membungkusnya dengan Number(): nilai
  * seperti "156838621.987654" melebihi presisi aman double JavaScript.
  */
 export const Procurement = {
+    kitir: {
+        daftar: params => api.get('procurement/kitir', params),
+        detail: id => api.get('procurement/kitir/' + id),
+        buat: data => api.post('procurement/kitir', data),
+        ubah: (id, data) => api.put('procurement/kitir/' + id, data),
+        hapus: id => api.del('procurement/kitir/' + id),
+        simpan: (id, item, data) => item ? api.put(`procurement/kitir/${id}/produk/${item}`, data)
+            : api.post(`procurement/kitir/${id}/produk`, data),
+        hapusProduk: (id, item) => api.del(`procurement/kitir/${id}/produk/${item}`),
+    },
     ringkasan: () => api.get('procurement/ringkasan'),
 
     perencanaan: {
+        opsi: (id, detail) => api.get(`procurement/perencanaan/${id}/opsi`, { detail }),
         daftar: (params) => api.get('procurement/perencanaan', params),
         detail: (id) => api.get(`procurement/perencanaan/${id}`),
         buat: (data) => api.post('procurement/perencanaan', data),
@@ -168,26 +179,27 @@ export const Procurement = {
 
     ms2: {
         daftar: (params) => api.get('procurement/ms2', params),
-        kandidat: () => api.get('procurement/ms2/kandidat'),
-        detail: (id) => api.get(`procurement/ms2/${id}`),
-        buat: (data) => api.post('procurement/ms2', data),
-        hapus: (id) => api.del(`procurement/ms2/${id}`),
-        kirim: (id, data) => api.post(`procurement/ms2/${id}/kirim`, data),
+        detail: id => api.get(`procurement/ms2/${id}`),
+        kode: (id, data) => api.put(`procurement/ms2/${id}/kode`, data),
+        lanjut: id => api.put(`procurement/ms2/${id}/pembayaran`),
     },
 
     delivery: {
+        antrian: params => api.get('procurement/delivery/antrian', params),
+        buat: (id, data) => api.post(`procurement/delivery/antrian/${id}`, data),
+        hapus: id => api.del(`procurement/delivery/${id}`),
         daftar: (params) => api.get('procurement/delivery', params),
         detail: (id) => api.get(`procurement/delivery/${id}`),
         ubah: (id, data) => api.put(`procurement/delivery/${id}`, data),
         konfirmasi: (id, peran, setuju) => api.put(`procurement/delivery/${id}/konfirmasi`, { peran, setuju }),
         selesai: (id) => api.put(`procurement/delivery/${id}/selesai`),
         lo: {
-            unggah: (id, { detail_rencana_pembelian_id, no_faktur, no_lo, berkas }) => {
+            unggah: (id, { file_lo_id, no_faktur, no_lo, berkas }) => {
                 const form = new FormData();
-                form.append('detail_rencana_pembelian_id', detail_rencana_pembelian_id);
+                form.append('file_lo_id', file_lo_id);
                 form.append('no_faktur', no_faktur);
                 form.append('no_lo', no_lo);
-                form.append('berkas', fileDari(berkas, 'lo'));
+                form.append('gambar', fileDari(berkas, 'lo'));
                 return api.upload(`procurement/delivery/${id}/lo`, form);
             },
             hapus: (id, loId) => api.del(`procurement/delivery/${id}/lo/${loId}`),
@@ -202,6 +214,17 @@ export const Procurement = {
  * pernah melewatkannya lewat Number(), presisinya bisa hilang.
  */
 export const Persediaan = {
+    volumeDombak: () => api.get('persediaan/volume-dombak'),
+    validasi: {
+        daftar: params => api.get('persediaan/validasi-penerimaan', params),
+        detail: id => api.get('persediaan/validasi-penerimaan/' + id),
+        simpan: (id, komponen, foto, catatan) => {
+            const form = new FormData();
+            if (foto) form.append('foto', fileDari(foto, 'validasi'));
+            form.append('catatan', catatan);
+            return api.upload(`persediaan/validasi-penerimaan/${id}/${komponen}`, form);
+        },
+    },
     ringkasan: () => api.get('persediaan/ringkasan'),
     dombak: () => api.get('persediaan/dombak'),
     konversi: (dombakId, cari) => api.get(`persediaan/dombak/${dombakId}/konversi`, { cari }),

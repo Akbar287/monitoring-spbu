@@ -7,12 +7,18 @@ use App\Models\Member;
 /**
  * Aturan hak akses menu aplikasi mobile.
  *
- * Kelas ini satu-satunya sumber kebenaran: dipakai middleware
- * EnsureAksesPenuh di server, dan dikirim ke klien sebagai flag
- * `akses_penuh` lewat MobileProfile supaya aplikasi tidak menyalin daftarnya.
+ * Aturan awal untuk EnsureAksesPenuh dan flag kompatibilitas akses_penuh.
+ * Setelah matriks aktif, PermissionMenu memeriksa masing-masing layanan.
  */
 class Akses
 {
+    /** Sebelum aktivasi, ikuti level yang dapat melihat Volume Dombak di web. */
+    public static function volumeDombak(?Member $member): bool
+    {
+        return $member?->jabatan->contains(fn ($role) => $role->is_aktif && $role->level?->is_aktif
+            && in_array($role->level->nama_level, [...Peran::MANAJEMEN, Peran::OPERATOR], true)) ?? false;
+    }
+
     /**
      * Jabatan yang boleh membuka seluruh menu (Procurement, Master Data,
      * Konfigurasi). Perbandingan tidak peka huruf besar/kecil.

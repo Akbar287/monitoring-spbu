@@ -12,7 +12,7 @@ services:
       APP_KEY: "${APP_KEY:-}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_URL: "${APP_URL:-http://localhost:8080}"
-      ATG_API_URL: "${ATG_API_URL:-https://atg.spbu.cloud/api}"
+      ATG_URL: "${ATG_URL:-}"
       LOG_CHANNEL: "${LOG_CHANNEL:-stack}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
 

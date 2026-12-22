@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { Halaman } from '../../components/ui';
@@ -9,6 +11,7 @@ import { REGISTRY } from '../../master/registry';
 import { useOpsi } from '../../master/OpsiContext';
 
 export default function MasterListScreen({ route, navigation }) {
+    const { user } = useAuth();
     const { resource } = route.params;
     const konf = REGISTRY[resource];
 
@@ -43,7 +46,7 @@ export default function MasterListScreen({ route, navigation }) {
                 kosong={{ judul: `Belum ada ${konf?.label?.toLowerCase()}`, pesan: 'Tekan + untuk menambah data.' }}
                 onTekan={(item) => navigation.navigate('MasterDetail', { resource, id: item.id })}
             />
-            <Fab onPress={() => navigation.navigate('MasterForm', { resource, mode: 'buat' })} />
+            {boleh(user, konf.endpoint, true) && <Fab onPress={() => navigation.navigate('MasterForm', { resource, mode: 'buat' })} />}
         </Halaman>
     );
 }

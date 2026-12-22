@@ -21,6 +21,10 @@ class AtgTankReadings
 
     public function request(?PendingRequest $request = null): PendingRequest
     {
+        if (! config('atg.base_url')) {
+            throw new ConnectionException('ATG_URL belum dikonfigurasi.');
+        }
+
         return ($request ?? Http::acceptJson())
             ->acceptJson()
             ->baseUrl(rtrim(config('atg.base_url'), '/'))
@@ -105,12 +109,16 @@ class AtgTankReadings
             ->get()->map($this->serialize(...))->all();
     }
 
-    public function history(int $tank): array
+    public function history(int $tank, ?int $limit = null): array
     {
         $site = $this->readings()->select('site')->where('tank', $tank)->latest('measured_at')->latest('id')->limit(1);
 
-        return $this->readings()->where('tank', $tank)->where('site', $site)->orderBy('measured_at')
-            ->get()->map($this->serialize(...))->all();
+        $query = $this->readings()->where('tank', $tank)->where('site', $site);
+        $rows = $limit === null
+            ? $query->orderBy('measured_at')->get()
+            : $query->orderByDesc('measured_at')->limit($limit)->get()->reverse()->values();
+
+        return $rows->map($this->serialize(...))->all();
     }
 
     private function readings(): Builder

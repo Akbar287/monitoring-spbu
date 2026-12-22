@@ -7,10 +7,11 @@ import DateField from '../../components/DateField';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema } from '../../theme';
 
 /** Buka setoran baru: pilih shift lalu centang stand meter yang ikut. */
 export default function SetoranFormScreen({ navigation }) {
+    const { colors, typography } = useTema();
     const { ambil } = useOpsi();
 
     const [spbuId, setSpbuId] = useState('');

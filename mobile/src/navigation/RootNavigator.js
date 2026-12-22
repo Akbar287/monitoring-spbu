@@ -1,10 +1,12 @@
-import { ActivityIndicator, View, StyleSheet } from 'react-native';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
+import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { boleh, tabUntuk } from '../auth/izin';
+import { GRUP } from '../master/registry';
 import { useAuth } from '../auth/AuthContext';
 import LoginScreen from '../screens/LoginScreen';
 import BerandaScreen from '../screens/BerandaScreen';
@@ -29,12 +31,14 @@ import RencanaBaruScreen from '../screens/procurement/RencanaBaruScreen';
 import PembayaranScreen from '../screens/procurement/PembayaranScreen';
 import PembayaranFormScreen from '../screens/procurement/PembayaranFormScreen';
 import Ms2Screen from '../screens/procurement/Ms2Screen';
-import Ms2FormScreen from '../screens/procurement/Ms2FormScreen';
-import Ms2KirimScreen from '../screens/procurement/Ms2KirimScreen';
+import KitirScreen from '../screens/procurement/KitirScreen';
+import { AntrianScreen, MuatanScreen } from '../screens/procurement/MuatanScreen';
+import { ValidasiScreen, BuktiScreen } from '../screens/persediaan/ValidasiScreen';
 import DeliveryScreen from '../screens/procurement/DeliveryScreen';
 import LoFormScreen from '../screens/procurement/LoFormScreen';
 import PersediaanHomeScreen from '../screens/persediaan/PersediaanHomeScreen';
 import MonitoringScreen from '../screens/persediaan/MonitoringScreen';
+import VolumeDombakScreen from '../screens/persediaan/VolumeDombakScreen';
 import MonitoringDetailScreen from '../screens/persediaan/MonitoringDetailScreen';
 import MonitoringRiwayatScreen from '../screens/persediaan/MonitoringRiwayatScreen';
 import StokTakingScreen from '../screens/persediaan/StokTakingScreen';
@@ -60,22 +64,11 @@ import JurnalUmumScreen from '../screens/financial/JurnalUmumScreen';
 import JurnalDetailScreen from '../screens/financial/JurnalDetailScreen';
 import CoaScreen from '../screens/financial/CoaScreen';
 import { OpsiProvider } from '../master/OpsiContext';
-import { colors } from '../theme';
+import { IkonTimbul } from '../components/Dimensi';
+import { useTema, buatGaya } from '../theme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
-
-const tema = {
-    ...DefaultTheme,
-    colors: {
-        ...DefaultTheme.colors,
-        primary: colors.primary,
-        background: colors.background,
-        card: colors.surface,
-        text: colors.text,
-        border: colors.border,
-    },
-};
 
 function BerandaStack() {
     return (
@@ -98,8 +91,9 @@ function ProcurementStack() {
             <Stack.Screen name="Pembayaran" component={PembayaranScreen} />
             <Stack.Screen name="PembayaranForm" component={PembayaranFormScreen} />
             <Stack.Screen name="Ms2" component={Ms2Screen} />
-            <Stack.Screen name="Ms2Form" component={Ms2FormScreen} />
-            <Stack.Screen name="Ms2Kirim" component={Ms2KirimScreen} />
+            <Stack.Screen name="Kitir" component={KitirScreen} />
+            <Stack.Screen name="Antrian" component={AntrianScreen} />
+            <Stack.Screen name="Muatan" component={MuatanScreen} />
             <Stack.Screen name="Delivery" component={DeliveryScreen} />
             <Stack.Screen name="LoForm" component={LoFormScreen} />
         </Stack.Navigator>
@@ -123,11 +117,14 @@ function PersediaanStack() {
         <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="PersediaanHome" component={PersediaanHomeScreen} />
             <Stack.Screen name="Monitoring" component={MonitoringScreen} />
+            <Stack.Screen name="VolumeDombak" component={VolumeDombakScreen} />
             <Stack.Screen name="MonitoringDetail" component={MonitoringDetailScreen} />
             <Stack.Screen name="MonitoringRiwayat" component={MonitoringRiwayatScreen} />
             <Stack.Screen name="StokTaking" component={StokTakingScreen} />
             <Stack.Screen name="StokTakingForm" component={StokTakingFormScreen} />
             <Stack.Screen name="StokTakingDetail" component={DokumenDetailScreen} />
+            <Stack.Screen name="Validasi" component={ValidasiScreen} />
+            <Stack.Screen name="Bukti" component={BuktiScreen} />
             <Stack.Screen name="Penerimaan" component={PenerimaanScreen} />
             <Stack.Screen name="PenerimaanForm" component={PenerimaanFormScreen} />
             <Stack.Screen name="PenerimaanDetail" component={PenerimaanDetailScreen} />
@@ -174,64 +171,78 @@ function ProfilStack() {
 }
 
 const IKON = {
-    BerandaTab: ['home', 'home-outline'],
-    JadwalTab: ['calendar', 'calendar-outline'],
-    ProcurementTab: ['cart', 'cart-outline'],
-    PersediaanTab: ['cube', 'cube-outline'],
-    MasterTab: ['grid', 'grid-outline'],
-    ProfilTab: ['person', 'person-outline'],
+    BerandaTab: ['home', 'indigo'],
+    JadwalTab: ['calendar', 'oranye'],
+    ProcurementTab: ['cart', 'oranye'],
+    PersediaanTab: ['cube', 'teal'],
+    MasterTab: ['grid', 'ungu'],
+    ProfilTab: ['person', 'biru'],
 };
 
-function TabUtama({ aksesPenuh, punyaJadwal }) {
+function TabUtama({ tab, profil }) {
+    const { colors, aksen } = useTema();
     // Aplikasi digambar edge-to-edge (navigationBarColor transparan), jadi tab
     // bar harus menaikkan sendiri kontennya setinggi inset bawah — kalau tidak,
     // labelnya tertimpa tombol Home/Back/Menu sistem Android.
     const insets = useSafeAreaInsets();
+    const { width } = useWindowDimensions();
+    const lebarTab = width / (Object.values(tab).filter(Boolean).length + 1);
+    const sempit = lebarTab < 73;
 
     return (
         <Tab.Navigator
             screenOptions={({ route }) => ({
                 headerShown: false,
-                tabBarActiveTintColor: colors.primary,
+                tabBarActiveTintColor: aksen[IKON[route.name][1]].teks,
+                tabBarHideOnKeyboard: true,
+                tabBarLabelPosition: 'below-icon',
                 tabBarInactiveTintColor: colors.textMuted,
                 tabBarStyle: {
                     backgroundColor: colors.surface,
                     borderTopColor: colors.border,
                     borderTopWidth: 1,
                     // latar tetap membentang ke bawah, isinya yang dinaikkan
-                    height: 62 + insets.bottom,
-                    paddingTop: 6,
+                    height: 74 + insets.bottom,
+                    boxShadow: '0px -4px 14px #29286E0D',
+                    paddingTop: 8,
                     paddingBottom: 8 + insets.bottom,
                 },
-                // enam tab pada layar ponsel — ukuran label dikecilkan agar tidak terpotong
-                tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
-                tabBarItemStyle: { paddingVertical: 2 },
-                tabBarIcon: ({ focused, color, size }) => {
-                    const [aktif, nonaktif] = IKON[route.name] || IKON.BerandaTab;
-                    return <Ionicons name={focused ? aktif : nonaktif} size={size} color={color} />;
+                tabBarLabelStyle: { fontSize: sempit ? 10 : 11, fontWeight: '700', marginTop: 4 },
+                tabBarIconStyle: { width: 36, height: 36 },
+                tabBarIcon: ({ focused, color }) => {
+                    const [ikon, warna] = IKON[route.name];
+                    return focused ? <IkonTimbul nama={ikon} warna={warna} ukuran={32} />
+                        : <Ionicons name={ikon + '-outline'} size={22} color={color} />;
                 },
             })}
         >
-            <Tab.Screen name="BerandaTab" component={BerandaStack} options={{ title: 'Beranda' }} />
-            {punyaJadwal && (
+            {tab.beranda && <Tab.Screen name="BerandaTab" component={BerandaStack} options={{ title: 'Beranda' }} />}
+            {tab.jadwal && (
                 <Tab.Screen name="JadwalTab" component={JadwalStack} options={{ title: 'Jadwal' }} />
             )}
-            {aksesPenuh && (
-                <Tab.Screen name="ProcurementTab" component={ProcurementStack} options={{ title: 'Procurement' }} />
+            {tab.procurement && (
+                <Tab.Screen name="ProcurementTab" component={ProcurementStack} options={{ title: 'Procurement', tabBarLabel: lebarTab < 60 ? 'Beli' : sempit ? 'Pengadaan' : 'Procurement' }} />
             )}
-            {aksesPenuh && (
-                <Tab.Screen name="PersediaanTab" component={PersediaanStack} options={{ title: 'Persediaan' }} />
+            {tab.persediaan && (
+                <Tab.Screen name="PersediaanTab" component={PersediaanStack} options={{ title: 'Persediaan', tabBarLabel: sempit ? 'Stok' : 'Persediaan' }} />
             )}
-            {aksesPenuh && (
+            {tab.master && (
                 <Tab.Screen name="MasterTab" component={MasterStack} options={{ title: 'Kelola' }} />
             )}
-            <Tab.Screen name="ProfilTab" component={ProfilStack} options={{ title: 'Profil' }} />
+            <Tab.Screen name="ProfilTab" component={ProfilStack} options={{ title: profil ? 'Profil' : 'Akun' }} />
         </Tab.Navigator>
     );
 }
 
 export default function RootNavigator() {
+    const { colors, styles, gelap } = useTema(gaya);
     const { user, memuat } = useAuth();
+    const bawaan = gelap ? DarkTheme : DefaultTheme;
+    const tema = {
+        ...bawaan,
+        colors: { ...bawaan.colors, primary: colors.primary, background: colors.background,
+            card: colors.surface, text: colors.text, border: colors.border },
+    };
 
     // pemulihan sesi dari SecureStore — hindari kedipan layar login
     if (memuat) {
@@ -242,18 +253,12 @@ export default function RootNavigator() {
         );
     }
 
-    // App\Support\Akses menentukan akses penuh melalui profil pengguna.
-    // Pengguna lainnya hanya melihat Beranda, Jadwal, dan Profil.
-    const aksesPenuh = user?.akses_penuh === true;
-    // Divisi stakeholder (Top Manajemen) tidak menjalani jadwal kerja & absensi,
-    // jadi tab Jadwal disembunyikan — aturannya di App\Support\Akses.
-    const punyaJadwal = user?.tanpa_jadwal !== true;
 
     return (
         <NavigationContainer theme={tema}>
             {user ? (
-                <OpsiProvider aktif={aksesPenuh}>
-                    <TabUtama aksesPenuh={aksesPenuh} punyaJadwal={punyaJadwal} />
+                <OpsiProvider aktif={boleh(user, 'opsi')}>
+                    <TabUtama tab={tabUntuk(user, GRUP)} profil={boleh(user, 'profil')} />
                 </OpsiProvider>
             ) : (
                 <LoginScreen />
@@ -262,6 +267,6 @@ export default function RootNavigator() {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     splash: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-});
+}));

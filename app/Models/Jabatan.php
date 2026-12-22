@@ -4,13 +4,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Ramsey\Uuid\Uuid;
-
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Ramsey\Uuid\Uuid;
+use Spatie\Permission\Traits\HasRoles;
 
 class Jabatan extends Model
 {
-    use HasFactory, softDeletes;
+    use HasFactory, HasRoles, SoftDeletes;
+
+    protected string $guard_name = 'web';
     protected $table = 'jabatan';
     protected $primaryKey = 'jabatan_id';
     public $incrementing = false;

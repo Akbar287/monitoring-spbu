@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { aksen, colors, radius, spacing, typography } from '../theme';
+import { useId, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 const PALET = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7', '#ec4899', '#84cc16'];
 
@@ -31,6 +32,7 @@ function nilaiPenuh(nilai, format) {
 }
 
 function Bingkai({ judul, kosong, children, keterangan }) {
+    const { styles } = useTema(gaya);
     return (
         <View style={styles.bingkai}>
             <Text style={styles.judul}>{judul}</Text>
@@ -44,6 +46,7 @@ function Bingkai({ judul, kosong, children, keterangan }) {
 
 /** Grafik batang horizontal — cocok untuk label panjang di layar sempit. */
 export function GrafikBatang({ judul, data = [], format, warna = 'indigo' }) {
+    const { aksen, styles } = useTema(gaya);
     const [pilih, setPilih] = useState(null);
     const nilai = data.map((d) => Math.abs(Number(d.nilai || 0)));
     const maks = Math.max(...nilai, 1);
@@ -63,10 +66,10 @@ export function GrafikBatang({ judul, data = [], format, warna = 'indigo' }) {
                             <View style={styles.batangBaris}>
                                 <Text style={styles.batangLabel} numberOfLines={1}>{d.label}</Text>
                                 <View style={styles.batangJalur}>
-                                    <View style={[
-                                        styles.batang,
-                                        { width: `${lebar}%`, backgroundColor: negatif ? aksen.merah.solid : a.solid },
-                                    ]} />
+                                    <LinearGradient
+                                        colors={negatif ? [aksen.merah.kilau, aksen.merah.garis] : [a.kilau, a.garis]}
+                                        style={[styles.batang, { width: lebar + '%' }]}
+                                    />
                                 </View>
                                 <Text style={styles.batangNilai} numberOfLines={1}>{formatNilai(n, format)}</Text>
                             </View>
@@ -83,14 +86,16 @@ export function GrafikBatang({ judul, data = [], format, warna = 'indigo' }) {
 
 /** Grafik garis 12 bulan dengan area di bawahnya. */
 export function GrafikGaris({ judul, data = [], format, warna = 'indigo' }) {
+    const { colors, aksen } = useTema();
     const [pilih, setPilih] = useState(null);
     const a = aksen[warna] || aksen.indigo;
 
     const nilai = data.map((d) => Number(d.nilai || 0));
     const semuaNol = nilai.every((n) => n === 0);
+    const isian = 'area' + useId().replace(/[^a-zA-Z0-9]/g, '');
     const W = 320;
     const H = 130;
-    const padX = 6;
+    const padX = 14;
     const maks = Math.max(...nilai, 1);
     const min = Math.min(...nilai, 0);
     const rentang = maks - min || 1;
@@ -105,18 +110,30 @@ export function GrafikGaris({ judul, data = [], format, warna = 'indigo' }) {
 
     return (
         <Bingkai judul={judul} kosong={data.length === 0 || semuaNol}
-            keterangan={pilih !== null ? `${data[pilih].label}: ${nilaiPenuh(data[pilih].nilai, format)}` : 'Ketuk titik untuk melihat nilai penuh.'}>
+            keterangan={data[pilih] ? `${data[pilih].label}: ${nilaiPenuh(data[pilih].nilai, format)}` : 'Ketuk titik untuk melihat nilai penuh.'}>
             <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+                <Defs>
+                    <SvgGradient id={isian} x1="0%" y1="0%" x2="0%" y2="100%">
+                        <Stop offset="0%" stopColor={a.garis} stopOpacity={0.36} />
+                        <Stop offset="100%" stopColor={a.kilau} stopOpacity={0.04} />
+                    </SvgGradient>
+                </Defs>
+                {[16, 48, 80].map(yGaris => (
+                    <Line key={yGaris} x1={padX} x2={W - padX} y1={yGaris} y2={yGaris}
+                        stroke={colors.border} strokeDasharray="3 5" />
+                ))}
                 <Line x1={padX} y1={H - 18} x2={W - padX} y2={H - 18} stroke={colors.border} strokeWidth="1" />
-                <Path d={area} fill={a.solid} fillOpacity="0.12" />
-                <Path d={garis} stroke={a.solid} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+                <Path d={area} fill={`url(#${isian})`} />
+                <Path d={garis} stroke={a.garis} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
                 {data.map((d, i) => (
                     <G key={i}>
                         <Circle
                             cx={x(i)} cy={y(Number(d.nilai || 0))}
                             r={pilih === i ? 5.5 : 3}
-                            fill={pilih === i ? a.solid : '#fff'}
-                            stroke={a.solid} strokeWidth="2"
+                            fill={pilih === i ? a.garis : colors.surface}
+                            stroke={a.garis} strokeWidth="2"
+                        />
+                        <Circle cx={x(i)} cy={y(Number(d.nilai || 0))} r={12} fill="transparent"
                             onPress={() => setPilih(pilih === i ? null : i)}
                         />
                         {i % 2 === 0 && (
@@ -133,6 +150,7 @@ export function GrafikGaris({ judul, data = [], format, warna = 'indigo' }) {
 
 /** Grafik donat + legenda dengan persentase. */
 export function GrafikDonat({ judul, data = [], format }) {
+    const { styles } = useTema(gaya);
     const nilai = data.map((d) => Math.abs(Number(d.nilai || 0)));
     const total = nilai.reduce((a, b) => a + b, 0);
 
@@ -145,6 +163,7 @@ export function GrafikDonat({ judul, data = [], format }) {
         <Bingkai judul={judul} kosong={data.length === 0 || total === 0}>
             <View style={styles.donatBaris}>
                 <Svg width={132} height={132} viewBox="0 0 132 132">
+                    <Circle cx={66} cy={69} r={R} stroke="#343077" strokeOpacity={0.24} strokeWidth={tebal} fill="none" />
                     <G rotation="-90" origin="66, 66">
                         {data.map((d, i) => {
                             const porsi = Math.abs(Number(d.nilai || 0)) / (total || 1);
@@ -163,6 +182,7 @@ export function GrafikDonat({ judul, data = [], format }) {
                             return el;
                         })}
                     </G>
+                    <Circle cx={66} cy={66} r={R + 6} stroke="#fff" strokeOpacity={0.24} strokeWidth={3} fill="none" />
                 </Svg>
 
                 <View style={styles.legenda}>
@@ -189,7 +209,7 @@ export function Grafik({ jenis, ...props }) {
     return <GrafikBatang {...props} />;
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors, typography }) => ({
     bingkai: { gap: spacing.sm },
     judul: { fontSize: 13, fontWeight: '800', color: colors.text },
     kosong: { ...typography.caption, paddingVertical: spacing.lg, textAlign: 'center' },
@@ -203,10 +223,10 @@ const styles = StyleSheet.create({
     batangNilai: { width: 78, fontSize: 11, fontWeight: '800', color: colors.text, textAlign: 'right' },
     tooltip: { ...typography.caption, textAlign: 'right', marginTop: 2 },
 
-    donatBaris: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    legenda: { flex: 1, gap: 6 },
+    donatBaris: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: spacing.md },
+    legenda: { flex: 1, minWidth: 130, gap: 6 },
     legendaBaris: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     titik: { width: 10, height: 10, borderRadius: 5 },
     legendaLabel: { flex: 1, fontSize: 12, color: colors.text },
     legendaNilai: { fontSize: 12, fontWeight: '800', color: colors.textMuted },
-});
+}));

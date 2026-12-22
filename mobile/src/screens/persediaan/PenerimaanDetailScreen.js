@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
@@ -5,9 +7,11 @@ import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row, Section
 import { Persediaan } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, tanggalPanjang } from '../../utils/format';
-import { spacing, typography } from '../../theme';
+import { spacing, useTema } from '../../theme';
 
 export default function PenerimaanDetailScreen({ route, navigation }) {
+    const { typography } = useTema();
+    const kelola = boleh(useAuth().user, 'persediaan/penerimaan', true);
     const { id } = route.params;
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -81,7 +85,7 @@ export default function PenerimaanDetailScreen({ route, navigation }) {
                 </Card>
             ))}
 
-            {!data.is_confirmation && (
+            {kelola && !data.is_confirmation && (
                 <View style={styles.aksi}>
                     <Button label="Konfirmasi Penerimaan" variant="success" loading={proses} onPress={konfirmasi} />
                     <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />

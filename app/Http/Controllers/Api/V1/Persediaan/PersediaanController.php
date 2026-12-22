@@ -102,7 +102,8 @@ class PersediaanController extends Controller
                 return [
                     'value' => $d->dombak_id,
                     'label' => $d->nama_dombak,
-                    'produk' => optional(optional($inv)->produk()->first())->nama_produk,
+                    'produk' => $inv?->produk?->nama_produk,
+                    'produk_id' => $inv?->produk_id,
                     'stok_inventory_id' => optional($inv)->stok_inventory_id,
                     'stok' => Persediaan::stokDombak($d),
                     'jumlah_konversi' => $d->konversi()->count(),

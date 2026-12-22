@@ -61,7 +61,7 @@ class TeraController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Tera',
             'description' => 'Frekuensi dan nilai kegiatan tera dalam 12 bulan terakhir.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

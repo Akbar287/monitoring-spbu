@@ -57,6 +57,11 @@ class KonfigurasiController extends Controller
                 "color" => "info"
             ]
         ];
+        if (\App\Support\MenuAccess::administrator($request->user())) {
+            $allMenu[] = ['nama' => 'Role & Permission', 'icon' => 'user-shield',
+                'url' => route('role-permission.index'), 'color' => 'primary'];
+        }
+
         // Jabatan per level
         $jabatanLevel = DB::table('jabatan')
             ->join('level', 'level.level_id', 'jabatan.level_id')
@@ -119,7 +124,7 @@ class KonfigurasiController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Konfigurasi',
             'description' => 'Struktur organisasi, jabatan, dan pengaturan hari kerja.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

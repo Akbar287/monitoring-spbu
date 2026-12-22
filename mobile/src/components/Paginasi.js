@@ -1,12 +1,13 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Kontrol halaman bernomor (bukan gulir tak berujung) — dipakai daftar
  * Totalisator yang datanya ribuan baris.
  */
 export default function Paginasi({ meta, onPindah, sibuk }) {
+    const { typography, styles } = useTema(gaya);
     if (!meta || meta.last_page <= 1) {
         return meta ? <Text style={styles.info}>{meta.total} data</Text> : null;
     }
@@ -28,6 +29,7 @@ export default function Paginasi({ meta, onPindah, sibuk }) {
 }
 
 function Tombol({ ikon, aktif, onPress }) {
+    const { colors, styles } = useTema(gaya);
     return (
         <Pressable
             onPress={aktif ? onPress : undefined}
@@ -39,7 +41,7 @@ function Tombol({ ikon, aktif, onPress }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors, typography }) => ({
     bar: {
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
         backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1,
@@ -53,4 +55,4 @@ const styles = StyleSheet.create({
     },
     mati: { opacity: 0.4 },
     info: { ...typography.caption, textAlign: 'center', marginTop: spacing.sm },
-});
+}));

@@ -48,6 +48,7 @@ class PeranTest extends TestCase
             $this->assertSame(Peran::pengelola(), str_contains($html, 'Master Data'));
             $this->assertSame(Peran::manajemen(), str_contains($html, 'Monitoring Stok'));
             $this->assertSame(Peran::manajemen() || $nama === 'Operator', str_contains($html, 'Volume Dombak'));
+            $this->assertSame(Peran::manajemen() || $nama === 'Operator', str_contains($html, 'Validasi Penerimaan'));
         }
     }
 

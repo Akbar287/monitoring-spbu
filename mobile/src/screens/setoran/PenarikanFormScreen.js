@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, Card, Field, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
@@ -8,7 +8,7 @@ import DateField from '../../components/DateField';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 const METODE = [
     { value: 'Setor Tunai', label: 'Setor Tunai' },
@@ -19,6 +19,7 @@ const METODE = [
 
 /** Tambah / ubah satu catatan setoran ke bank, beserta bukti setornya. */
 export default function PenarikanFormScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
     const { penjualanId, bankId } = route.params;
     const ubah = !!bankId;
     const { ambil } = useOpsi();
@@ -208,11 +209,11 @@ export default function PenarikanFormScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     tombolBaris: { flexDirection: 'row', gap: spacing.md },
     tombol: { flex: 1 },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, justifyContent: 'space-between' },
     isi: { flex: 1, gap: 2 },
     thumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.border },
     berkas: { alignItems: 'center', justifyContent: 'center' },
-});
+}));

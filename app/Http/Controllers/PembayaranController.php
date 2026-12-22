@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Procurement\KonfirmasiPembayaran;
+
 use App\Support\Peran;
 use App\Http\Requests\PembayaranRequest;
 use App\Models\FilePembayaran;
@@ -81,7 +83,7 @@ class PembayaranController extends Controller
     public function show(Request $request, RencanaPembelian $rencana)
     {
         if ($request->ajax() && ! $request->inertia()) {
-            $data = $this->payments($rencana)->get();
+            $data = KonfirmasiPembayaran::payments($rencana)->get();
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('is_confirmation', function ($row) {
@@ -102,7 +104,7 @@ class PembayaranController extends Controller
                 ->rawColumns(['action', 'is_confirmation'])
                 ->make(true);
         }
-        $continue = $this->payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists();
+        $continue = KonfirmasiPembayaran::payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists();
         $inPayment = $rencana->status_purchase?->nama_status === 'Pembayaran';
         $pajak = $rencana->pajak_pembelian()->first();
 
@@ -174,8 +176,8 @@ class PembayaranController extends Controller
 
     public function konfirmasi_delivery(RencanaPembelian $rencana)
     {
-        $this->requirePJ();
-        if (! $this->payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists()) {
+        KonfirmasiPembayaran::requirePJ();
+        if (! KonfirmasiPembayaran::payments($rencana)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists()) {
             throw ValidationException::withMessages(['pembayaran' => 'Pembayaran belum dikonfirmasi Admin dan Top Manajemen.']);
         }
         return redirect()->route('pengiriman.antrian');
@@ -183,30 +185,8 @@ class PembayaranController extends Controller
 
     public function konfirmasi_ditolak(RencanaPembelian $rencana)
     {
-        $this->requirePJ();
-        DB::transaction(function () use ($rencana) {
-            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
-            abort_unless($rencana->status_purchase?->nama_status === 'Pembayaran', 409);
-            if ($this->payments($rencana)->where(fn ($q) => $q->where('is_confirmation_admin', true)->orWhere('is_confirmation_top', true))->exists()) {
-                throw ValidationException::withMessages(['pembayaran' => 'Batalkan konfirmasi transaksi pembayaran terlebih dahulu.']);
-            }
-            $rencana->update([
-                'status_purchase_id' => StatusPurchase::where('nama_status', 'Rencana')->firstOrFail()->getKey(),
-                'is_confirmation' => true,
-                'is_denied' => true,
-            ]);
-        });
+        KonfirmasiPembayaran::tolak($rencana);
         return redirect()->route('perencanaan.ditolak');
-    }
-
-    private function requirePJ(): void
-    {
-        abort_unless(Peran::pengelola(), 403);
-    }
-
-    private function payments(RencanaPembelian $rencana)
-    {
-        return Pembayaran::whereIn('ms2_id', Ms2::where('rencana_pembelian_id', $rencana->getKey())->select('ms2_id'));
     }
 
 
@@ -362,22 +342,7 @@ class PembayaranController extends Controller
 
     private function confirm(RencanaPembelian $rencana, Pembayaran $pembayaran, string $field, bool $value)
     {
-        abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
-        if ($field === 'is_confirmation_admin') {
-            $this->requirePJ();
-            abort_unless(Peran::administrasi(), 403);
-        } else {
-            abort_unless(Peran::topManajemen(), 403);
-        }
-        DB::transaction(function () use ($rencana, $pembayaran, $field, $value) {
-            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
-            abort_unless(in_array($rencana->status_purchase?->nama_status, ['Pembayaran', 'Pengiriman'], true), 409);
-            $pembayaran = Pembayaran::lockForUpdate()->findOrFail($pembayaran->getKey());
-            if (! $value && $pembayaran->pengiriman()->exists()) {
-                throw ValidationException::withMessages(['pembayaran' => 'Pembayaran sudah dipakai untuk pengiriman.']);
-            }
-            $pembayaran->update([$field => $value]);
-        });
+        KonfirmasiPembayaran::konfirmasi($rencana, $pembayaran, $field, $value);
         return redirect()->route('pembayaran.detail', [$rencana, $pembayaran]);
     }
 

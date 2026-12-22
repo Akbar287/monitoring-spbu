@@ -1,6 +1,7 @@
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
+import { actionAllowed } from '../../lib/inertiaRoutes';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
@@ -20,12 +21,15 @@ export default function Index({
     breadcrumbs = [],
     createUrl,
     createLabel = 'Tambah',
-    headerActions = [],
+    headerActions: allActions = [],
     dateFilter,
     selectFilters = [],
     table,
 }) {
-    const currentPath = usePage().url.split('?')[0];
+    const { props, url } = usePage();
+    const currentPath = url.split('?')[0];
+    const headerActions = allActions.filter(action => actionAllowed(props, action));
+    const canCreate = createUrl && !props.auth?.readOnly && actionAllowed(props, { url: createUrl });
 
     const [mulai, setMulai] = useState(dateFilter?.mulai ?? '');
     const [selesai, setSelesai] = useState(dateFilter?.selesai ?? '');
@@ -123,7 +127,7 @@ export default function Index({
                         <div className="card">
                             <div className="card-header">
                                 <h4>{cardTitle || `Daftar ${title}`}</h4>
-                                {(createUrl || headerActions.length > 0) && (
+                                {(canCreate || headerActions.length > 0) && (
                                     <div className="card-header-action">
                                         {headerActions.map((a) =>
                                             a.method === 'delete' ? (
@@ -147,7 +151,7 @@ export default function Index({
                                                 </a>
                                             )
                                         )}
-                                        {createUrl && (
+                                        {canCreate && (
                                             <a href={createUrl} className="btn btn-primary">
                                                 <i className="fas fa-plus mr-1"></i> {createLabel}
                                             </a>

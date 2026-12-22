@@ -1,18 +1,19 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Button, Card, ErrorState, Loading, Notice } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import { Kelola } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { useOpsi } from '../../master/OpsiContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Kelola relasi many-to-many pegawai: jabatan (menentukan level/hak akses)
  * dan penempatan SPBU (dipakai dashboard & posting jurnal gaji).
  */
 export default function MemberRelasiScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
     const { id, nama } = route.params;
     const { ambil } = useOpsi();
 
@@ -145,7 +146,7 @@ export default function MemberRelasiScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     chipBaris: {
@@ -159,4 +160,4 @@ const styles = StyleSheet.create({
         backgroundColor: colors.background,
     },
     chipTeks: { flex: 1 },
-});
+}));

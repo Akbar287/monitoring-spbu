@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Navigation;
 use App\Support\Peran;
+use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Middleware;
@@ -56,6 +57,14 @@ class HandleInertiaRequests extends Middleware
                 'avatar' => asset('/storage/profile_img/' . $member?->avatar),
             ];
             $navigation = Navigation::for($level);
+            $access = app(\App\Support\MenuAccess::class);
+            if ($access->active()) {
+                $auth['permissions'] = $access->permissions($user, 'Web');
+                if ($request->route()) {
+                    $key = PermissionCatalog::key($request->route());
+                    $auth['readOnly'] = ($auth['permissions'][$key] ?? null) === 'Lihat';
+                }
+            }
         }
 
         return array_merge(parent::share($request), [
@@ -97,10 +106,17 @@ class HandleInertiaRequests extends Middleware
             }
             $seen[$uri] = true;
 
-            $routes[] = [
+            $entry = [
                 'uri' => $uri,
                 'inertia' => self::routeUsesInertia($route->getAction('uses')),
             ];
+            if (in_array('permission', $route->middleware(), true) && PermissionCatalog::channel($route) === 'Web') {
+                $entry['menu'] = PermissionCatalog::key($route);
+                if (PermissionCatalog::requiresManage($route, 'GET')) {
+                    $entry['manage'] = true;
+                }
+            }
+            $routes[] = $entry;
         }
 
         self::$inertiaRouteUris = $routes;

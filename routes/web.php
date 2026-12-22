@@ -16,12 +16,19 @@ Auth::routes([
 // Route::get('/upload', [App\Http\Controllers\DumpController::class, 'uploadStokTaking'])->name('uploadStokTaking');
 // Route::get('/temp', [App\Http\Controllers\DumpController::class, 'temp'])->name('temp');
 
-Route::get('/foo', function () {
+Route::middleware('permission')->get('/foo', function () {
     Artisan::call('storage:link');
 });
 
-Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($route) {
+Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->group(function ($route) {
     $route->get('/home', [App\Http\Controllers\HomeController::class, 'index'])->name('home');
+
+    $route->prefix('konfigurasi/role-permission')->name('role-permission.')
+        ->controller(App\Http\Controllers\RolePermissionController::class)->group(function ($route) {
+            $route->get('/', 'index')->name('index');
+            $route->put('/draft', 'draft')->name('draft');
+            $route->post('/publish', 'publish')->name('publish');
+        });
 
     // Pengisian awal sistem. Definisi langkah & prasyaratnya ada di
     // App\Support\Setup; middleware `setup.selesai` mengarahkan admin ke sini
@@ -294,6 +301,14 @@ Route::middleware(['auth', 'cache.header', 'setup.selesai'])->group(function ($r
     $route->get('/stok/monitoring/{stok}/dombak/create', [App\Http\Controllers\MonitoringController::class, 'dombak_create'])->name('monitoring.dombak.create');
     $route->post('/stok/monitoring/{stok}/dombak/{dombak}', [App\Http\Controllers\MonitoringController::class, 'dombak_store'])->name('monitoring.dombak.store');
     $route->delete('/stok/monitoring/{stok}/dombak/{dombak}', [App\Http\Controllers\MonitoringController::class, 'dombak_destroy'])->name('monitoring.dombak.delete');
+
+    $route->prefix('stok/validasi-penerimaan')->name('validasi-penerimaan.')
+        ->controller(App\Http\Controllers\ValidasiPenerimaanController::class)->group(function ($route) {
+            $route->get('/', 'index')->name('index');
+            $route->get('/{fileLo}', 'show')->name('show');
+            $route->post('/{fileLo}/{komponen}', 'store')->name('store');
+            $route->get('/{fileLo}/foto/{foto}', 'foto')->name('foto');
+        });
 
     $route->get('/stok/penerimaan/riwayat', [App\Http\Controllers\PenerimaanController::class, 'riwayat'])->name('penerimaan.riwayat');
     $route->get('/stok/penerimaan/riwayat/{penerimaan}', [App\Http\Controllers\PenerimaanController::class, 'riwayat_show'])->name('penerimaan.riwayat.show');

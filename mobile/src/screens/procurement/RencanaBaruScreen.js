@@ -1,13 +1,16 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import { Halaman, Button, Card, Field, Notice } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import { Procurement } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
-import { colors, spacing } from '../../theme';
+import { spacing, buatGaya } from '../../theme';
 
 export default function RencanaBaruScreen({ navigation }) {
     const { ambil } = useOpsi();
+    const opsi = boleh(useAuth().user, 'opsi');
     const [spbuId, setSpbuId] = useState('');
     const [kode, setKode] = useState('');
     const [keterangan, setKeterangan] = useState('');
@@ -35,6 +38,7 @@ export default function RencanaBaruScreen({ navigation }) {
 
     return (
         <Halaman judul={'Rencana Pembelian Baru'} warna="oranye" keyboard>
+                {!opsi && <Notice tone="warning">Minta izin Lihat pada Pilihan Formulir untuk memilih SPBU.</Notice>}
                 {!!error && <Notice tone="danger">{error.fieldError?.('kode_pembelian') || error.message}</Notice>}
 
                 <Card>
@@ -69,7 +73,7 @@ export default function RencanaBaruScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md },
-});
+}));

@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
 import { Halaman, Button, Card, Field, Notice, Row } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import { Procurement } from '../../api/endpoints';
 import { desimal6, rupiah6 } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 const METODE = [
     { value: 'hpp', label: 'Masuk HPP — PPN & PPBKB dikapitalisasi ke Persediaan' },
@@ -16,6 +16,7 @@ const METODE = [
  * tarif. Semua nilai dikirim sebagai string 6 desimal.
  */
 export default function PajakFormScreen({ route, navigation }) {
+    const { typography } = useTema();
     const { id, pajak } = route.params;
 
     const [net, setNet] = useState(bersih(pajak?.net_price));
@@ -103,8 +104,8 @@ function bersih(nilai) {
     return t.includes('.') ? t.replace(/0+$/, '').replace(/\.$/, '') : t;
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-});
+}));

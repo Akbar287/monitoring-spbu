@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Badge, Card, Halaman, Notice } from '../../components/ui';
 import DaftarData from '../../components/DaftarData';
 import SelectField from '../../components/SelectField';
 import { Financial } from '../../api/endpoints';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 const TIPE = [
     { value: '', label: 'Semua tipe' },
@@ -20,6 +20,7 @@ const TIPE = [
 
 /** Bagan akun (COA) — rujukan kode akun. Baca-saja. */
 export default function CoaScreen() {
+    const { typography, styles } = useTema(gaya);
     const [tipe, setTipe] = useState('');
 
     const ambil = useCallback(
@@ -62,9 +63,9 @@ export default function CoaScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     kode: { fontSize: 13, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 },
     header: { fontWeight: '900' },
     badge: { flexDirection: 'row', gap: spacing.xs },
-});
+}));

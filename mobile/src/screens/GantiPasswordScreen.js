@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView } from 'react-native';
 import { Halaman, Button, Card, Field, Notice } from '../components/ui';
 import { Profil } from '../api/endpoints';
 import { setToken } from '../api/client';
-import { colors, spacing } from '../theme';
+import { spacing, buatGaya } from '../theme';
 
 export default function GantiPasswordScreen({ navigation }) {
     const [form, setForm] = useState({ lama: '', baru: '', konfirmasi: '' });
@@ -84,7 +84,7 @@ export default function GantiPasswordScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md },
-});
+}));

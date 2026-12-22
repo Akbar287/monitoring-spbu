@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Auth;
 class ProcurementController extends Controller
 {
     /** Urutan tahapan pada tabel status_purchase (StatusPurchaseSeeder). */
-    public const TAHAP = ['Rencana', 'Pembelian', 'Pembayaran', 'MS2', 'Pengiriman', 'Penerimaan'];
+    public const TAHAP = ['Rencana', 'MS2', 'Pembayaran', 'Pengiriman', 'Pembelian'];
 
     public function ringkasan(Request $request)
     {
@@ -73,13 +73,12 @@ class ProcurementController extends Controller
 
     protected static function bool(mixed $nilai): bool
     {
-        // kolom boolean di DB ini bertipe varchar(5) — isinya '0'/'1'
         return filter_var($nilai, FILTER_VALIDATE_BOOLEAN);
     }
 
     protected static function memberAktif(): ?string
     {
-        return Auth::user()?->member()->first()?->member_id;
+        return Auth::user()?->member_id;
     }
 
     /**
@@ -95,7 +94,7 @@ class ProcurementController extends Controller
     public static function hargaBeliDefault(string $produkId): string
     {
         $produk = \App\Models\Produk::find($produkId);
-        $harga = $produk?->harga()->where('is_default', 1)->first();
+        $harga = $produk?->harga()->where('is_default', true)->first();
 
         return Uang::of($harga->harga_beli ?? 0);
     }
@@ -219,7 +218,8 @@ class ProcurementController extends Controller
             'harga' => Uang::of($d->harga),
             'total_harga' => Uang::of($d->total_harga),
             'is_confirmation' => self::bool($d->is_confirmation),
-            'ms2' => self::bool($d->ms2),
+            'kitir_produk_id' => $d->kitir_produk_id,
+            'tanggal_kitir' => $d->kitir_produk?->kitir?->tanggal,
             'delivery' => self::bool($d->delivery),
         ];
     }
@@ -233,7 +233,7 @@ class ProcurementController extends Controller
             'id' => $r->rencana_pembelian_id,
             'rencana_pembelian_id' => $r->rencana_pembelian_id,
             'judul' => $r->kode_pembelian ?? '(tanpa kode)',
-            'subjudul' => trim(($status ?? '-') . ' · Rp ' . Uang::of($r->grand_total)),
+            'subjudul' => trim(($status ?? '-').' · Rp '.Uang::of($r->grand_total)),
             'kode_pembelian' => $r->kode_pembelian,
             'status' => $status,
             'spbu_id' => $r->spbu_id,
@@ -252,7 +252,7 @@ class ProcurementController extends Controller
 
         return array_merge($data, [
             'spbu' => optional($r->spbu()->first())->nama_spbu,
-            'pemohon' => optional(optional($r->member()->first())->ktp()->first())->nama,
+            'pemohon' => $r->member?->ktp?->nama,
             'keterangan' => $r->keterangan,
             'keterangan_denied' => $r->keterangan_denied,
             'detail' => $detail->map(fn ($d) => self::detailArray($d))->values()->all(),

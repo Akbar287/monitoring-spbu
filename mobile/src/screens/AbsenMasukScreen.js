@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -8,13 +8,14 @@ import { Halaman, Button, Card, Loading, Notice, Row } from '../components/ui';
 import { Jadwal } from '../api/endpoints';
 import { ambilLokasi } from '../utils/lokasi';
 import { infoPerangkat, offsetGmt } from '../utils/device';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Alur absen masuk: pindai QR -> ambil selfie -> kunci titik GPS -> kirim.
  * Ketiganya wajib karena server memvalidasi barcode, selfie, dan koordinat.
  */
 export default function AbsenMasukScreen({ route, navigation }) {
+    const { typography, styles } = useTema(gaya);
     const { id } = route.params;
 
     const [izinKamera, mintaIzinKamera] = useCameraPermissions();
@@ -201,7 +202,7 @@ export default function AbsenMasukScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     screenGelap: { flex: 1, backgroundColor: '#000' },
     kembaliMengambang: {
@@ -238,4 +239,4 @@ const styles = StyleSheet.create({
     previewAksi: { flex: 1, gap: spacing.sm, justifyContent: 'center' },
 
     catatan: { textAlign: 'center' },
-});
+}));

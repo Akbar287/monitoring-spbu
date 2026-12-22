@@ -54,6 +54,17 @@ const templateToRegex = (template) => {
     return regex;
 };
 
+// Rute GET mengikuti klasifikasi PermissionCatalog. Server tetap memeriksa setiap permintaan.
+export const actionAllowed = ({ auth, spa }, action) => {
+    if (!auth?.permissions) return true;
+    const write = action.method && action.method.toLowerCase() !== 'get';
+    const url = localUrl(action.url);
+    const route = url && spa?.routes?.find(r => r.menu && templateToRegex(r.uri).test(url.pathname));
+    if (!route) return !write || !auth.readOnly;
+    const access = auth.permissions[route.menu];
+    return access === 'Kelola' || (!write && !route.manage && access === 'Lihat');
+};
+
 export const isInertiaPath = (pathname, routeTemplates = []) => {
     const path = normalizePath(pathname || '/');
     for (const route of routeTemplates) {

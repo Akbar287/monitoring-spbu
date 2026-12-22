@@ -81,7 +81,7 @@ class ArtikelController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Artikel',
             'description' => 'Jumlah konten, status publikasi, dan tren publikasi artikel.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

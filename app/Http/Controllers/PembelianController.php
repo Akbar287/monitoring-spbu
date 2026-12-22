@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Procurement\PembelianLama;
+
 use App\Models\Ms2;
 use App\Support\Ms2Approval;
 use Illuminate\Support\Facades\DB;
@@ -126,28 +128,13 @@ class PembelianController extends Controller
 
     public function konfirmasi_harga(RencanaPembelian $pembelian)
     {
-        $ms2 = DB::transaction(function () use ($pembelian) {
-            $pembelian = RencanaPembelian::lockForUpdate()->findOrFail($pembelian->getKey());
-            abort_unless(in_array($pembelian->status_purchase?->nama_status, ['Pembelian', 'MS2'], true), 409);
-            if (! $pembelian->detail_rencana_pembelian()->exists()) {
-                throw ValidationException::withMessages(['produk' => 'Tambahkan produk sebelum mengonfirmasi pembelian.']);
-            }
-            return $pembelian->status_purchase?->nama_status === 'Pembelian'
-                ? Ms2Approval::start($pembelian, auth()->user()->member_id)
-                : Ms2::where('rencana_pembelian_id', $pembelian->getKey())->firstOrFail();
-        });
+        $ms2 = PembelianLama::lanjut($pembelian);
         return redirect()->route('ms2.show', $ms2);
     }
 
     public function konfirmasi_ulang(RencanaPembelian $pembelian)
     {
-        abort_unless($pembelian->status_purchase?->nama_status === 'Pembelian', 409);
-        $status = StatusPurchase::where('nama_status', "Rencana")->first();
-        $pembelian->update([
-            'status_purchase_id' => $status->status_purchase_id,
-            'is_confirmation' => 1,
-            'is_denied' => 1
-        ]);
+        PembelianLama::kembalikan($pembelian);
         return redirect('/procurement/pembelian')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil Mengubah Data Pembelian dengan konfirmasi ditolak.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
 }

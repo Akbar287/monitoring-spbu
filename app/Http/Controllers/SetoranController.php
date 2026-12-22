@@ -92,7 +92,7 @@ class SetoranController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Setoran',
             'description' => 'Tren penjualan, status setoran, dan kontribusi tiap shift.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

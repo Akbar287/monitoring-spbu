@@ -1,13 +1,14 @@
 import { useCallback } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
 import { Financial } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { akuntansi, tanggalPanjang } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 /** Rincian satu jurnal — tiap baris menyebut kode akunnya. */
 export default function JurnalDetailScreen({ route }) {
+    const { typography, styles } = useTema(gaya);
     const { id } = route.params;
     const { data, memuat, error, muatUlang } = useMuat(
         useCallback(() => Financial.jurnalDetail(id), [id])
@@ -54,8 +55,8 @@ export default function JurnalDetailScreen({ route }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     nomor: { fontSize: 20, fontWeight: '800', color: '#fff' },
     ket: { fontSize: 13, color: 'rgba(255,255,255,0.9)', marginBottom: spacing.xs },
     kode: { fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 },
-});
+}));

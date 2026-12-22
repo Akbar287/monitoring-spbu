@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Card, Halaman } from '../../components/ui';
 import DaftarData from '../../components/DaftarData';
 import DateField from '../../components/DateField';
 import SelectField from '../../components/SelectField';
 import { Financial } from '../../api/endpoints';
 import { akuntansi, tanggalPendek } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { useTema, buatGaya } from '../../theme';
 
 const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
 const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
@@ -27,6 +27,7 @@ const SUMBER = [
 ];
 
 export default function JurnalUmumScreen({ navigation }) {
+    const { typography, styles } = useTema(gaya);
     const [dari, setDari] = useState(awalBulan());
     const [sampai, setSampai] = useState(akhirBulan());
     const [sumber, setSumber] = useState('');
@@ -76,8 +77,8 @@ export default function JurnalUmumScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     nomor: { fontSize: 14, fontWeight: '800', color: colors.primary },
     total: { fontSize: 14, fontWeight: '800', color: colors.text, fontVariant: ['tabular-nums'] },
-});
+}));

@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { getToken, setToken, setUnauthorizedHandler } from '../api/client';
 import { Auth } from '../api/endpoints';
@@ -40,6 +41,19 @@ export function AuthProvider({ children }) {
             }
         })();
     }, []);
+
+    // Segarkan menu kembali tanpa menghidupkan sesi yang sudah keluar.
+    const loginId = user?.user_login_id;
+    useEffect(() => {
+        if (!loginId) return;
+        const listener = AppState.addEventListener('change', state => {
+            if (state !== 'active') return;
+            Auth.me().then(profil => {
+                if (mounted.current) setUser(current => current?.user_login_id === loginId ? profil : current);
+            }).catch(() => {}); // status 401 ditangani oleh client
+        });
+        return () => listener.remove();
+    }, [loginId]);
 
     const masuk = useCallback(async (username, password) => {
         const hasil = await Auth.login(username, password, await namaPerangkat());

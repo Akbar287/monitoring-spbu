@@ -1,19 +1,24 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Button, Card, EmptyState, ErrorState, Loading, Notice } from '../../components/ui';
 import { Kelola } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { tanggalPendek } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Galeri foto & berkas lampiran untuk master Aset dan Fasilitas.
  * Sumber foto bisa dari kamera langsung atau galeri perangkat.
  */
 export default function LampiranScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const { jenis, id, judul } = route.params;
+    const kelola = boleh(user, 'master/' + jenis, true);
 
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -87,10 +92,10 @@ export default function LampiranScreen({ route, navigation }) {
         <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu">
                 {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
-                <View style={styles.tombolBaris}>
+                {kelola && <View style={styles.tombolBaris}>
                     <Button label="Kamera" icon="📷" onPress={() => unggah(true)} loading={proses} style={styles.tombol} />
                     <Button label="Galeri" icon="🖼️" variant="outline" onPress={() => unggah(false)} style={styles.tombol} />
-                </View>
+                </View>}
 
                 {items.length === 0 ? (
                     <Card>
@@ -113,9 +118,9 @@ export default function LampiranScreen({ route, navigation }) {
                                     <Text style={typography.caption}>{tanggalPendek(item.tanggal_upload)}</Text>
                                 </View>
 
-                                <Pressable onPress={() => hapus(item)} hitSlop={10} disabled={proses}>
+                                {kelola && <Pressable onPress={() => hapus(item)} hitSlop={10} disabled={proses}>
                                     <Ionicons name="trash-outline" size={20} color={colors.danger} />
-                                </Pressable>
+                                </Pressable>}
                             </View>
                         </Card>
                     ))
@@ -124,7 +129,7 @@ export default function LampiranScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     tombolBaris: { flexDirection: 'row', gap: spacing.md },
@@ -133,4 +138,4 @@ const styles = StyleSheet.create({
     thumb: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.border },
     thumbBerkas: { alignItems: 'center', justifyContent: 'center' },
     info: { flex: 1, gap: 2 },
-});
+}));

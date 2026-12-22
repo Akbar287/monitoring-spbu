@@ -1,11 +1,12 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme';
+import { Pressable, Text, View } from 'react-native';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Pilihan ganda berbentuk chip. Cocok untuk daftar pendek seperti hari;
  * nilainya array of value.
  */
 export default function MultiSelectField({ label, value = [], options = [], onChange, error, hint, disabled }) {
+    const { typography, styles } = useTema(gaya);
     const terpilih = (Array.isArray(value) ? value : []).map(String);
 
     const alih = (v) => {
@@ -42,7 +43,7 @@ export default function MultiSelectField({ label, value = [], options = [], onCh
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     field: { gap: spacing.xs },
     label: { fontSize: 13, fontWeight: '600', color: colors.text },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -54,9 +55,9 @@ const styles = StyleSheet.create({
         borderColor: colors.border,
         backgroundColor: colors.surface,
     },
-    chipAktif: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipAktif: { backgroundColor: colors.terpilih, borderColor: colors.terpilih },
     chipMati: { opacity: 0.6 },
     chipTeks: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
     chipTeksAktif: { color: '#fff' },
     error: { fontSize: 12, color: colors.danger },
-});
+}));

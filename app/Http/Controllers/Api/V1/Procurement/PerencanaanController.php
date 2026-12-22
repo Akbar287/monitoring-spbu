@@ -3,18 +3,20 @@
 namespace App\Http\Controllers\Api\V1\Procurement;
 
 use App\Models\DetailRencanaPembelian;
+use App\Models\KitirProduk;
+use App\Models\Produk;
 use App\Models\RencanaPembelian;
 use App\Support\ApiResponse;
 use App\Support\MobileProfile;
-use App\Support\Uang;
+use App\Support\Procurement\ProdukRencana;
+use App\Support\Procurement\ProsesRencana;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Tahap 1 — Perencanaan (Purchase Requisition).
  * Rencana dibuat kosong, diisi baris produk, lalu dikonfirmasi untuk naik ke
- * tahap Pembelian (atau ditolak dengan alasan).
+ * tahap MS2 (atau ditolak dengan alasan).
  */
 class PerencanaanController extends ProcurementController
 {
@@ -30,9 +32,9 @@ class PerencanaanController extends ProcurementController
         $spbu = MobileProfile::spbuUtama($request->user()->member()->first());
 
         $query = RencanaPembelian::query()
-            ->when($status, fn ($q) => $q->where('status_purchase_id', $status->status_purchase_id))
+            ->where('status_purchase_id', $status?->getKey())
             ->when($spbu, fn ($q) => $q->where('spbu_id', $spbu->spbu_id))
-            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%' . mb_strtolower($request->cari) . '%']));
+            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%'.mb_strtolower($request->cari).'%']));
 
         match ($request->input('status', 'aktif')) {
             'ditolak' => $query->where('is_denied', 1),
@@ -47,7 +49,7 @@ class PerencanaanController extends ProcurementController
 
     public function show(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->where('nama_status', 'Rencana'))->find($id);
 
         return $rencana
             ? ApiResponse::ok(self::rencanaArray($rencana, lengkap: true))
@@ -86,231 +88,78 @@ class PerencanaanController extends ProcurementController
 
     public function update(Request $request, string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Rencana pembelian tidak ditemukan.', 404);
-        }
-        if ($gagal = $this->pastikanMasihRencana($rencana)) {
-            return $gagal;
-        }
+        $data = $request->validate(['keterangan' => 'nullable|string']);
+        DB::transaction(function () use ($id, $data) {
+            $rencana = RencanaPembelian::lockForUpdate()->findOrFail($id);
+            abort_if($rencana->is_confirmation || $rencana->status_purchase?->nama_status !== 'Rencana', 409);
+            $rencana->update($data);
+        });
 
-        $request->validate(['keterangan' => ['nullable', 'string']]);
-        $rencana->update(['keterangan' => $request->input('keterangan')]);
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Rencana pembelian diperbarui.');
+        return $this->show($id);
     }
 
     public function destroy(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Rencana pembelian tidak ditemukan.', 404);
-        }
+        ProsesRencana::hapus(RencanaPembelian::findOrFail($id));
 
-        if ($rencana->pembayaran()->count() > 0) {
-            return ApiResponse::fail('Rencana ini sudah punya data pembayaran dan tidak bisa dihapus.', 422);
-        }
-        if (self::bool($rencana->is_confirmation) && ! self::bool($rencana->is_denied)) {
-            return ApiResponse::fail('Rencana yang sudah dikonfirmasi tidak bisa dihapus.', 422);
-        }
-
-        $rencana->delete();
-
-        return ApiResponse::ok([], 'Rencana pembelian dihapus.');
+        return ApiResponse::ok();
     }
 
-    /** Konfirmasi PJ: setuju → naik ke tahap Pembelian, tolak → ditandai denied. */
     public function konfirmasi(Request $request, string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Rencana pembelian tidak ditemukan.', 404);
-        }
+        $request->validate(['setuju' => 'required|boolean']);
+        $request->merge(['jenis' => $request->boolean('setuju') ? 'true' : 'false']);
+        $ms2 = ProsesRencana::konfirmasi($request, RencanaPembelian::findOrFail($id));
 
-        $request->validate([
-            'setuju' => ['required', 'boolean'],
-            'keterangan' => ['nullable', 'string'],
-        ]);
-
-        if ($rencana->detail_rencana_pembelian()->count() === 0) {
-            return ApiResponse::fail('Tambahkan minimal satu produk sebelum mengonfirmasi.', 422);
-        }
-
-        $setuju = $request->boolean('setuju');
-
-        DB::transaction(function () use ($rencana, $request, $setuju) {
-            $atribut = [
-                'is_confirmation' => 1,
-                'is_denied' => $setuju ? 0 : 1,
-                'keterangan_denied' => $setuju ? null : $request->input('keterangan'),
-            ];
-
-            if ($setuju) {
-                $pembelian = self::status('Pembelian');
-                if ($pembelian) {
-                    $atribut['status_purchase_id'] = $pembelian->status_purchase_id;
-                }
-            }
-
-            $rencana->update($atribut);
-
-            // pajak dihitung dari grand_total terkini saat rencana disetujui
-            if ($setuju) {
-                self::segarkanPajak($rencana->fresh());
-            }
-        });
-
-        return ApiResponse::ok(
-            self::rencanaArray($rencana->fresh(), lengkap: true),
-            $setuju ? 'Rencana disetujui dan dilanjutkan ke tahap Pembelian.' : 'Rencana ditolak.'
-        );
+        return ApiResponse::ok(['ms2_id' => $ms2?->getKey()], $ms2 ? 'Rencana diteruskan ke MS2.' : 'Rencana ditolak.');
     }
 
-    // ------------------------------------------------------- baris produk
+    public function opsi(Request $request, string $id)
+    {
+        $rencana = RencanaPembelian::findOrFail($id);
+        $products = Produk::where('spbu_id', $rencana->spbu_id)->where('is_aktif', true)->orderBy('nama_produk')->get();
+        $detail = $request->filled('detail') ? $rencana->detail_rencana_pembelian()->findOrFail($request->detail) : null;
+        $kitir = KitirProduk::with('kitir')->whereIn('produk_id', $products->where('is_subsidi', true)->modelKeys())->get();
+        $used = DetailRencanaPembelian::whereIn('kitir_produk_id', $kitir->modelKeys())
+            ->when($detail, fn ($q) => $q->whereKeyNot($detail->getKey()))
+            ->selectRaw('kitir_produk_id, SUM(jumlah) as ordered')->groupBy('kitir_produk_id')->pluck('ordered', 'kitir_produk_id');
+
+        return ApiResponse::ok([
+            'produk' => $products->reject(fn ($p) => $p->is_subsidi)->values()->map(fn ($p) => ['value' => $p->getKey(), 'label' => $p->nama_produk]),
+            'kitir' => $kitir->map(fn ($k) => ['value' => $k->getKey(), 'tanggal' => $k->kitir->tanggal,
+                'label' => $products->find($k->produk_id)->nama_produk.' · sisa '.round($k->stok_lo - ($used[$k->getKey()] ?? 0), 6).' L']),
+        ]);
+    }
 
     public function tambahProduk(Request $request, string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Rencana pembelian tidak ditemukan.', 404);
-        }
-        if ($gagal = $this->pastikanMasihRencana($rencana)) {
-            return $gagal;
-        }
+        $item = ProdukRencana::simpan($request, RencanaPembelian::findOrFail($id));
 
-        $request->validate([
-            'produk_id' => ['required', 'exists:produk,produk_id'],
-            'jumlah' => ['required', 'numeric', 'gt:0'],
-            'satuan_jumlah' => ['required', 'string', 'max:16'],
-        ]);
-
-        $detail = DB::transaction(function () use ($request, $rencana) {
-            $jumlah = Uang::of($request->input('jumlah'));
-            $harga = self::hargaBeliDefault($request->input('produk_id'));
-
-            $detail = $rencana->detail_rencana_pembelian()->create([
-                'produk_id' => $request->input('produk_id'),
-                'jumlah' => $jumlah,
-                'satuan_jumlah' => $request->input('satuan_jumlah'),
-                'rit' => self::ritDisarankan($jumlah),
-                'harga' => $harga,
-                'total_harga' => Uang::kali($jumlah, $harga),
-                'is_confirmation' => 0,
-                'ms2' => 0,
-                'delivery' => 0,
-                // kolom kode_detail hanya varchar(16); dipakai web untuk
-                // mengelompokkan baris, jadi cukup penanda pendek yang unik
-                'kode_detail' => 'D-' . strtoupper(Str::random(12)),
-            ]);
-
-            self::hitungUlang($rencana);
-
-            return $detail;
-        });
-
-        return ApiResponse::ok(
-            self::rencanaArray($rencana->fresh(), lengkap: true),
-            'Produk "' . optional($detail->produk()->first())->nama_produk . '" ditambahkan.',
-            201
-        );
+        return ApiResponse::ok(self::detailArray($item), 'Produk ditambahkan.', 201);
     }
 
     public function ubahProduk(Request $request, string $id, string $detailId)
     {
-        [$rencana, $detail, $gagal] = $this->cariDetail($id, $detailId);
-        if ($gagal) {
-            return $gagal;
-        }
-        if ($gagal = $this->pastikanMasihRencana($rencana)) {
-            return $gagal;
-        }
+        $item = ProdukRencana::simpan($request, RencanaPembelian::findOrFail($id), DetailRencanaPembelian::findOrFail($detailId));
 
-        $request->validate([
-            'produk_id' => ['required', 'exists:produk,produk_id'],
-            'jumlah' => ['required', 'numeric', 'gt:0'],
-            'satuan_jumlah' => ['required', 'string', 'max:16'],
-        ]);
-
-        DB::transaction(function () use ($request, $rencana, $detail) {
-            $jumlah = Uang::of($request->input('jumlah'));
-            $harga = self::hargaBeliDefault($request->input('produk_id'));
-
-            $detail->update([
-                'produk_id' => $request->input('produk_id'),
-                'jumlah' => $jumlah,
-                'satuan_jumlah' => $request->input('satuan_jumlah'),
-                'rit' => self::ritDisarankan($jumlah),
-                'harga' => $harga,
-                'total_harga' => Uang::kali($jumlah, $harga),
-            ]);
-
-            self::hitungUlang($rencana);
-        });
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Baris produk diperbarui.');
+        return ApiResponse::ok(self::detailArray($item));
     }
 
     public function hapusProduk(string $id, string $detailId)
     {
-        [$rencana, $detail, $gagal] = $this->cariDetail($id, $detailId);
-        if ($gagal) {
-            return $gagal;
-        }
-        if ($gagal = $this->pastikanMasihRencana($rencana)) {
-            return $gagal;
-        }
+        ProdukRencana::hapus(RencanaPembelian::findOrFail($id), DetailRencanaPembelian::findOrFail($detailId));
 
-        DB::transaction(function () use ($rencana, $detail) {
-            $detail->delete();
-            self::hitungUlang($rencana);
-        });
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Baris produk dihapus.');
+        return ApiResponse::ok();
     }
 
-    // ---------------------------------------------------------- pembantu
-
-    /** @return array{0: ?RencanaPembelian, 1: ?DetailRencanaPembelian, 2: ?\Illuminate\Http\JsonResponse} */
-    private function cariDetail(string $id, string $detailId): array
-    {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return [null, null, ApiResponse::fail('Rencana pembelian tidak ditemukan.', 404)];
-        }
-
-        $detail = $rencana->detail_rencana_pembelian()->where('detail_rencana_pembelian_id', $detailId)->first();
-        if (! $detail) {
-            return [$rencana, null, ApiResponse::fail('Baris produk tidak ditemukan pada rencana ini.', 404)];
-        }
-
-        return [$rencana, $detail, null];
-    }
-
-    /** Baris hanya boleh diubah selama dokumen masih di tahap Rencana. */
-    private function pastikanMasihRencana(RencanaPembelian $rencana): ?\Illuminate\Http\JsonResponse
-    {
-        $status = optional($rencana->status_purchase()->first())->nama_status;
-
-        if ($status !== 'Rencana') {
-            return ApiResponse::fail("Dokumen sudah berada di tahap \"$status\" dan tidak bisa diubah dari Perencanaan.", 422);
-        }
-
-        if (self::bool($rencana->is_confirmation) && ! self::bool($rencana->is_denied)) {
-            return ApiResponse::fail('Rencana sudah dikonfirmasi dan tidak bisa diubah lagi.', 422);
-        }
-
-        return null;
-    }
-
-    /** Kode berformat A-YYYYMMDD-n, mengikuti generateKodePembelian() di web. */
     private static function kodeBaru(): string
     {
-        $prefix = 'A-' . date('Ymd') . '-';
+        $prefix = 'A-'.date('Ymd').'-';
         $i = 1;
-        while (RencanaPembelian::where('kode_pembelian', $prefix . $i)->exists()) {
+        while (RencanaPembelian::where('kode_pembelian', $prefix.$i)->exists()) {
             $i++;
         }
 
-        return $prefix . $i;
+        return $prefix.$i;
     }
 }

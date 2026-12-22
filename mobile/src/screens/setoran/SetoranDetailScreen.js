@@ -1,17 +1,23 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
 import { Setoran } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { rupiah, tanggalPanjang } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 const URUT = ['open', 'penitipan', 'closing', 'bank', 'selesai'];
 const NAMA = { open: 'Open', penitipan: 'Penitipan', closing: 'Closing', bank: 'Bank', selesai: 'Selesai' };
 
 export default function SetoranDetailScreen({ route, navigation }) {
+    const { typography, styles } = useTema(gaya);
+    const { user } = useAuth();
+    const kelola = boleh(user, 'setoran', true);
+    const bank = boleh(user, 'setoran/bank', true);
     const { id } = route.params;
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -84,7 +90,7 @@ export default function SetoranDetailScreen({ route, navigation }) {
                     <Row label="Liter" value={`${d.liter} L`} />
                     <Row label="Harga jual" value={rupiah(d.harga_jual)} />
                     <Row label="Total" value={rupiah(d.total)} />
-                    {!keduanyaSetuju && (
+                    {kelola && !keduanyaSetuju && (
                         <Button
                             label={d.is_confirmed ? 'Batalkan konfirmasi' : 'Konfirmasi baris'}
                             variant="ghost"
@@ -108,7 +114,7 @@ export default function SetoranDetailScreen({ route, navigation }) {
             )}
 
             <SectionTitle
-                aksi={
+                aksi={bank &&
                     <Pressable onPress={() => navigation.navigate('PenarikanForm', { penjualanId: id })} hitSlop={10}>
                         <Text style={styles.tautan}>+ Setor ke bank</Text>
                     </Pressable>
@@ -120,7 +126,7 @@ export default function SetoranDetailScreen({ route, navigation }) {
             {data.penarikan.length === 0 ? (
                 <Card><Text style={typography.muted}>Belum ada setoran ke bank.</Text></Card>
             ) : data.penarikan.map((t) => (
-                <Pressable key={t.penarikan_id}
+                <Pressable key={t.penarikan_id} disabled={!bank}
                     onPress={() => navigation.navigate('PenarikanForm', { penjualanId: id, bankId: t.penarikan_id })}>
                     <Card tone={t.is_accepted ? 'hijau' : 'oranye'}>
                         <View style={styles.baris}>
@@ -136,7 +142,7 @@ export default function SetoranDetailScreen({ route, navigation }) {
             ))}
 
             <SectionTitle>Tindakan</SectionTitle>
-            <View style={styles.aksi}>
+            {kelola && <View style={styles.aksi}>
                 {posisi > 0 && (
                     <Button label={`← Kembali ke ${NAMA[URUT[posisi - 1]]}`} variant="ghost" disabled={proses}
                         onPress={() => jalankan(() => Setoran.mundur(id), 'Tahap dimundurkan.')} />
@@ -178,7 +184,7 @@ export default function SetoranDetailScreen({ route, navigation }) {
                         onPress={() => jalankan(() => Setoran.selesai(id), 'Setoran ditandai selesai.')} />
                 )}
 
-                {!keduanyaSetuju && (
+                {kelola && !keduanyaSetuju && (
                     <Button label="Hapus Setoran" variant="danger" disabled={proses}
                         onPress={() => Alert.alert('Hapus setoran?', 'Seluruh baris stand meter ikut terhapus.',
                             [{ text: 'Batal', style: 'cancel' },
@@ -188,19 +194,19 @@ export default function SetoranDetailScreen({ route, navigation }) {
                                  catch (e) { setPesan({ tone: 'danger', teks: e.message }); setProses(false); }
                              } }])} />
                 )}
-            </View>
+            </View>}
         </>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     alur: { flexDirection: 'row', justifyContent: 'space-between' },
     langkah: { alignItems: 'center', flex: 1, gap: 4 },
     titik: {
         width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center',
         backgroundColor: colors.border,
     },
-    titikAktif: { backgroundColor: colors.primary },
+    titikAktif: { backgroundColor: colors.terpilih },
     titikTeks: { fontSize: 12, fontWeight: '800', color: colors.textMuted },
     titikTeksAktif: { color: '#fff' },
     langkahTeks: { fontSize: 10, color: colors.textMuted, fontWeight: '600' },
@@ -211,4 +217,4 @@ const styles = StyleSheet.create({
     baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
     tautan: { color: colors.primary, fontWeight: '700', fontSize: 13 },
     aksi: { gap: spacing.sm },
-});
+}));

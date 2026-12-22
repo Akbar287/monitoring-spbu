@@ -58,14 +58,18 @@
                                 </button>
                             @endforeach
                         </div>
+                        @if(app(\App\Support\MenuAccess::class)->web('profil'))
                         <a href="{{ url('/profil') }}" class="nav-link nav-link-lg nav-link-user">
                             <img alt="profile"
                                 src="{{ asset('/storage/profile_img/' . auth()->user()?->member?->avatar) }}"
                                 class="rounded-circle mr-1">
                         </a>
+                        @endif
+                        @if(app(\App\Support\MenuAccess::class)->web('notifikasi'))
                         <a href="{{ url('/notifikasi') }}" class="nav-link nav-link-lg nav-link-user">
                             <i class="fas fa-bell"></i>
                         </a>
+                        @endif
                         <a href="{{ route('logout') }}" class="nav-link nav-link-lg nav-link-user" id="logout-btn"
                             onclick="event.preventDefault();">
                             <i class="fas fa-sign-out-alt"></i>

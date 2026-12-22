@@ -140,7 +140,7 @@ class MasterController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Master Data',
             'description' => 'Komposisi aset, persediaan, dan harga yang menjadi dasar operasional SPBU.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

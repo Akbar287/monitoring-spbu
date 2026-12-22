@@ -81,6 +81,23 @@ middleware server.
 Aturan yang sama juga menentukan apakah `GET /dashboard` mengisi bagian
 `ringkasan` (angka penjualan & stok) atau membiarkannya kosong.
 
+### Izin per menu setelah aktivasi matriks
+
+Setelah [aktivasi matriks](ARCHITECTURE.md#hak-akses-per-menu), layanan
+mobile memakai lembar `Mobile`. Untuk pegawai yang terdaftar, profil dalam
+respons login, `/auth/me` dan `/profil` memuat objek `permissions` dengan
+kunci layanan dan nilai `Lihat` atau `Kelola`. Kunci yang tidak ada dalam
+objek berarti `Tolak`. Jika objek belum ada, aturan lama berlaku.
+Flag `akses_penuh` tetap tersedia untuk kompatibilitas klien lama.
+Aplikasi di `mobile/` membaca izin untuk menyusun tab, pilihan menu dan aksi.
+Profil dimuat kembali saat aplikasi kembali aktif. Tab Akun tetap menyediakan
+tombol keluar jika akses Profil ditolak. Rilis ulang aplikasi agar pengguna
+menerima navigasi ini. Saat memberi izin, sertakan layanan pendukung yang
+dibutuhkan, misalnya `opsi` untuk pilihan formulir, `jadwal` untuk membuka
+detail sebelum absensi, atau `setoran` untuk membuka transaksi setoran bank.
+Middleware memeriksa izin layanan sebelum controller dijalankan dan
+mengembalikan HTTP 403 saat izin tidak mencukupi.
+
 ### Endpoint daftar (paginasi)
 
 ```json
@@ -207,17 +224,22 @@ sudah terpakai…`, `QR code tidak cocok dengan jadwal ini.`
 
 ### Procurement
 
-Alur lima tahap: **Perencanaan → Pembelian → Pembayaran → MS2 → Delivery**.
-Terbuka untuk semua pengguna terautentikasi — sepadan dengan menu Procurement
-di web yang tampil untuk PJ, direksi, dan operator.
+**Kitir untuk subsidi → Perencanaan → MS2 → Pembayaran → Pengiriman → Validasi Penerimaan → Penerimaan Minyak**.
 
-> **Presisi angka.** Seluruh nilai uang dan kuantitas pada modul ini dikirim
-> dan diterima sebagai **string dengan tepat 6 angka di belakang koma**
-> (mis. `"156838621.000000"`). Perhitungan server memakai bcmath lewat
-> [`App\Support\Uang`](app/Support/Uang.php), bukan float. Klien **tidak boleh**
-> membungkusnya dengan `Number()`/`parseFloat` — nilai seperti
-> `207025633.303703` melampaui presisi aman double JavaScript. Saat mengirim,
-> kirimkan juga sebagai string.
+Sesudah aktivasi matriks, izin Mobile diterapkan per layanan. Akses Lihat
+membuka daftar dan detail. Aksi perubahan memerlukan Kelola. Konfirmasi
+pembayaran Admin khusus Administrasi, konfirmasi pengiriman Admin untuk
+pengelola, dan konfirmasi Top untuk divisi Top Manajemen. Rilis API dan
+aplikasi mobile bersama agar klien mengikuti urutan baru.
+
+**Kitir**
+
+| Metode | Jalur | Keterangan |
+|---|---|---|
+| GET / POST | `/procurement/kitir` | Daftar atau buat Kitir dengan `tanggal` dan `keterangan` opsional |
+| GET / PUT / DELETE | `/procurement/kitir/{kitir}` | Detail, ubah atau hapus Kitir |
+| POST | `/procurement/kitir/{kitir}/produk` | `produk_id`, `stok_lo`, `keterangan?` |
+| PUT / DELETE | `/procurement/kitir/{kitir}/produk/{item}` | Ubah atau hapus alokasi yang belum digunakan |
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -230,8 +252,9 @@ di web yang tampil untuk PJ, direksi, dan operator.
 | GET | `/procurement/perencanaan` | `?status=aktif\|ditolak\|semua`, `cari`, `page` |
 | POST | `/procurement/perencanaan` | `spbu_id`, `kode_pembelian?` (auto `A-YYYYMMDD-n`), `keterangan?` |
 | GET / PUT / DELETE | `/procurement/perencanaan/{id}` | Detail / ubah keterangan / hapus |
-| POST | `/procurement/perencanaan/{id}/konfirmasi` | `setuju` (bool), `keterangan?` → naik ke Pembelian atau ditandai ditolak |
-| POST | `/procurement/perencanaan/{id}/produk` | `produk_id`, `jumlah`, `satuan_jumlah` |
+| POST | `/procurement/perencanaan/{id}/konfirmasi` | `setuju` membuat MS2 atau menolak dengan `keterangan` wajib |
+| GET | `/procurement/perencanaan/{id}/opsi` | Pilihan Kitir dan produk nonsubsidi, `detail?` saat mengubah |
+| POST | `/procurement/perencanaan/{id}/produk` | `jenis`, `jumlah` liter, `harga?`, `rit?`. Gunakan `tanggal_kitir` dan `kitir_produk_id` untuk subsidi atau `produk_id` untuk nonsubsidi |
 | PUT / DELETE | `/procurement/perencanaan/{id}/produk/{detail}` | Ubah / hapus baris |
 
 Saat baris ditambah/diubah/dihapus, server menghitung ulang:
@@ -243,7 +266,7 @@ total_harga  = jumlah × harga
 grand_total  = Σ total_harga
 ```
 
-**Tahap 2 — Pembelian**
+**Pembelian lama**
 
 | Method | Path | Keterangan |
 |---|---|---|
@@ -251,7 +274,7 @@ grand_total  = Σ total_harga
 | PUT | `/procurement/pembelian/{id}/produk/{detail}` | `harga`, `rit?`, `jumlah?` — kunci harga tebus, semua turunannya dihitung ulang |
 | PUT | `/procurement/pembelian/{id}/pajak` | `net_price`, `ppn`, `ppbkb`, `pph`, `total_amount?`, `metode_posting_pajak` (`hpp\|terpisah`) |
 | POST | `/procurement/pembelian/{id}/pajak/hitung-ulang` | Kembalikan pajak ke hasil tarif aktif |
-| PUT | `/procurement/pembelian/{id}/lanjut` · `/kembalikan` | Naik ke Pembayaran / turun ke Perencanaan |
+| PUT | `/procurement/pembelian/{id}/lanjut` · `/kembalikan` | Lanjut ke MS2 atau kembali ke Perencanaan |
 
 Rumus pajak (identik dengan web, dijalankan pada bcmath skala 6):
 
@@ -265,6 +288,14 @@ total_amount = net_price + ppn + ppbkb + pph
 Bila `total_amount` dikirim dan berbeda dari penjumlahan komponennya, server
 tetap menyimpannya lalu mengembalikan `data.selisih_total` sebagai peringatan.
 
+**Tahap 2 — MS2**
+
+| Metode | Jalur | Keterangan |
+|---|---|---|
+| GET | `/procurement/ms2` · `/{id}` | Daftar dan detail MS2 yang dibentuk oleh persetujuan |
+| PUT | `/procurement/ms2/{id}/kode` | Kirim satu `shift_{detail_id}` per produk untuk membuat kode SMS |
+| PUT | `/procurement/ms2/{id}/pembayaran` | Teruskan ke Pembayaran |
+
 **Tahap 3 — Pembayaran**
 
 | Method | Path | Keterangan |
@@ -275,49 +306,27 @@ tetap menyimpannya lalu mengembalikan `data.selisih_total` sebagai peringatan.
 | PUT | `/procurement/pembayaran/{id}/{bayar}/konfirmasi` | `peran` (`admin\|top`), `setuju` (bool) |
 | GET / POST | `/procurement/pembayaran/{id}/{bayar}/lampiran` | Bukti transfer (multipart `berkas`) |
 | DELETE | `/procurement/pembayaran/{id}/{bayar}/lampiran/{file}` | |
-| PUT | `/procurement/pembayaran/{id}/lanjut` · `/tolak` | Naik ke MS2 / kembali ke Perencanaan |
+| PUT | `/procurement/pembayaran/{id}/lanjut` · `/tolak` | Periksa kesiapan pengiriman atau kembalikan ke Perencanaan |
 
 `rekap_pembayaran` berisi `tagihan`, `dibayar`, `dibayar_terkonfirmasi`,
 `sisa`, `sisa_terkonfirmasi`, `jumlah_transaksi`, `menunggu_konfirmasi` —
 semuanya string 6 desimal.
 
-**Tahap 4 — MS2**
+**Tahap 4 — Pengiriman**
 
-| Method | Path | Keterangan |
+| Metode | Jalur | Keterangan |
 |---|---|---|
-| GET | `/procurement/ms2` · `/{id}` | Daftar & detail |
-| GET | `/procurement/ms2/kandidat` | Baris yang sudah di tahap MS2 dan belum dialokasikan |
-| POST | `/procurement/ms2` | `tanggal`, `items[]` = `{detail_rencana_pembelian_id, jam_kerja_id}` |
-| DELETE | `/procurement/ms2/{id}` | Kembalikan produk ke daftar kandidat |
-| POST | `/procurement/ms2/{id}/kirim` | `tanggal`, `no_pol`, `no_do?`, `nama_supir?`, `catatan?`, `detail_ids[]` → membuat dokumen Pengiriman |
+| GET | `/procurement/delivery/antrian` | Pembayaran dengan dua konfirmasi dan muatan tersisa. Filter `rencana?` |
+| POST | `/procurement/delivery/antrian/{pembayaran}` | `tanggal`, `no_pol`, `no_do?`, `catatan?`, `items[]` berisi ID detail rencana |
+| GET | `/procurement/delivery` · `/{id}` | Daftar dan detail truk beserta draf LO |
+| PUT / DELETE | `/procurement/delivery/{id}` | Ubah keterangan truk atau batalkan alokasi sebelum ada dokumen |
+| GET / POST | `/procurement/delivery/{id}/lo` | Daftar atau unggah `gambar`, `file_lo_id`, `no_lo`, `no_faktur` |
+| DELETE | `/procurement/delivery/{id}/lo/{lo}` | Kosongkan dokumen dan pertahankan alokasi |
+| PUT | `/procurement/delivery/{id}/konfirmasi` | `peran` admin atau top dan `setuju` |
+| PUT | `/procurement/delivery/{id}/selesai` | Semua LO terisi serta konfirmasi Admin dan Top lengkap |
 
-**Tahap 5 — Delivery**
-
-| Method | Path | Keterangan |
-|---|---|---|
-| GET | `/procurement/delivery` | `?status=berjalan\|selesai\|semua` |
-| GET | `/procurement/delivery/{id}` | Detail + `lo`, `kandidat_lo`, `kalkulasi` |
-| PUT | `/procurement/delivery/{id}` | `catatan`, `no_do`, `no_pol` |
-| PUT | `/procurement/delivery/{id}/konfirmasi` | `peran`, `setuju` |
-| PUT | `/procurement/delivery/{id}/selesai` | Butuh minimal satu LO |
-| GET / POST | `/procurement/delivery/{id}/lo` | multipart: `detail_rencana_pembelian_id`, `no_faktur`, `no_lo`, `berkas` |
-| DELETE | `/procurement/delivery/{id}/lo/{lo}` | Ditolak bila LO sudah dipakai Penerimaan BBM |
-
-Kuantitas dan satuan pada LO **disalin server** dari baris rencana pembelian —
-tidak diketik ulang klien — agar angka LO tidak menyimpang dari dokumen asal.
-
-#### Catatan implementasi
-
-- **Kolom boolean di database bertipe `varchar(5)`**, bukan boolean
-  (`is_confirmation`, `ms2`, `delivery`, `is_denied`, `is_confirmation_admin`, …).
-  Server menulis `'0'`/`'1'` dan membacanya dengan `filter_var(...)`; API selalu
-  mengembalikannya sebagai boolean JSON asli.
-- **`detail_rencana_pembelian.kode_detail`** ada di database tetapi tidak ada di
-  migrasi mana pun (drift dari dump) dan dibatasi `varchar(16)`; diisi penanda
-  pendek `D-XXXXXXXXXXXX`.
-- **Float JSON tetap aman.** `Uang::bersih()` mengonversi float dengan
-  `sprintf('%.12F')`, bukan cast `(string)` — cast memakai `precision=14` PHP
-  dan akan memotong nilai seperti `156837600.987654` menjadi `…98765`.
+Pembuatan dan penghapusan MS2 manual serta pengiriman langsung dari MS2
+sudah dihentikan. Pembelian lama tetap dapat ditinjau di jalur khusus.
 
 ### Master Data & Konfigurasi — **hanya jabatan berakses penuh**
 
@@ -443,9 +452,10 @@ dan penghalang penghapusan.
 - **Password pegawai tidak pernah dikembalikan** dan hanya diubah bila field
   `password` dikirim terisi.
 
-### Manajemen Persediaan — **hanya jabatan berakses penuh**
+### Manajemen Persediaan
 
-Prefiks `/persediaan`, di bawah middleware `akses.penuh` yang sama.
+Layanan dengan prefiks `/persediaan` memakai middleware `akses.penuh`
+kecuali Volume Dombak yang memiliki izin baca tersendiri.
 Logika bersama: [`App\Support\Persediaan`](app/Support/Persediaan.php).
 
 | Method | Path | Keterangan |
@@ -453,6 +463,20 @@ Logika bersama: [`App\Support\Persediaan`](app/Support/Persediaan.php).
 | GET | `/persediaan/ringkasan` | Saldo total, saldo per produk & dombak, antrean konfirmasi, losses hari ini |
 | GET | `/persediaan/dombak` | Dombak + saldo + apakah siap dipakai (punya produk & tabel konversi) |
 | GET | `/persediaan/dombak/{id}/konversi?cari=` | Cari tinggi pada tabel konversi (maks 60 baris) |
+
+**Volume Dombak**
+
+`GET https://spbu.cloud/api/v1/persediaan/volume-dombak` memerlukan token
+Sanctum. Sebelum aktivasi matriks, profil mengirim `akses_volume_dombak`
+untuk level manajemen dan Operator yang aktif. Setelah aktivasi, berikan
+izin Mobile `persediaan/volume-dombak` minimal **Lihat**.
+
+Laravel menyinkronkan pembacaan ATG dengan tabel `atg_tank_readings`.
+`data.tanks` memuat `tank`, `name`, `product`, `latest` (dapat bernilai
+`null`) dan `history` (hingga 24 sampel terakhir dari lama ke baru).
+Waktu `ts` sudah dalam WIB. Saat `data.synced` bernilai `false`, periksa
+waktu data tersimpan. Jika sinkronisasi gagal dan tabel masih kosong,
+server mengembalikan HTTP 502 atau 503.
 
 **Monitoring Stok**
 
@@ -467,11 +491,26 @@ Logika bersama: [`App\Support\Persediaan`](app/Support/Persediaan.php).
 `GET|DELETE .../{id}`, `POST .../{id}/konfirmasi`.
 Body simpan: `dombak_id`, `jam_kerja_id`, `tanggal`, `tinggi`.
 
-**Penerimaan BBM** — `GET /persediaan/penerimaan/lo` (LO belum dibongkar),
+**Validasi Penerimaan**
+
+| Metode | Jalur | Keterangan |
+|---|---|---|
+| GET | `/persediaan/validasi-penerimaan` | Daftar LO, progres foto wajib, filter `cari` dan `pengiriman` |
+| GET | `/persediaan/validasi-penerimaan/{lo}` | Komponen aktif atau arsip bukti setelah diterima |
+| POST | `/persediaan/validasi-penerimaan/{lo}/{komponen}` | Multipart `foto` dan `catatan` opsional. Foto lama dipertahankan saat mengubah catatan saja |
+| GET | `/persediaan/validasi-penerimaan/{lo}/foto/{foto}` | Foto privat dengan token Sanctum |
+
+**Penerimaan BBM** — `GET /persediaan/penerimaan/lo` (LO siap diterima),
 `GET .../lo/{id}`, `POST .../lo/{id}` (body: `tanggal`, `waktu`,
 `jam_kerja_id`, `alokasi[]` berisi `dombak_id`, `tinggi_sebelum`,
 `tinggi_sesudah`, `jumlah`), `GET .../verifikasi`, `GET .../riwayat`,
 `GET|DELETE .../{id}`, `POST .../{id}/konfirmasi`.
+
+Daftar LO hanya memuat pengiriman yang sudah dikonfirmasi admin dan top
+manajemen, selesai, belum diterima, dan memiliki semua foto wajib aktif.
+Petugas mengunggah foto per LO melalui **Manajemen Persediaan → Validasi
+Penerimaan** di web atau aplikasi mobile. Izin Kelola Penerimaan dan Lihat pada Pilihan Formulir dan Dombak diperlukan untuk mengisi formulir mobile. Akses langsung ke detail atau pencatatan penerimaan
+mengembalikan HTTP 422 jika LO belum memenuhi syarat.
 
 **Stok Transfer** — `GET|POST /persediaan/stok-transfer`, `GET .../riwayat`,
 `GET|DELETE .../{id}`, `POST .../{id}/konfirmasi`. Body simpan memuat

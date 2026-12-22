@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import { Financial } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { akuntansi } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 const JUDUL = { 'neraca-saldo': 'Neraca Saldo', 'laba-rugi': 'Laba Rugi', neraca: 'Neraca' };
 const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
@@ -72,6 +72,7 @@ export default function LaporanScreen({ route }) {
 }
 
 function BarisAkun({ b }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <View style={styles.baris}>
             <View style={styles.kiri}>
@@ -84,6 +85,7 @@ function BarisAkun({ b }) {
 }
 
 function NeracaSaldo({ data }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <>
             <SectionTitle>Saldo akhir per akun</SectionTitle>
@@ -115,6 +117,7 @@ function NeracaSaldo({ data }) {
 }
 
 function LabaRugi({ data }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <>
             {data.bagian.map((b) => (
@@ -139,6 +142,7 @@ function LabaRugi({ data }) {
 }
 
 function Neraca({ data }) {
+    const { typography, styles } = useTema(gaya);
     const blok = (judul, isi) => (
         <View style={styles.grup}>
             <SectionTitle>{judul}</SectionTitle>
@@ -166,7 +170,7 @@ function Neraca({ data }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     grup: { gap: spacing.md },
     blok: { gap: 2, paddingVertical: spacing.xs, borderBottomWidth: 1, borderBottomColor: colors.border },
     baris: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.md },
@@ -174,4 +178,4 @@ const styles = StyleSheet.create({
     kode: { fontSize: 11, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 },
     nilai: { fontSize: 14, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
     pemisah: { height: 1, backgroundColor: colors.border, marginVertical: spacing.xs },
-});
+}));

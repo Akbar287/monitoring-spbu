@@ -246,7 +246,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
 
             {isManagement && (
                 <div className="row">
-                    <div className="col-md-8">
+                    {links.pembayaranIndex && <div className={links.pengirimanIndex ? 'col-md-8' : 'col-12'}>
                         <div className="card">
                             <div className="card-header">
                                 <h4>Pembayaran</h4>
@@ -297,8 +297,8 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                 </div>
                             </div>
                         </div>
-                    </div>
-                    <div className="col-md-4">
+                    </div>}
+                    {links.pengirimanIndex && <div className={links.pembayaranIndex ? 'col-md-4' : 'col-12'}>
                         <div className="card card-hero">
                             <div className="card-header">
                                 <div className="card-icon">
@@ -331,7 +331,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </div>}
                 </div>
             )}
         </AppLayout>

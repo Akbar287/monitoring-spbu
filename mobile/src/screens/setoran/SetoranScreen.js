@@ -1,6 +1,8 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, Card, EmptyState, ErrorState, Halaman, Loading, Row } from '../../components/ui';
 import SelectField from '../../components/SelectField';
@@ -10,7 +12,7 @@ import { Fab } from '../persediaan/bagian';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah, tanggalPendek } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 const TAHAP = [
     { key: 'semua', label: 'Semua' },
@@ -29,6 +31,8 @@ const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear()
  * bernomor — menyamai halaman web.
  */
 export default function SetoranScreen({ navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const { ambil } = useOpsi();
 
     const [cariInput, setCariInput] = useState('');
@@ -72,8 +76,9 @@ export default function SetoranScreen({ navigation }) {
     useEffect(() => { setHalaman(1); }, [tahap, filter]);
     useFocusEffect(useCallback(() => {
         muat(halaman, true);
-        Setoran.ringkasan().then(setRingkas).catch(() => setRingkas(null));
-    }, [muat, halaman]));
+        if (boleh(user, 'setoran/ringkasan')) Setoran.ringkasan().then(setRingkas).catch(() => setRingkas(null));
+        else setRingkas(null);
+    }, [muat, halaman, user]));
 
     const jumlahFilterAktif = Object.entries(filter)
         .filter(([k, v]) => v && !(k === 'dari' && v === awalBulan()) && !(k === 'sampai' && v === akhirBulan())).length;
@@ -175,12 +180,12 @@ export default function SetoranScreen({ navigation }) {
                     />
                 )}
 
-            <Fab onPress={() => navigation.navigate('SetoranForm')} />
+            {boleh(user, 'setoran', true) && <Fab onPress={() => navigation.navigate('SetoranForm')} />}
         </Halaman>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     labelTerang: { fontSize: 13, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
     angka: { fontSize: 24, fontWeight: '800', color: '#fff' },
     pemisah: { height: 1, backgroundColor: 'rgba(255,255,255,0.25)', marginVertical: spacing.sm },
@@ -195,11 +200,11 @@ const styles = StyleSheet.create({
         paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginRight: spacing.sm,
     },
-    chipAktif: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipAktif: { backgroundColor: colors.terpilih, borderColor: colors.terpilih },
     chipTeks: { fontSize: 12, fontWeight: '700', color: colors.textMuted },
     chipTeksAktif: { color: '#fff' },
     list: { gap: spacing.md, paddingBottom: 96, flexGrow: 1 },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     isi: { flex: 1, gap: 2 },
     badgeBaris: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-});
+}));

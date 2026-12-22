@@ -29,6 +29,7 @@ class MobileProfile
                 'no_hp' => null,
                 'avatar_url' => null,
                 'akses_penuh' => false,
+                ...self::permissions($user),
                 'tanpa_jadwal' => false,
                 'spbu' => [],
             ];
@@ -56,6 +57,7 @@ class MobileProfile
             // dihitung server dari nama jabatan (App\Support\Akses) agar klien
             // tidak perlu menyalin daftar jabatannya
             'akses_penuh' => Akses::penuh($member),
+            ...self::permissions($user),
             // divisi stakeholder: tanpa jadwal kerja & absensi
             'tanpa_jadwal' => Akses::tanpaJadwal($member),
             'daftar_jabatan' => $member->jabatan->pluck('nama_jabatan')->values()->all(),
@@ -65,6 +67,15 @@ class MobileProfile
                 'nomor_spbu' => $s->nomor_spbu,
             ])->values()->all(),
         ];
+    }
+
+    private static function permissions(UserLogin $user): array
+    {
+        $access = app(MenuAccess::class);
+
+        return $access->active()
+            ? ['permissions' => (object) $access->permissions($user, 'Mobile')]
+            : ['akses_volume_dombak' => Akses::volumeDombak($user->member)];
     }
 
     public static function avatarUrl(?Member $member): ?string

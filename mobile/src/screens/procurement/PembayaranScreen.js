@@ -1,16 +1,21 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Badge, Button, Card, ErrorState, Loading, Notice, Row } from '../../components/ui';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { desimal6, rupiah6, tanggalPendek } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /** Tahap 3 — daftar pembayaran satu dokumen beserta rekap sisa tagihan. */
 export default function PembayaranScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const { user } = useAuth();
+    const kelola = boleh(user, 'procurement/pembayaran', true);
     const { id } = route.params;
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -110,6 +115,7 @@ export default function PembayaranScreen({ route, navigation }) {
                                             {p.lampiran.map((l) => (
                                                 <Pressable
                                                     key={l.id}
+                                                    disabled={!kelola}
                                                     onLongPress={() => Alert.alert('Hapus bukti?', l.nama_dokumen, [
                                                         { text: 'Batal', style: 'cancel' },
                                                         {
@@ -135,21 +141,20 @@ export default function PembayaranScreen({ route, navigation }) {
                                     </ScrollView>
                                 )}
 
-                                <View style={styles.tombolBaris}>
-                                    {!p.is_confirmation_admin && (
-                                        <Button label="Konfirmasi Admin" variant="outline" style={styles.tombol} loading={proses}
-                                            onPress={() => jalankan(() => Procurement.pembayaran.konfirmasi(id, p.id, 'admin', true), 'Dikonfirmasi Admin.')} />
-                                    )}
-                                    {!p.is_confirmation_top && (
-                                        <Button label="Konfirmasi Top" variant="outline" style={styles.tombol} loading={proses}
-                                            onPress={() => jalankan(() => Procurement.pembayaran.konfirmasi(id, p.id, 'top', true), 'Dikonfirmasi Top Manajemen.')} />
-                                    )}
-                                </View>
+                                {kelola && !p.terpakai && ['admin', 'top'].filter(peran => data[peran]).map(peran => {
+                                    const aktif = p['is_confirmation_' + peran];
+                                    const label = (aktif ? 'Batalkan konfirmasi ' : 'Konfirmasi ') + (peran === 'admin' ? 'Admin' : 'Top Manajemen');
+                                    return <Button key={peran} label={label} variant="outline" loading={proses}
+                                        onPress={() => Alert.alert(label + '?', rupiah6(p.total_setoran), [
+                                            { text: 'Batal', style: 'cancel' },
+                                            { text: 'Lanjutkan', onPress: () => jalankan(() => Procurement.pembayaran.konfirmasi(id, p.id, peran, !aktif), 'Status diperbarui.') },
+                                        ])} />;
+                                })}
 
-                                <View style={styles.tombolBaris}>
+                                {kelola && <View style={styles.tombolBaris}>
                                     <Button label="Bukti" icon="📷" variant="ghost" style={styles.tombol}
                                         onPress={() => unggahBukti(p)} />
-                                    {!p.terkonfirmasi && (
+                                    {!p.is_confirmation_admin && !p.is_confirmation_top && data.status === 'Pembayaran' && (
                                         <>
                                             <Button label="Ubah" variant="ghost" style={styles.tombol}
                                                 onPress={() => navigation.navigate('PembayaranForm', { id, bayar: p })} />
@@ -164,26 +169,29 @@ export default function PembayaranScreen({ route, navigation }) {
                                                 ])} />
                                         </>
                                     )}
-                                </View>
+                                </View>}
                             </View>
                         ))
                     )}
 
-                    <Button label="Catat Pembayaran" variant="outline"
-                        onPress={() => navigation.navigate('PembayaranForm', { id, sisa: rekap.sisa })} />
+                    {kelola && data.status === 'Pembayaran' && <Button label="Catat Pembayaran" variant="outline"
+                        onPress={() => navigation.navigate('PembayaranForm', { id, sisa: rekap.sisa })} />}
                 </Card>
 
-                <View style={styles.aksi}>
-                    <Button label="Lanjut ke MS2" variant="success" loading={proses}
-                        onPress={() => jalankan(() => Procurement.pembayaran.lanjut(id), 'Dilanjutkan ke tahap MS2.')} />
-                    <Button label="Tolak & Kembalikan ke Perencanaan" variant="danger" loading={proses}
-                        onPress={() => jalankan(() => Procurement.pembayaran.tolak(id), 'Dikembalikan ke Perencanaan.')} />
-                </View>
+                {boleh(user, 'procurement/delivery') && data.pembayaran.some(p => p.terkonfirmasi) &&
+                    <Button label="Buka antrean pengiriman" variant="success"
+                        onPress={() => navigation.navigate('Antrian', { rencana: id })} />}
+                {kelola && data.pengelola && data.status === 'Pembayaran' && !data.pembayaran.some(p => p.is_confirmation_admin || p.is_confirmation_top) &&
+                    <Button label="Tolak & kembalikan ke Perencanaan" variant="danger" loading={proses}
+                        onPress={() => Alert.alert('Kembalikan ke Perencanaan?', data.kode_pembelian, [
+                            { text: 'Batal', style: 'cancel' },
+                            { text: 'Tolak', onPress: () => jalankan(async () => { await Procurement.pembayaran.tolak(id); navigation.goBack(); }, 'Dikembalikan.') },
+                        ])} />}
             </Halaman>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     barisAtas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -199,4 +207,4 @@ const styles = StyleSheet.create({
     thumb: { width: 60, height: 60, borderRadius: radius.sm, backgroundColor: colors.border },
     thumbBerkas: { alignItems: 'center', justifyContent: 'center' },
     aksi: { gap: spacing.sm },
-});
+}));

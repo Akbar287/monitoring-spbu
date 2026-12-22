@@ -16,7 +16,7 @@ SPBU Bernah. Cakupan fungsional:
 | Domain | Isi |
 |---|---|
 | **Master Data** | SPBU, produk BBM, harga, aset, fasilitas, pegawai (member), dombak (tangki), payung, dispenser, nozzle, tabel konversi tinggi→volume |
-| **Procurement** | Perencanaan pembelian → pembelian (PO) → pembayaran (invoice + pajak) → MS2 (alokasi stok Pertamina) → delivery (LO/DO) |
+| **Procurement** | Kitir untuk subsidi → Perencanaan → MS2 → Pembayaran → Pengiriman → Validasi Penerimaan → Penerimaan |
 | **Manajemen Persediaan** | Monitoring stok, penerimaan BBM, stok taking, stok transfer antar dombak, stok summary, totalisator (stand meter), losses |
 | **Tera** | Peminjaman & pengembalian stok untuk keperluan tera |
 | **Setoran** | Open penjualan → penitipan setoran → closing penjualan → setoran ke bank |
@@ -24,7 +24,7 @@ SPBU Bernah. Cakupan fungsional:
 | **Jadwal & Absensi** | Penjadwalan pegawai, absensi via QR + GPS + selfie, laporan rekap |
 | **Artikel** | Post/kategori/tag + halaman publik (landing) |
 | **Konfigurasi** | SPBU, divisi, level, jabatan, hari, jam kerja, library pajak, import Excel |
-| **Mobile** | Aplikasi Expo/React Native di [mobile/](mobile/): absensi lapangan, beranda, jadwal, notifikasi, profil, CRUD Master Data + Konfigurasi untuk PJ, dan alur Procurement lima tahap — memakai API terpisah `/api/v1` |
+| **Mobile** | Aplikasi Expo/React Native di [mobile/](mobile/): absensi lapangan, beranda, jadwal, notifikasi, profil, CRUD Master Data + Konfigurasi untuk PJ, dan alur Procurement sampai validasi LO — memakai API terpisah `/api/v1` |
 
 Bahasa domain adalah **Bahasa Indonesia** — nama tabel, kolom, route, dan
 komentar semuanya Indonesia. Ikuti konvensi ini saat menambah kode.
@@ -149,33 +149,83 @@ userlogin (tabel login)  ──belongsTo──▶  member (data pegawai)  ──
   `POST /api/v1/auth/login`, model yang sama (`UserLogin` + trait
   `HasApiTokens`). Detail: [MOBILE_API.md](MOBILE_API.md).
 
-### Level (peran)
+### Hak akses per menu
 
-Nilai `level.nama_level` yang dipakai kode:
-`Penanggung Jawab` (PJ / admin penuh), `Komisaris`, `Direktur Utama`,
-`Direktur` (kelompok "direksi", read-oriented), `Operator`, `Keamanan`.
+Menu **Konfigurasi → Role & Permission** hanya dapat dibuka jika jabatan dan
+level pengguna sama-sama aktif dan bernama **Super Admin**. Menu ini tetap
+tersedia untuk mengoreksi izin, termasuk ketika semua menu biasa ditolak.
+Perubahan terhadap jabatan dan level Super Admin, pemberian atau pencabutan
+jabatan tersebut serta perubahan akun Super Admin melalui Master Member
+juga diperiksa di [middleware](app/Http/Middleware/PermissionMenu.php).
 
-### ⚠️ Model otorisasi saat ini
+#### Pemasangan
 
-**Tidak ada Gate, Policy, middleware role, atau `abort(403)` di seluruh
-codebase.** Semua route hanya dilindungi `auth`. Pembatasan peran dilakukan
-dengan dua cara yang keduanya **kosmetik**:
+Gunakan dependensi dari `composer.lock` dan bangun aset di lingkungan build.
+Jalankan migrasi berikut pada database tujuan sesudah melakukan pencadangan.
+Perbarui cache konfigurasi dan rute pada setiap instans sesuai proses rilis.
 
-1. [`App\Support\Navigation::for($level)`](app/Support/Navigation.php) menyusun
-   menu sidebar berbeda per level → menu yang tak relevan tidak ditampilkan.
-2. Cek ad-hoc di dalam controller, misalnya
-   `...->nama_level == 'Penanggung Jawab'` untuk memutuskan apakah tombol
-   Ubah/Konfirmasi ikut dikirim ke props.
+```sh
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build
+php artisan migrate --path=database/migrations/2026_12_22_120000_create_spatie_menu_permissions.php --force
+php artisan config:cache
+php artisan route:clear
+```
 
-Konsekuensinya: **user level manapun yang tahu URL-nya bisa memanggil route
-apa pun.** Pengecualiannya hanya di API mobile: endpoint jadwal/kehadiran
-memverifikasi kepemilikan `penjadwalan`, dan seluruh endpoint Master Data
-serta Konfigurasi dan Procurement dijaga middleware `akses.penuh`
-([EnsureAksesPenuh](app/Http/Middleware/EnsureAksesPenuh.php), alias
-`akses.penuh` di [Kernel](app/Http/Kernel.php)) yang membaca daftar jabatan
-di [App\Support\Akses](app/Support/Akses.php). Jika perlu pengamanan sungguhan, tempat yang benar adalah middleware
-route atau Policy — bukan menambah cek di view. Catat ini sebelum menyimpulkan
-"fitur X hanya untuk PJ".
+Migrasi membuat lima tabel Spatie Laravel Permission dan satu tabel
+`menu_permission_settings` untuk draf, nomor revisi, waktu aktivasi dan ID
+pengguna yang mengaktifkan. Model [Jabatan](app/Models/Jabatan.php) memakai
+`HasRoles` dengan UUID pada `model_id`. Relasi pegawai di `jabatan_member`
+tetap menjadi sumber penugasan. [MenuPermissionPlan](app/Support/MenuPermissionPlan.php)
+mengaitkan satu role `jabatan:<uuid>` per jabatan. Nama izin membedakan Web
+dan Mobile, misalnya `menu:Web:stok/validasi-penerimaan.lihat`.
+
+#### Peninjauan dan aktivasi
+
+1. Pilih **Web** atau **Mobile**, lalu **Per menu** atau **Per jabatan**.
+   Usulan awal mengikuti navigasi dan batasan akses lama. Periksa kedua kanal.
+2. Pilih izin dan klik **Simpan draf**. Draf dibagikan antarpengelola.
+   Jika revisi berubah, muat ulang halaman dan periksa ulang perubahan.
+3. Setelah ada persetujuan, klik **Tinjau & aktifkan** dan periksa selisihnya.
+   **Aktifkan sekarang** menerapkan kedua kanal dalam satu transaksi. Izin
+   berlaku mulai permintaan berikutnya. Untuk mengoreksi, simpan dan aktifkan
+   draf berikutnya. Jabatan dan menu baru perlu ditinjau sebelum diberi akses.
+
+Sebelum aktivasi, [Navigation](app/Support/Navigation.php) mengikuti level
+dan [Akses](app/Support/Akses.php) membatasi layanan melalui `akses.penuh`.
+Instalasi lama yang memakai `storage/app/permission-menu/active.json` tetap
+membacanya sampai aktivasi pertama di Spatie. Setelah aktivasi, sumber izin
+adalah database. Gunakan `MENU_PERMISSION_REQUIRED=true` setelah aktivasi
+dan perbarui cache konfigurasi untuk mencegah kembalinya aturan awal jika
+tabel pengaturan hilang.
+
+[PermissionMenu](app/Http/Middleware/PermissionMenu.php) memeriksa rute web,
+AJAX internal dan API mobile berdasarkan [katalog](app/Support/PermissionCatalog.php).
+Pegawai dengan beberapa jabatan mendapat izin tertinggi dari semua jabatan
+aktif yang levelnya juga aktif. Autentikasi, keluar, pemeriksaan sesi, ping
+dan halaman publik berada di luar matriks.
+
+- **Tolak** menutup akses dengan HTTP 403 dan menyembunyikan menu web.
+- **Lihat** mengizinkan pembacaan, unduhan, dan ekspor yang tersedia.
+- **Kelola** menambahkan izin perubahan. Pemeriksaan pemilik data,
+  persetujuan, dan status transaksi di controller tetap berlaku.
+
+#### Impor Excel opsional
+
+Lembar `Web` dan `Mobile` memakai nama kelompok dan menu pada baris 6 dan 7.
+Nama jabatan dimulai di B8 dan pilihan izin dimulai di F8. Impor mencocokkan
+nama jabatan aktif dengan ID di database tujuan. Perintah pertama hanya
+memeriksa file. Perintah kedua mengganti draf untuk ditinjau lewat aplikasi.
+
+```sh
+php artisan permission:import /lokasi/matriks.xlsx
+php artisan permission:import /lokasi/matriks.xlsx --draft
+```
+
+Opsi `--apply` langsung menerapkan kedua lembar dan menghapus draf tersimpan.
+Gunakan hanya untuk file yang sudah disetujui. Simpan salinan Excel versi
+sebelumnya jika diperlukan untuk pemulihan lewat impor.
 
 ---
 
@@ -384,35 +434,31 @@ cek route + controller.
 | [Import/MasterResolver](app/Support/Import/MasterResolver.php) | resolusi nama master (dombak, nozzle, jam kerja) saat import Excel |
 | [Uang](app/Support/Uang.php) | aritmetika desimal presisi tetap (bcmath skala 6) untuk API Procurement — hindari float pada kolom `decimal(16,6)` |
 
-Tidak ada lapisan Service/Repository formal — logika bisnis mayoritas ada di
-controller, kecuali keuangan dan import yang sudah diekstrak ke `Support`.
-
 ### 8.2 Alur Procurement
 
-```
-RencanaPembelian (status: Rencana)
-  └ DetailRencanaPembelian (per produk)
-        │ konfirmasi harga
-        ▼
-   status: Pembelian  ──▶  PajakPembelian (net, PPN, PPBKB, PPh, metode_posting_pajak)
-        │ pembayaran
-        ▼
-   Pembayaran (is_confirmation_admin + is_confirmation_top)  ── FilePembayaran
-        │
-        ├─▶ MS2 (alokasi stok Pertamina, detail_rencana_pembelian_ms2)
-        ▼
-   Pengiriman (no_do, no_pol, Supir)  ── FileLo (LO/faktur) ── FileLampiranLo, Segel
-        │ konfirmasi admin + top
-        ▼
-   Penerimaan (file_lo → dokumen_stok)  ── FilePenerimaan
-        │
-        └─▶ menambah StokInventory / StokInventoryDombak
-```
+Web dan API mobile memakai [aturan pengadaan bersama](app/Support/Procurement).
+Untuk produk subsidi, petugas mencatat Kitir dan alokasi liter lebih dulu.
+Produk nonsubsidi dipilih dari produk aktif SPBU.
 
-Status berjenjang disimpan di `status_purchase`
-(Rencana → Pembelian → Pembayaran → MS2 → Pengiriman → Penerimaan) dan pada
-pasangan boolean `is_confirmation_admin` / `is_confirmation_top` — pola
-**dual approval** yang berulang di seluruh sistem.
+1. Persetujuan perencanaan menghitung pajak dan membuat MS2 untuk rencana
+   tersebut. Menu Pembelian lama tetap menangani pesanan berstatus Pembelian.
+2. Setiap produk MS2 memerlukan shift yang sesuai dengan SPBU. Kode SMS
+   harus tersimpan sebelum petugas meneruskan dokumen ke Pembayaran.
+3. Pembayaran terhubung melalui `ms2_id`. Administrasi dan Top Manajemen
+   mengonfirmasi transaksi sebelum transaksi muncul di antrean pengiriman.
+4. Pengiriman memakai `pembayaran_id`. Setiap muatan truk mendapat satu draf
+   `file_lo`. Unggahan mengisi draf tersebut. Pengelola dan Top Manajemen
+   mengonfirmasi setelah semua dokumen LO diunggah.
+5. Setelah pengiriman selesai, petugas melengkapi foto wajib aktif per LO.
+   Foto berada di disk lokal privat, nama berkas dan catatan berada di
+   `validasi_penerimaan`. Pencatatan penerimaan mengunci LO dan memeriksa
+   bukti lagi. Satu LO tidak dapat diproses dua kali.
+
+Matriks Mobile memuat 52 menu. Template lama dengan 49 atau 51 menu
+dapat diimpor untuk ditinjau dengan `--draft`. Kolom yang belum ada
+diisi Tolak. Template 51 menu belum memuat Volume Dombak. Template 49
+menu juga belum memuat Kitir dan Validasi Penerimaan. Tinjau izin
+tersebut di Konfigurasi → Role & Permission sebelum aktivasi.
 
 ### 8.3 Alur Stok
 
@@ -616,7 +662,7 @@ menampilkan hasilnya.
 - **Urutan langkah adalah dependensi, bukan tampilan.** Tiap langkah menyebut
   `butuh`; yang prasyaratnya belum beres dikirim `terkunci: true`. Langkah yang
   datanya sudah terisi tidak pernah dikunci.
-- **Rantai pengadaan wajib berurutan**: perencanaan → MS2 → LO. Penerimaan BBM
+- **Rantai pengadaan wajib berurutan**: perencanaan → MS2 → pembayaran → pengiriman → validasi LO. Penerimaan BBM
   hanya bisa diproses dari LO hasil rantai ini, sehingga kondisi awal pengadaan
   (pembelian/pengiriman yang sudah terjadi sebelum go-live) pun harus diisi
   lewat rantai yang sama.

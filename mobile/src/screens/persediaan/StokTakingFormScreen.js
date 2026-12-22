@@ -6,7 +6,7 @@ import DateField from '../../components/DateField';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
-import { typography } from '../../theme';
+import { useTema } from '../../theme';
 
 /**
  * Catat pengukuran fisik satu dombak.
@@ -14,6 +14,7 @@ import { typography } from '../../theme';
  * ada di database, jadi tidak mungkin salah ketik nilai yang tak dikenal.
  */
 export default function StokTakingFormScreen({ navigation }) {
+    const { typography } = useTema();
     const { ambil: ambilOpsi } = useOpsi();
 
     const [dombakList, setDombakList] = useState(null);

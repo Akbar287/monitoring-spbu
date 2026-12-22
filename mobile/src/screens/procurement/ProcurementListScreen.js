@@ -1,45 +1,37 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Card, Halaman } from '../../components/ui';
+import { Button, Card, Halaman } from '../../components/ui';
 import DaftarData from '../../components/DaftarData';
-import DateField from '../../components/DateField';
 import { Fab } from '../persediaan/bagian';
 import { TAHAP } from '../../procurement/tahap';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /** Daftar dokumen untuk satu tahap procurement (konfigurasi di tahap.js). */
 export default function ProcurementListScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const { tahap } = route.params;
     const konf = TAHAP[tahap];
 
     const [status, setStatus] = useState(konf.filter?.[0]?.key ?? null);
-    const [dari, setDari] = useState('');
-    const [sampai, setSampai] = useState('');
-
     const ambil = useCallback((page, cari, perPage) => {
         const params = { page, cari, per_page: perPage };
         if (status) params.status = status;
-        if (dari) params.dari = dari;
-        if (sampai) params.sampai = sampai;
         return konf.daftar(params);
-    }, [konf, status, dari, sampai]);
+    }, [konf, status]);
 
     const layarTambah = konf.layarTambah;
 
     return (
         <Halaman judul={konf.label} subjudul={konf.deskripsi} warna={konf.warna} scroll={false}>
+            {tahap === 'delivery' && <Button label="Antrean muatan truk" onPress={() => navigation.navigate('Antrian')} />}
             <DaftarData
-                key={`${tahap}-${status}-${dari}-${sampai}`}
+                key={tahap + status}
                 ambil={ambil}
                 cariPlaceholder={`Cari ${konf.label.toLowerCase()}…`}
-                jumlahFilterAktif={(dari ? 1 : 0) + (sampai ? 1 : 0)}
-                filter={
-                    <>
-                        <DateField label="Dari tanggal" value={dari} onChange={setDari} />
-                        <DateField label="Sampai tanggal" value={sampai} onChange={setSampai} />
-                    </>
-                }
                 kepala={
                     (konf.filter?.length ?? 0) > 0 && (
                         <View style={styles.chipBaris}>
@@ -70,20 +62,20 @@ export default function ProcurementListScreen({ route, navigation }) {
                 )}
             />
 
-            {!!layarTambah && <Fab onPress={() => navigation.navigate(layarTambah)} />}
+            {!!layarTambah && boleh(user, 'procurement/' + tahap, true) && <Fab onPress={() => navigation.navigate(layarTambah)} />}
         </Halaman>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     chipBaris: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.sm },
     chip: {
         paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
     },
-    chipAktif: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipAktif: { backgroundColor: colors.terpilih, borderColor: colors.terpilih },
     chipTeks: { fontSize: 12, color: colors.textMuted, fontWeight: '700' },
     chipTeksAktif: { color: '#fff' },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
     isiBaris: { flex: 1, gap: 2 },
-});
+}));

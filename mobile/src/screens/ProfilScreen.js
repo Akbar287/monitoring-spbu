@@ -1,14 +1,17 @@
+import { boleh } from '../auth/izin';
 import { useState } from 'react';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Button, Card, Halaman, Notice, Row } from '../components/ui';
 import { Profil } from '../api/endpoints';
+import PilihanTema from '../components/PilihanTema';
 import { useAuth } from '../auth/AuthContext';
 import { BASE_URL } from '../api/client';
 import { tanggalPendek } from '../utils/format';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 export default function ProfilScreen({ navigation }) {
+    const { typography, styles } = useTema(gaya);
     const { user, keluar, segarkan } = useAuth();
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -48,6 +51,20 @@ export default function ProfilScreen({ navigation }) {
         ]);
     };
 
+    const tampilan = (
+        <Card>
+            <Text style={typography.heading}>Tema aplikasi</Text>
+            <PilihanTema />
+        </Card>
+    );
+
+    if (!boleh(user, 'profil')) {
+        return <Halaman judul="Akun" warna="biru" kembali={false}>
+            {tampilan}
+            <Button label="Keluar" variant="danger" onPress={konfirmasiKeluar} />
+        </Halaman>;
+    }
+
     return (
         <Halaman judul="Profil" subjudul={user?.jabatan} warna="biru" kembali={false}>
             {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
@@ -62,9 +79,10 @@ export default function ProfilScreen({ navigation }) {
                 )}
                 <Text style={styles.namaTerang}>{user?.nama}</Text>
                 <Text style={styles.subTerang}>{user?.jabatan} · {user?.level}</Text>
-                <Button label="Ganti foto" variant="ghost" onPress={gantiFoto} loading={proses} />
+                {boleh(user, 'profil', true) && <Button label="Ganti foto" variant="ghost" onPress={gantiFoto} loading={proses} />}
             </Card>
 
+            {tampilan}
             <Card tone="biru">
                 <Text style={typography.heading}>Data pegawai</Text>
                 <Row label="Username" value={user?.username} />
@@ -79,14 +97,14 @@ export default function ProfilScreen({ navigation }) {
                 />
             </Card>
 
-            <Card tone="oranye">
+            {boleh(user, 'profil', true) && <Card tone="oranye">
                 <Text style={typography.heading}>Keamanan</Text>
                 <Button
                     label="Ganti password"
                     variant="outline"
                     onPress={() => navigation.navigate('GantiPassword')}
                 />
-            </Card>
+            </Card>}
 
             <Button label="Keluar" variant="danger" onPress={konfirmasiKeluar} />
 
@@ -97,7 +115,7 @@ export default function ProfilScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     kartuProfil: { alignItems: 'center', gap: spacing.sm },
     avatar: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: colors.border },
     avatarKosong: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.25)' },
@@ -105,4 +123,4 @@ const styles = StyleSheet.create({
     namaTerang: { fontSize: 20, fontWeight: '800', color: '#fff' },
     subTerang: { fontSize: 12, color: 'rgba(255,255,255,0.85)' },
     server: { textAlign: 'center' },
-});
+}));

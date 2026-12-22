@@ -111,6 +111,9 @@ class HomeController extends Controller
         $member = $request->user()->member;
         $level = Peran::level($request->user());
         $isManagement = in_array($level, Peran::MANAJEMEN, true);
+        $access = app(\App\Support\MenuAccess::class);
+        $payments = $isManagement && $access->web('procurement/pembayaran');
+        $shipments = $isManagement && $access->web('procurement/delivery');
         $colors = ['primary', 'secondary', 'success', 'danger', 'warning', 'info'];
         $allMenu = [];
         foreach (Navigation::for($level) as $item) {
@@ -131,12 +134,12 @@ class HomeController extends Controller
             'level' => $level ?? 'Tanpa jabatan',
             'stats' => $data,
             'menus' => $allMenu,
-            'pembayaran' => $isManagement ? $this->dashboardPayments() : [],
-            'delivery' => $isManagement ? $this->dashboardShipments() : [],
+            'pembayaran' => $payments ? $this->dashboardPayments() : [],
+            'delivery' => $shipments ? $this->dashboardShipments() : [],
             'links' => [
                 'chartApi' => url('/api/chart'),
-                'pembayaranIndex' => route('pembayaran.index'),
-                'pengirimanIndex' => route('pengiriman.index'),
+                'pembayaranIndex' => $payments ? route('pembayaran.index') : null,
+                'pengirimanIndex' => $shipments ? route('pengiriman.index') : null,
             ],
         ]);
     }

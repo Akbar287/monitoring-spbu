@@ -12,14 +12,18 @@ use Symfony\Component\HttpFoundation\Response;
  * Batasi route ke jabatan yang berhak membuka seluruh menu
  * (lihat App\Support\Akses::JABATAN_PENUH).
  *
- * Dipakai API mobile untuk Procurement, Master Data, dan Konfigurasi. Di web,
- * pembatasan yang setara hanya berupa penyembunyian menu
- * (App\Support\Navigation), bukan penegakan di server — lihat ARCHITECTURE.md §5.
+ * Berlaku sebelum matriks diaktifkan. Setelah aktivasi, middleware
+ * PermissionMenu memeriksa hak per layanan untuk setiap permintaan.
  */
 class EnsureAksesPenuh
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Saat matriks aktif, izin spesifik rute sudah diuji oleh PermissionMenu.
+        if ($request->attributes->has('permission.menu')) {
+            return $next($request);
+        }
+
         $member = $request->user()?->member()?->first();
 
         if (! Akses::penuh($member)) {

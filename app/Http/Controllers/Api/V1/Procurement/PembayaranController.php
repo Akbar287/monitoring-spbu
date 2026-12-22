@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Api\V1\Procurement;
 
+use App\Models\Ms2;
 use App\Models\Pembayaran;
 use App\Models\RencanaPembelian;
 use App\Support\ApiResponse;
 use App\Support\MobileProfile;
+use App\Support\Peran;
+use App\Support\Procurement\KonfirmasiPembayaran;
 use App\Support\Uang;
 use App\Support\Upload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 
 /**
  * Tahap 3 — Pembayaran (Invoice).
@@ -28,15 +30,15 @@ class PembayaranController extends ProcurementController
         $spbu = MobileProfile::spbuUtama($request->user()->member()->first());
 
         $paginator = RencanaPembelian::query()
-            ->when($status, fn ($q) => $q->where('status_purchase_id', $status->status_purchase_id))
+            ->where('status_purchase_id', $status?->getKey())
             ->when($spbu, fn ($q) => $q->where('spbu_id', $spbu->spbu_id))
-            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%' . mb_strtolower($request->cari) . '%']))
+            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%'.mb_strtolower($request->cari).'%']))
             ->orderBy('created_at', 'desc')
             ->paginate($request->integer('per_page', 25));
 
         return ApiResponse::paginated($paginator, function (RencanaPembelian $r) {
             $ringkas = self::rencanaArray($r);
-            $ringkas['subjudul'] = 'Tagihan Rp ' . self::tagihan($r) . ' · sisa Rp ' . self::rekap($r)['sisa'];
+            $ringkas['subjudul'] = 'Tagihan Rp '.self::tagihan($r).' · sisa Rp '.self::rekap($r)['sisa'];
 
             return $ringkas;
         });
@@ -44,7 +46,7 @@ class PembayaranController extends ProcurementController
 
     public function show(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->whereIn('nama_status', ['Pembayaran', 'Pengiriman']))->find($id);
         if (! $rencana) {
             return ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404);
         }
@@ -52,8 +54,11 @@ class PembayaranController extends ProcurementController
         return ApiResponse::ok(array_merge(
             self::rencanaArray($rencana, lengkap: true),
             [
+                'admin' => Peran::administrasi(),
+                'top' => Peran::topManajemen(),
+                'pengelola' => Peran::pengelola(),
                 'rekap_pembayaran' => self::rekap($rencana),
-                'pembayaran' => $rencana->pembayaran()->orderBy('tanggal', 'desc')->get()
+                'pembayaran' => $rencana->pembayaran()->orderBy('pembayaran.tanggal', 'desc')->get()
                     ->map(fn (Pembayaran $p) => self::bayarArray($p))->values()->all(),
             ]
         ));
@@ -61,143 +66,85 @@ class PembayaranController extends ProcurementController
 
     public function store(Request $request, string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404);
-        }
+        $data = $request->validate($this->aturan());
+        $payment = DB::transaction(function () use ($id, $data, $request) {
+            $order = RencanaPembelian::lockForUpdate()->findOrFail($id);
+            abort_unless($order->status_purchase?->nama_status === 'Pembayaran', 409);
+            $ms2 = Ms2::where('rencana_pembelian_id', $id)->where('is_done', true)->firstOrFail();
 
-        $request->validate($this->aturan());
+            return $ms2->pembayaran()->firstOrCreate($data + [
+                'member_id' => $request->user()->member_id,
+                'is_confirmation_admin' => false, 'is_confirmation_top' => false,
+            ]);
+        });
 
-        $pembayaran = $rencana->pembayaran()->create([
-            'member_id' => self::memberAktif(),
-            'tanggal' => $request->input('tanggal'),
-            'no_cek_bg' => $request->input('no_cek_bg'),
-            'no_rekening' => $request->input('no_rekening'),
-            'nama_rekening' => $request->input('nama_rekening'),
-            'total_setoran' => Uang::of($request->input('total_setoran')),
-            'is_confirmation_admin' => 0,
-            'is_confirmation_top' => 0,
-        ]);
+        return ApiResponse::ok(self::bayarArray($payment), 'Pembayaran dicatat.', 201);
+    }
 
-        return ApiResponse::ok(self::bayarArray($pembayaran), 'Pembayaran dicatat.', 201);
+    private function editable(string $id, string $bayarId): Pembayaran
+    {
+        $order = RencanaPembelian::lockForUpdate()->findOrFail($id);
+        abort_unless($order->status_purchase?->nama_status === 'Pembayaran', 409);
+        $payment = KonfirmasiPembayaran::payments($order)->lockForUpdate()->findOrFail($bayarId);
+        abort_if($payment->is_confirmation_admin || $payment->is_confirmation_top || $payment->pengiriman()->exists(),
+            409, 'Batalkan konfirmasi pembayaran terlebih dahulu.');
+
+        return $payment;
     }
 
     public function update(Request $request, string $id, string $bayarId)
     {
-        [$rencana, $pembayaran, $gagal] = $this->cari($id, $bayarId);
-        if ($gagal) {
-            return $gagal;
-        }
+        $data = $request->validate($this->aturan());
+        DB::transaction(fn () => $this->editable($id, $bayarId)->update($data));
 
-        if (self::bool($pembayaran->is_confirmation_admin) || self::bool($pembayaran->is_confirmation_top)) {
-            return ApiResponse::fail('Pembayaran yang sudah dikonfirmasi tidak bisa diubah. Cabut konfirmasi lebih dulu.', 422);
-        }
-
-        $request->validate($this->aturan());
-
-        $pembayaran->update([
-            'tanggal' => $request->input('tanggal'),
-            'no_cek_bg' => $request->input('no_cek_bg'),
-            'no_rekening' => $request->input('no_rekening'),
-            'nama_rekening' => $request->input('nama_rekening'),
-            'total_setoran' => Uang::of($request->input('total_setoran')),
-        ]);
-
-        return ApiResponse::ok(self::bayarArray($pembayaran->fresh()), 'Pembayaran diperbarui.');
+        return ApiResponse::ok();
     }
 
     public function destroy(string $id, string $bayarId)
     {
-        [$rencana, $pembayaran, $gagal] = $this->cari($id, $bayarId);
-        if ($gagal) {
-            return $gagal;
-        }
+        $files = DB::transaction(function () use ($id, $bayarId) {
+            $payment = $this->editable($id, $bayarId);
+            $files = $payment->file_pembayaran()->pluck('nama_file');
+            $payment->delete();
 
-        if (self::bool($pembayaran->is_confirmation_admin) || self::bool($pembayaran->is_confirmation_top)) {
-            return ApiResponse::fail('Pembayaran yang sudah dikonfirmasi tidak bisa dihapus.', 422);
-        }
-
-        DB::transaction(function () use ($pembayaran) {
-            foreach ($pembayaran->file_pembayaran()->get() as $f) {
-                Storage::delete(self::FOLDER . '/' . $f->nama_file);
-                $f->delete();
-            }
-            $pembayaran->delete();
+            return $files;
         });
+        foreach ($files as $file) {
+            if ($file !== 'default.png') {
+                Storage::delete(self::FOLDER.'/'.basename($file));
+            }
+        }
 
-        return ApiResponse::ok([], 'Pembayaran dihapus.');
+        return ApiResponse::ok();
     }
 
-    /** Konfirmasi/pencabutan oleh Admin atau Top Manajemen. */
     public function konfirmasi(Request $request, string $id, string $bayarId)
     {
-        [$rencana, $pembayaran, $gagal] = $this->cari($id, $bayarId);
-        if ($gagal) {
-            return $gagal;
-        }
+        $request->validate(['peran' => 'required|in:admin,top', 'setuju' => 'required|boolean']);
+        $order = RencanaPembelian::findOrFail($id);
+        $payment = KonfirmasiPembayaran::payments($order)->findOrFail($bayarId);
+        KonfirmasiPembayaran::konfirmasi($order, $payment, 'is_confirmation_'.$request->peran, $request->boolean('setuju'));
 
-        $request->validate([
-            'peran' => ['required', Rule::in(['admin', 'top'])],
-            'setuju' => ['required', 'boolean'],
-        ]);
-
-        $kolom = $request->input('peran') === 'admin' ? 'is_confirmation_admin' : 'is_confirmation_top';
-        $pembayaran->update([$kolom => $request->boolean('setuju') ? 1 : 0]);
-
-        return ApiResponse::ok(
-            self::bayarArray($pembayaran->fresh()),
-            ($request->input('peran') === 'admin' ? 'Admin' : 'Top Manajemen')
-                . ($request->boolean('setuju') ? ' mengonfirmasi pembayaran.' : ' mencabut konfirmasi pembayaran.')
-        );
+        return ApiResponse::ok(self::bayarArray($payment->fresh()));
     }
 
-    /** Lanjut ke tahap MS2 (alokasi stok Pertamina). */
     public function lanjut(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404);
-        }
+        KonfirmasiPembayaran::requirePJ();
+        $order = RencanaPembelian::findOrFail($id);
+        abort_unless(in_array($order->status_purchase?->nama_status, ['Pembayaran', 'Pengiriman'], true)
+            && KonfirmasiPembayaran::payments($order)->where('is_confirmation_admin', true)->where('is_confirmation_top', true)->exists(),
+            409, 'Tunggu konfirmasi Admin dan Top Manajemen.');
 
-        $rekap = self::rekap($rencana);
-        if ($rencana->pembayaran()->count() === 0) {
-            return ApiResponse::fail('Belum ada pembayaran yang dicatat.', 422);
-        }
-
-        $status = self::status('MS2');
-        if (is_null($status)) {
-            return ApiResponse::fail('Status "MS2" belum ada. Jalankan StatusPurchaseSeeder.', 422);
-        }
-
-        $rencana->update(['status_purchase_id' => $status->status_purchase_id]);
-
-        $pesan = 'Dokumen dilanjutkan ke tahap MS2.';
-        if (Uang::bandingkan($rekap['sisa'], '0') > 0) {
-            $pesan .= ' Catatan: masih ada sisa tagihan Rp ' . $rekap['sisa'] . '.';
-        }
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), $pesan);
+        return ApiResponse::ok(['rencana_id' => $id], 'Pembayaran siap untuk alokasi truk.');
     }
 
-    /** Tolak — kembalikan dokumen ke tahap Perencanaan. */
     public function tolak(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404);
-        }
+        KonfirmasiPembayaran::tolak(RencanaPembelian::findOrFail($id));
 
-        $status = self::status('Rencana');
-        $rencana->update([
-            'status_purchase_id' => $status?->status_purchase_id ?? $rencana->status_purchase_id,
-            'is_confirmation' => 1,
-            'is_denied' => 0,
-        ]);
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Dokumen dikembalikan ke tahap Perencanaan.');
+        return ApiResponse::ok();
     }
-
-    // ------------------------------------------------------------ lampiran
 
     public function lampiranIndex(string $id, string $bayarId)
     {
@@ -217,14 +164,14 @@ class PembayaranController extends ProcurementController
         }
 
         $request->validate([
-            'berkas' => ['required', 'file', 'max:' . Upload::maxKb()],
+            'berkas' => ['required', 'file', 'max:'.Upload::maxKb()],
             'nama_dokumen' => ['nullable', 'string', 'max:64'],
         ]);
 
         $file = $request->file('berkas');
         $asli = $file->getClientOriginalName();
-        $nama = pathinfo($asli, PATHINFO_FILENAME) . '_' . time() . '.' . ($file->getClientOriginalExtension() ?: 'bin');
-        $file->storeAs(self::FOLDER, $nama);
+        $nama = $file->hashName();
+        abort_unless($file->storeAs(self::FOLDER, $nama), 422, 'Gagal menyimpan bukti pembayaran.');
 
         $pembayaran->file_pembayaran()->create([
             'nama_file' => $nama,
@@ -248,7 +195,7 @@ class PembayaranController extends ProcurementController
             return ApiResponse::fail('Lampiran tidak ditemukan.', 404);
         }
 
-        Storage::delete(self::FOLDER . '/' . $file->nama_file);
+        Storage::delete(self::FOLDER.'/'.$file->nama_file);
         $file->delete();
 
         return ApiResponse::ok(['items' => self::lampiranArray($pembayaran->fresh())], 'Lampiran dihapus.');
@@ -263,18 +210,18 @@ class PembayaranController extends ProcurementController
             'no_cek_bg' => ['required', 'string', 'max:64'],
             'no_rekening' => ['required', 'string', 'max:32'],
             'nama_rekening' => ['required', 'string', 'max:128'],
-            'total_setoran' => ['required', 'numeric', 'gt:0'],
+            'total_setoran' => ['required', 'numeric', 'decimal:0,6', 'gt:0', 'lt:1000000000000'],
         ];
     }
 
     private function cari(string $id, string $bayarId): array
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->whereIn('nama_status', ['Pembayaran', 'Pengiriman']))->find($id);
         if (! $rencana) {
             return [null, null, ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404)];
         }
 
-        $pembayaran = $rencana->pembayaran()->where('pembayaran_id', $bayarId)->first();
+        $pembayaran = $rencana->pembayaran()->where('pembayaran.pembayaran_id', $bayarId)->first();
         if (! $pembayaran) {
             return [$rencana, null, ApiResponse::fail('Pembayaran tidak ditemukan pada dokumen ini.', 404)];
         }
@@ -323,8 +270,8 @@ class PembayaranController extends ProcurementController
         return [
             'id' => $p->pembayaran_id,
             'pembayaran_id' => $p->pembayaran_id,
-            'judul' => 'Rp ' . Uang::of($p->total_setoran),
-            'subjudul' => $p->no_cek_bg . ' · ' . ($admin && $top ? 'Terkonfirmasi' : 'Menunggu konfirmasi'),
+            'judul' => 'Rp '.Uang::of($p->total_setoran),
+            'subjudul' => $p->no_cek_bg.' · '.($admin && $top ? 'Terkonfirmasi' : 'Menunggu konfirmasi'),
             'tanggal' => $p->tanggal,
             'no_cek_bg' => $p->no_cek_bg,
             'no_rekening' => $p->no_rekening,
@@ -332,8 +279,9 @@ class PembayaranController extends ProcurementController
             'total_setoran' => Uang::of($p->total_setoran),
             'is_confirmation_admin' => $admin,
             'is_confirmation_top' => $top,
+            'terpakai' => $p->pengiriman()->exists(),
             'terkonfirmasi' => $admin && $top,
-            'pencatat' => optional(optional($p->member()->first())->ktp()->first())->nama,
+            'pencatat' => $p->member?->ktp?->nama,
             'lampiran' => self::lampiranArray($p),
         ];
     }
@@ -347,7 +295,7 @@ class PembayaranController extends ProcurementController
                 'id' => $f->file_pembayaran_id,
                 'nama_dokumen' => $f->nama_dokumen,
                 'tanggal_upload' => $f->tanggal_upload,
-                'url' => asset('storage/pembayaran/' . $f->nama_file),
+                'url' => asset('storage/pembayaran/'.$f->nama_file),
                 'is_gambar' => in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'heic'], true),
             ];
         })->values()->all();

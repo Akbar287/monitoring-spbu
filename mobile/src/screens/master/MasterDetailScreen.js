@@ -1,17 +1,22 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Halaman, Button, Card, ErrorState, Loading, Notice, Row } from '../../components/ui';
 import { Kelola } from '../../api/endpoints';
 import { REGISTRY } from '../../master/registry';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, rupiah, tanggalPanjang } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 export default function MasterDetailScreen({ route, navigation }) {
+    const { typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const { resource, id } = route.params;
     const konf = REGISTRY[resource];
+    const kelola = boleh(user, konf.endpoint, true);
 
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -143,27 +148,26 @@ export default function MasterDetailScreen({ route, navigation }) {
                             label="SPBU"
                             value={(data.daftar_spbu || []).map((s) => s.nama_spbu).join(', ') || '-'}
                         />
-                        <Button
+                        {kelola && <Button
                             label="Kelola Jabatan & SPBU"
                             variant="outline"
                             onPress={() => navigation.navigate('MemberRelasi', { id, nama: data.judul })}
-                        />
+                        />}
                     </Card>
                 )}
 
-                <View style={styles.aksi}>
+                {konf.lampiran && (
+                    <Button
+                        label={`Foto & Lampiran${data.jumlah_lampiran ? ` (${data.jumlah_lampiran})` : ''}`}
+                        variant="outline"
+                        onPress={() => navigation.navigate('Lampiran', { jenis: resource, id, judul: data.judul })}
+                    />
+                )}
+                {kelola && <View style={styles.aksi}>
                     <Button
                         label="Ubah Data"
                         onPress={() => navigation.navigate('MasterForm', { resource, mode: 'ubah', id })}
                     />
-
-                    {konf.lampiran && (
-                        <Button
-                            label={`Foto & Lampiran${data.jumlah_lampiran ? ` (${data.jumlah_lampiran})` : ''}`}
-                            variant="outline"
-                            onPress={() => navigation.navigate('Lampiran', { jenis: resource, id, judul: data.judul })}
-                        />
-                    )}
 
                     {konf.foto && (
                         <Button label="Ganti Foto Pegawai" variant="outline" onPress={gantiFoto} loading={proses} />
@@ -174,7 +178,7 @@ export default function MasterDetailScreen({ route, navigation }) {
                     )}
 
                     <Button label={`Hapus ${konf.label}`} variant="danger" onPress={hapus} loading={proses} />
-                </View>
+                </View>}
             </Halaman>
     );
 }
@@ -194,7 +198,7 @@ function formatNilai(nilai, baris) {
     }
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     kartuFoto: { alignItems: 'center' },
@@ -202,4 +206,4 @@ const styles = StyleSheet.create({
     avatarKosong: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
     avatarHuruf: { fontSize: 32, fontWeight: '800', color: colors.primary },
     aksi: { gap: spacing.sm },
-});
+}));

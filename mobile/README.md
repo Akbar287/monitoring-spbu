@@ -1,7 +1,7 @@
 # SPBU 24.345.20 — Aplikasi Mobile
 
 Aplikasi Expo (React Native) untuk pegawai SPBU: **absensi QR + GPS + selfie**
-untuk operator di lapangan, **Procurement** lima tahap untuk pengadaan BBM, dan
+untuk operator di lapangan, **Procurement** untuk pengadaan BBM, dan
 **CRUD Master Data + Konfigurasi** untuk Penanggung Jawab — ditambah beranda,
 jadwal kerja, notifikasi, dan profil.
 
@@ -20,7 +20,8 @@ lihat [../MOBILE_API.md](../MOBILE_API.md).
 | **Detail jadwal** | Rincian shift, riwayat kehadiran, bukti selfie & lokasi, tombol absen |
 | **Absen masuk** | Pindai QR → ambil selfie → kunci titik GPS → kirim |
 | **Absen pulang** | Konfirmasi, lokasi ikut dicatat bila tersedia |
-| **Procurement** | Lima tahap: Perencanaan → Pembelian → Pembayaran → MS2 → Delivery, lengkap dengan baris produk, pajak, bukti bayar, dan dokumen LO |
+| **Procurement** | Kitir untuk subsidi → Perencanaan → MS2 → Pembayaran → Pengiriman → Validasi Penerimaan → Penerimaan Minyak |
+| **Persediaan → Volume Dombak** | Pilih tangki dan parameter untuk melihat grafik volume, volume TC, suhu, tinggi cairan atau air. Tarik ke bawah untuk memperbarui data dari API SPBU. |
 | **Notifikasi** | Daftar, tandai satu / semua sudah dibaca (dibuka dari kartu Beranda) |
 | **Kelola Data** *(khusus PJ)* | **Master Data** — CRUD aset, fasilitas, produk, harga, dombak, payung, dispenser, nozzle, pegawai (termasuk unggah foto) |
 | | **Konfigurasi** — CRUD SPBU, divisi, level, jabatan, hari, jam kerja, tarif pajak |
@@ -33,7 +34,7 @@ lihat [../MOBILE_API.md](../MOBILE_API.md).
 ```bash
 cd mobile
 npm install
-cp .env.example .env      # lalu sesuaikan EXPO_PUBLIC_API_URL
+cp .env.example .env      # opsional saat pertama kali menyiapkan proyek
 npm start
 ```
 
@@ -41,17 +42,19 @@ Scan QR yang muncul dengan **Expo Go**, atau tekan `a` (Android) / `i` (iOS).
 
 ### Mengarahkan ke backend
 
-`EXPO_PUBLIC_API_URL` diisi **tanpa** `/api/v1` — bagian itu ditambahkan
-otomatis oleh `src/api/client.js`.
+Alamat bawaan aplikasi adalah `https://spbu.cloud/api/v1`. Tombol **Tes koneksi ke server**
+di layar masuk memanggil `https://spbu.cloud/api/v1/ping` pada konfigurasi bawaan.
+Untuk pengembangan lokal, atur `EXPO_PUBLIC_API_URL` di `mobile/.env` tanpa
+`/api/v1`. Aplikasi memakai alamat tersebut secara langsung.
 
 | Lingkungan | Nilai |
 |---|---|
 | Emulator Android | `http://10.0.2.2:8000` |
 | Simulator iOS | `http://127.0.0.1:8000` |
 | Perangkat fisik (Expo Go) | `http://<IP-LAN-komputer>:8000` |
-| Produksi | `https://domain-anda.com` |
+| Produksi | `https://spbu.cloud` |
 
-Untuk perangkat fisik, jalankan backend agar bisa diakses dari jaringan:
+Untuk menguji server lokal dari ponsel, jalankan backend di jaringan yang sama.
 
 ```bash
 php artisan serve --host=0.0.0.0 --port=8000
@@ -68,9 +71,9 @@ untuk keperluan lokal tanpa mengganggu APK UAT.
 
 ## Tidak Bisa Login? Cek Ini Dulu
 
-Gejala paling umum: layar login menampilkan *"Tidak dapat terhubung ke server"*.
-Tekan **"Tes koneksi ke server"** di bawah tombol Masuk — pesannya menunjuk
-penyebab konkret. Penyebab tersering, berurutan:
+Tekan **Tes koneksi ke server** di layar masuk. Untuk server utama, pastikan
+koneksi internet aktif dan buka `https://spbu.cloud/api/v1/ping`.
+Jika menggunakan backend lokal, periksa hal berikut.
 
 1. **`EXPO_PUBLIC_API_URL` masih `127.0.0.1`.** Di ponsel, `127.0.0.1` berarti
    *ponsel itu sendiri*, bukan komputer Anda. Isi dengan IP LAN komputer:
@@ -108,6 +111,15 @@ curl http://<IP-LAN>:8000/api/v1/ping
 
 ## Bahasa Rupa
 
+Pilih **Terang**, **Gelap**, atau **Sistem** dari layar masuk atau menu
+**Profil → Tema aplikasi**. Pengguna tanpa izin profil mendapat pilihan
+yang sama di menu **Akun**. Secara bawaan aplikasi mengikuti perangkat.
+Pilihan disimpan di SecureStore dan tetap berlaku setelah keluar akun.
+
+Komponen mengambil palet aktif dari `useTema()`. Untuk gaya yang bergantung
+pada palet, gunakan `buatGaya` di luar komponen dan baca `styles` melalui
+`useTema(gaya)`. Nilai warna dan kontras ada di `src/palet.js`.
+
 Aplikasi **tidak memakai AppBar** React Navigation — seluruh stack disetel
 `headerShown: false`. Judul, tombol kembali, dan aksi menjadi bagian dari
 komponen `Halaman` (`src/components/ui.js`), yang merender pita gradien
@@ -116,23 +128,30 @@ Karena headernya milik halaman, warnanya bisa berbeda per modul.
 
 ```jsx
 <Halaman judul="Detail Pembelian" subjudul={kode} warna="oranye">
-    <Card tone="hijau">…</Card>       {/* kartu lembut + pita aksen kiri */}
+    <Card tone="hijau">…</Card>       {/* kartu putih dengan pita aksen kiri */}
     <Card gradien="biru">…</Card>     {/* kartu penuh warna, teks putih */}
 </Halaman>
 ```
 
-Warna aksen didefinisikan sekali di `src/theme.js` (`aksen`): `indigo`,
+Warna aksen di `src/palet.js` mencakup `indigo`,
 `ungu`, `biru`, `teal`, `hijau`, `oranye`, `merah`, `pink`, `abu` — masing-masing
 punya gradien, warna solid, versi lembut, dan warna teks. Nama tone lama
 (`primary`, `success`, `warning`, `danger`, `muted`, `info`) tetap dikenali.
 
-Warna per modul:
+Komponen `Miniatur` menampilkan hasil render 3D lokal dari `assets/`. Pilihan
+`jenis` mencakup `stasiun`, `mobil` dan `tangki`. Animasi masuk mengikuti
+pengaturan kurangi gerakan di perangkat. Gunakan `IkonTimbul` untuk ikon
+menu berwarna dan `Langit` untuk pola dekoratif di belakang teks putih.
+
+### Warna per modul
 
 | Modul | Warna |
 |---|---|
 | Beranda | indigo |
-| Jadwal & absensi | teal / hijau |
+| Jadwal & absensi | oranye, teal dan hijau |
 | Procurement | oranye (tiap tahap punya warna sendiri) |
+| Persediaan | teal |
+| Validasi penerimaan | ungu |
 | Kelola Data | ungu (tiap resource punya warna sendiri di `registry.js`) |
 | Profil | biru |
 | Notifikasi | merah |
@@ -153,6 +172,7 @@ src/
   auth/AuthContext.js       status login, pemulihan sesi, logout paksa saat 401
   navigation/RootNavigator.js   tab (Beranda/Jadwal/Notifikasi/Profil) + stack
   components/ui.js          Screen, Card, Button, Field, Row, Badge, state kosong/error
+  components/Dimensi.js     Miniatur, IkonTimbul dan Langit
   hooks/useMuat.js          pola muat + pull-to-refresh + error
   master/
     registry.js             definisi 16 resource (9 master + 7 konfigurasi)
@@ -161,9 +181,10 @@ src/
     tahap.js                konfigurasi 5 tahap procurement
   screens/                  satu berkas per layar
   screens/master/           layar generik Kelola Data (Home/List/Detail/Form/Lampiran)
-  screens/procurement/      layar alur pengadaan (Home/List/Dokumen/Pembayaran/MS2/Delivery)
+  screens/procurement/      layar alur pengadaan (Kitir/Perencanaan/MS2/Pembayaran/Pengiriman)
   utils/                    format tanggal & rupiah, GPS, info perangkat
-  theme.js                  palet Stisla (#6777ef) agar seragam dengan web
+  theme.js                  pilihan tema perangkat, gaya dan efek tekan
+  palet.js                  warna, tipografi dan bayangan terang serta gelap
 ```
 
 Aturan yang dijaga:

@@ -42,7 +42,7 @@ Minimal Android 7.0. Aplikasi meminta izin **kamera** (QR absensi & foto) dan
 |---|---|
 | Beranda | Ringkasan shift, jadwal hari ini, notifikasi, angka operasional (PJ/direksi) |
 | Jadwal & Absensi | Daftar jadwal, absen masuk (scan QR + selfie + GPS), absen pulang |
-| Procurement | Perencanaan → Pembelian → Pembayaran → MS2 → Delivery |
+| Procurement | Kitir → Perencanaan → MS2 → Pembayaran → Pengiriman → Validasi Penerimaan → Penerimaan Minyak |
 | Kelola Data *(khusus Penanggung Jawab)* | Master Data (9 resource) & Konfigurasi (7 resource) |
 | Profil | Data pegawai, ganti foto, ganti password |
 
@@ -54,7 +54,7 @@ Ada dua berkas env, sengaja dipisah:
 
 | Berkas | Dipakai kapan | Isi |
 |---|---|---|
-| `.env` | pengembangan lokal (Expo Go / dev build) | bebas — IP LAN, `10.0.2.2`, dsb. |
+| `.env` | Expo Go / dev build | `https://spbu.cloud` atau alamat lokal yang diatur manual |
 | `.env.production` | **otomatis saat build rilis** (`expo export`, `gradlew assembleRelease`) | `https://spbu.cloud` |
 
 `.env.production` menimpa `.env` pada build produksi, jadi mengubah `.env`
@@ -92,6 +92,14 @@ endpoint-nya dengan 403 — jadi tidak bisa ditembus meski URL-nya diketahui.
 Kalau tester merasa menunya kurang, periksa jabatannya di
 **Kelola → Pegawai** (harus dibuka oleh akun berakses penuh). Satu pegawai
 boleh punya lebih dari satu jabatan; cukup salah satunya masuk daftar di atas.
+
+## Pengujian tema
+
+1. Saat pertama kali masuk, pastikan **Sistem** mengikuti mode terang atau gelap perangkat.
+2. Isi username dan ganti tema. Pastikan isian tetap ada dan tombol mudah dibaca.
+3. Pilih **Gelap** di Profil atau Akun. Periksa tab, grafik, formulir, dialog tanggal dan validasi foto.
+4. Tutup dan buka kembali aplikasi. Pastikan pilihan tersimpan. Ulangi dengan **Terang**.
+5. Kembali ke **Sistem**, ubah tampilan perangkat, dan periksa perubahan saat kembali ke aplikasi.
 
 ## Catatan tampilan: Android edge-to-edge
 
@@ -161,3 +169,16 @@ php artisan migrate --path=database/migrations/2026_08_13_000002_repair_bigint_i
 - [ ] Aktifkan minify/shrink untuk memperkecil ukuran.
 - [ ] Tinjau kembali otorisasi API — di luar modul Kelola Data, endpoint hanya
       dijaga autentikasi (lihat ARCHITECTURE.md §5).
+
+## Pengujian pengadaan dan bukti penerimaan
+
+Gunakan akun dan dokumen uji. Periksa izin di tab Mobile pada Konfigurasi → Role & Permission.
+
+1. Tambahkan alokasi subsidi di Kitir. Coba rencanakan melebihi sisa, kemudian simpan volume yang valid. Uji produk nonsubsidi tanpa Kitir.
+2. Setujui rencana. Pilih shift setiap produk di MS2, buat kode SMS, lalu lanjutkan ke pembayaran.
+3. Gunakan akun Administrasi dan Top Manajemen untuk mengonfirmasi pembayaran. Periksa antrean pengiriman setelah konfirmasi kedua.
+4. Bagi produk ke truk. Unggah LO per muatan. Pastikan pengiriman belum bisa diselesaikan sebelum kedua konfirmasi.
+5. Pilih LO dari Validasi Penerimaan. Uji kamera, galeri, catatan saja setelah foto ada, penggantian foto dan koneksi terputus. Periksa bukti yang sama dari web.
+6. Pastikan foto opsional tidak menghalangi penerimaan. Foto wajib untuk satu LO tidak boleh membuka LO lain.
+7. Uji Tolak, Lihat dan Kelola secara terpisah. Petugas dengan Kelola Validasi dan Tolak Penerimaan dapat mengunggah foto tanpa mengakses bongkar.
+8. Sesudah penerimaan, buka pengiriman yang selesai. Arsip hanya dapat dibaca.

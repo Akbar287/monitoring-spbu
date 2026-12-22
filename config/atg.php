@@ -1,7 +1,9 @@
 <?php
 
+$url = rtrim(trim((string) env('ATG_URL')), '/');
+
 return [
-    'base_url' => env('ATG_API_URL', 'https://atg.spbu.cloud/api'),
+    'base_url' => $url === '' ? null : $url.'/api',
 
     'tanks' => [
         1 => ['product' => 5, 'name' => 'Pertamax'],

@@ -25,6 +25,43 @@ class Navigation
      */
     public static function for(?string $level): array
     {
+        $access = app(MenuAccess::class);
+        $admin = MenuAccess::administrator(auth()->user());
+        $menus = self::base($access->active() ? Peran::SUPER_ADMIN : $level);
+        if ($admin) {
+            $config = ['label' => 'Role & Permission', 'url' => route('role-permission.index')];
+            $index = array_search(url('/konfigurasi'), array_column($menus, 'url'), true);
+            if ($index === false) {
+                $menus[] = ['label' => 'Konfigurasi', 'icon' => 'wrench', 'url' => url('/konfigurasi'), 'children' => [$config]];
+            } else {
+                $menus[$index]['children'][] = $config;
+            }
+        }
+        if (! $access->active()) {
+            return $menus;
+        }
+
+        $visible = [];
+        foreach ($menus as $item) {
+            if (isset($item['children'])) {
+                if ($item['url'] === url('/procurement')) {
+                    array_splice($item['children'], 3, 0, [['label' => 'Pembelian', 'url' => route('pembelian.index')]]);
+                }
+                $item['children'] = $access->filter($item['children']);
+                if (! $item['children']) {
+                    continue;
+                }
+            } elseif (! $access->filter([$item])) {
+                continue;
+            }
+            $visible[] = $item;
+        }
+
+        return $visible;
+    }
+
+    public static function base(?string $level): array
+    {
         $pengelola = in_array($level, Peran::PENGELOLA, true);
         $direksi = in_array($level, Peran::DIREKSI, true);
         $operator = $level === Peran::OPERATOR;
@@ -62,6 +99,7 @@ class Navigation
                 $stok[] = ['label' => 'Monitoring Stok', 'url' => url('/stok/monitoring')];
             }
             $stok[] = ['label' => 'Volume Dombak', 'url' => route('volume-dombak.index')];
+            $stok[] = ['label' => 'Validasi Penerimaan', 'url' => route('validasi-penerimaan.index')];
             $stok[] = ['label' => 'Penerimaan BBM', 'url' => url('/stok/penerimaan')];
             $stok[] = ['label' => 'Stok Taking', 'url' => url('/stok/stok-taking')];
             $stok[] = ['label' => 'Stok Transfer', 'url' => url('/stok/stok-transfer')];

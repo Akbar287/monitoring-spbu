@@ -27,6 +27,7 @@ services:
       APP_KEY: "${APP_KEY:?APP_KEY wajib diisi di .env}"
       APP_DEBUG: "${APP_DEBUG:-false}"
       APP_URL: "${APP_URL:?APP_URL wajib diisi di .env}"
+      ATG_URL: "${ATG_URL:-http://172.17.0.1:8080}"
       LOG_CHANNEL: "${LOG_CHANNEL:-stack}"
       LOG_LEVEL: "${LOG_LEVEL:-info}"
 

@@ -10,6 +10,7 @@ use App\Models\JenisLosses;
 use App\Models\Penerimaan;
 use App\Models\TypeDokumenStok;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,11 +25,12 @@ class PenerimaanController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax() && ! $request->inertia()) {
-            $data = FileLo::select('file_lo.*', 'pengiriman.tanggal')->join('pengiriman', 'pengiriman.pengiriman_id', 'file_lo.pengiriman_id')->where('pengiriman.is_confirmation_top', 1)->where('pengiriman.is_confirmation_admin', 1)->where('pengiriman.is_done', 1)->leftJoin('penerimaan', 'penerimaan.file_lo_id', 'file_lo.file_lo_id')->whereNull('penerimaan.file_lo_id')->get();
+            $data = FileLo::siapDiterima()->select('file_lo.*', 'pengiriman.tanggal')
+                ->join('pengiriman', 'pengiriman.pengiriman_id', 'file_lo.pengiriman_id')->with('produk')->get();
             return DataTables::of($data)
                 ->addIndexColumn()
                 ->addColumn('nama_produk', function ($row) {
-                    $actionBtn = $row->produk()->first()->nama_produk;
+                    $actionBtn = $row->produk->nama_produk;
                     return $actionBtn;
                 })
                 ->addColumn('jumlah', function ($row) {
@@ -48,7 +50,8 @@ class PenerimaanController extends Controller
         return Inertia::render('Table/Index', [
             'title' => 'Penerimaan BBM',
             'breadcrumbs' => [['label' => 'Manajemen Persediaan', 'url' => route('menu.stok')]],
-            'headerActions' => [['label' => 'Verifikasi', 'url' => route('penerimaan.verifikasi'), 'color' => 'warning', 'icon' => 'check-double'], ['label' => 'Riwayat', 'url' => route('penerimaan.riwayat'), 'color' => 'info', 'icon' => 'history']],
+            'headerActions' => [['label' => 'Validasi Penerimaan', 'url' => route('validasi-penerimaan.index'), 'color' => 'success', 'icon' => 'camera'],
+                ['label' => 'Verifikasi', 'url' => route('penerimaan.verifikasi'), 'color' => 'warning', 'icon' => 'check-double'], ['label' => 'Riwayat', 'url' => route('penerimaan.riwayat'), 'color' => 'info', 'icon' => 'history']],
             'table' => [
                 'url' => $request->url(),
                 'columns' => [
@@ -222,13 +225,25 @@ class PenerimaanController extends Controller
             'backUrl' => route('penerimaan.riwayat'),
             'fields' => $this->penerimaanShowFields($penerimaan),
             'actions' => [
+                ['label' => 'Foto Validasi', 'url' => route('validasi-penerimaan.show', $penerimaan->file_lo_id), 'color' => 'primary', 'icon' => 'camera'],
                 ['label' => 'Dokumen', 'url' => route('penerimaan.file.riwayat.index', $penerimaan->penerimaan_id), 'color' => 'info', 'icon' => 'folder-open'],
             ],
         ]);
     }
 
+    private function periksaValidasi(FileLo $fileLo): ?RedirectResponse
+    {
+        abort_unless(FileLo::menungguPenerimaan()->whereKey($fileLo)->exists(), 409);
+
+        return $fileLo->fotoWajibLengkap() ? null : redirect()->route('validasi-penerimaan.show', $fileLo);
+    }
+
     public function show(FileLo $fileLo)
     {
+        if ($redirect = $this->periksaValidasi($fileLo)) {
+            return $redirect;
+        }
+
         $dombak = $fileLo->produk()->first()->stok_inventory()->first()->stok_inventory_dombak()->get();
         $jamKerja = JamKerja::get();
 
@@ -274,14 +289,18 @@ class PenerimaanController extends Controller
 
     public function store(Request $request, FileLo $fileLo)
     {
-        // $request->validate([
-        //     'dombak_id' => ['required'],
-        //     'tanggal' => ['required'],
-        //     'jam_kerja_id' => ['required'],
-        //     'tinggi_dombak_sebelumnya' => ['required'],
-        //     'tinggi_dombak_setelahnya' => ['required'],
-        // ]);
+        return DB::transaction(function () use ($request, $fileLo) {
+            $lo = FileLo::lockForUpdate()->findOrFail($fileLo->getKey());
+            if ($redirect = $this->periksaValidasi($lo)) {
+                return $redirect;
+            }
 
+            return $this->simpanPenerimaan($request, $lo);
+        });
+    }
+
+    private function simpanPenerimaan(Request $request, FileLo $fileLo)
+    {
         $typeDokumenGRP = TypeDokumenStok::where('type_movement', 'Good Receive Penerimaan')->first();
         $typeDokumenST = TypeDokumenStok::where('type_movement', 'Stok Taking Good Receive Penerimaan')->first();
         $typeReveivePenyesuaian = TypeDokumenStok::select('type_dokumen_stok_id')->where('type_movement', 'Stok Taking Good Receive Penyesuaian')->first();
@@ -560,6 +579,7 @@ class PenerimaanController extends Controller
         $isPJ = Peran::pengelola();
 
         $actions = [
+            ['label' => 'Foto Validasi', 'url' => route('validasi-penerimaan.show', $penerimaan->file_lo_id), 'color' => 'primary', 'icon' => 'camera'],
             ['label' => 'Dokumen', 'url' => route($dokumenRoute, $penerimaan->penerimaan_id), 'color' => 'info', 'icon' => 'folder-open'],
         ];
         if ($ds && ! $ds->is_confirmation && $isPJ) {

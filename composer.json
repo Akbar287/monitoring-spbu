@@ -19,6 +19,7 @@
         "maatwebsite/excel": "^3.1",
         "moh4mmad/request-validation-generator": "^1.0",
         "simplesoftwareio/simple-qrcode": "^4.2",
+        "spatie/laravel-permission": "^6.0",
         "yajra/laravel-datatables-oracle": "^10.6"
     },
     "require-dev": {

@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
@@ -5,10 +7,12 @@ import { Badge, Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row, 
 import { Totalisator } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, tanggalPanjang } from '../../utils/format';
-import { spacing, typography } from '../../theme';
+import { spacing, useTema } from '../../theme';
 
 /** Detail satu shift totalisator: isi angka akhir, konfirmasi, hapus. */
 export default function TotalisatorDetailScreen({ route, navigation }) {
+    const { typography } = useTema();
+    const kelola = boleh(useAuth().user, 'totalisator', true);
     const { id } = route.params;
     const [akhir, setAkhir] = useState('');
     const [proses, setProses] = useState(false);
@@ -65,7 +69,7 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
         return Number.isFinite(a - b) && a >= b ? (a - b).toFixed(6) : '0.000000';
     }
 
-    const bolehUbah = !data.is_confirmation;
+    const bolehUbah = kelola && !data.is_confirmation;
     const literPratinjau = hitungLiter();
 
     return bungkus(

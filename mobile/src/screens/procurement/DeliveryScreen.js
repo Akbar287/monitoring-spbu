@@ -1,150 +1,80 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Halaman, Badge, Button, Card, ErrorState, Loading, Notice, Row } from '../../components/ui';
+import { Text } from 'react-native';
+import { Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { Procurement } from '../../api/endpoints';
+import { useProses } from '../../hooks/useProses';
 import { useMuat } from '../../hooks/useMuat';
-import { desimal6, tanggalPendek } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { liter } from '../../utils/format';
+import { useTema } from '../../theme';
+import SelectField from '../../components/SelectField';
+import { Image } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
-/** Tahap 5 — pengiriman & dokumen LO. */
 export default function DeliveryScreen({ route, navigation }) {
+    const { typography } = useTema();
     const { id } = route.params;
-    const [proses, setProses] = useState(false);
-    const [pesan, setPesan] = useState(null);
-
-    const { data, memuat, error, muatUlang } = useMuat(
-        useCallback(() => Procurement.delivery.detail(id), [id])
-    );
-
+    const { user } = useAuth();
+    const kelola = boleh(user, 'procurement/delivery', true);
+    const validasi = boleh(user, 'persediaan/validasi-penerimaan');
+    const { data, error, muatUlang } = useMuat(useCallback(() => Procurement.delivery.detail(id), [id]));
+    const { pastikan, sibuk } = useProses();
     useFocusEffect(useCallback(() => { muatUlang({ segarkan: true }); }, [muatUlang]));
-
-    if (memuat && !data) return <Halaman judul="Detail Pengiriman" subjudul={data?.no_pol} warna="oranye"><Loading /></Halaman>;
-    if (error && !data) {
-        return <Halaman judul="Detail Pengiriman" subjudul={data?.no_pol} warna="oranye"><ErrorState pesan={error.message} onCoba={muatUlang} /></Halaman>;
-    }
-
-    const jalankan = async (fn, sukses) => {
-        setProses(true);
-        setPesan(null);
-        try {
-            await fn();
-            setPesan({ tone: 'success', teks: sukses });
-            await muatUlang({ segarkan: true });
-        } catch (e) {
-            setPesan({ tone: 'danger', teks: e.message });
-        } finally {
-            setProses(false);
-        }
+    const buka = (screen, params) => navigation.navigate('PersediaanTab', { screen, params, initial: false });
+    const sisa = data?.items.filter(i => !i.diunggah).length;
+    const editor = kelola && data?.editor;
+    const konfirmasi = peran => {
+        const label = (data[peran] ? 'Batalkan konfirmasi ' : 'Konfirmasi ') + (peran === 'admin' ? 'Admin' : 'Top Manajemen');
+        return <Button key={peran} label={label} variant="outline" disabled={sibuk}
+            onPress={() => pastikan(label + '?', async () => {
+                await Procurement.delivery.konfirmasi(id, peran, !data[peran]);
+                await muatUlang();
+            })} />;
     };
-
-    const kal = data.kalkulasi || {};
-
-    return (
-        <Halaman judul="Detail Pengiriman" subjudul={data?.no_pol} warna="oranye">
-                {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
-
-                <Card>
-                    <View style={styles.barisAtas}>
-                        <Text style={typography.heading}>{data.no_do || 'Tanpa DO'}</Text>
-                        <Badge label={data.is_done ? 'Selesai' : 'Berjalan'} tone={data.is_done ? 'success' : 'warning'} />
-                    </View>
-                    <Row label="No. Polisi" value={data.no_pol} />
-                    <Row label="Tanggal" value={tanggalPendek(data.tanggal)} />
-                    <Row label="Supir" value={(data.supir || []).join(', ') || '-'} />
-                    <Row label="Pembawa" value={data.pembawa} />
-                    <Row label="Konfirmasi Admin" value={data.is_confirmation_admin ? 'Sudah' : 'Belum'} />
-                    <Row label="Konfirmasi Top" value={data.is_confirmation_top ? 'Sudah' : 'Belum'} />
-                    {!!data.catatan && <Row label="Catatan" value={data.catatan} />}
-                </Card>
-
-                <Card>
-                    <View style={styles.barisAtas}>
-                        <Text style={typography.heading}>Dokumen LO</Text>
-                        <Text style={typography.caption}>{kal.jumlah_lo ?? 0} berkas</Text>
-                    </View>
-
-                    {(data.lo || []).length === 0 ? (
-                        <Text style={typography.muted}>Belum ada dokumen LO diunggah.</Text>
-                    ) : (
-                        data.lo.map((lo) => (
-                            <View key={lo.id} style={styles.kotak}>
-                                <View style={styles.barisAtas}>
-                                    <Text style={styles.produk}>{lo.produk}</Text>
-                                    {lo.sudah_diterima && <Badge label="Sudah diterima" tone="success" />}
-                                </View>
-                                <View style={styles.loBaris}>
-                                    <Image source={{ uri: lo.url }} style={styles.thumb} />
-                                    <View style={styles.loInfo}>
-                                        <Row label="Kuantitas" value={`${desimal6(lo.jumlah)} ${lo.satuan_jumlah}`} />
-                                        <Row label="No. Faktur" value={lo.no_faktur} />
-                                        <Row label="No. LO" value={lo.no_lo} />
-                                        <Row label="Diunggah" value={tanggalPendek(lo.tanggal_upload)} />
-                                    </View>
-                                </View>
-                                {!lo.sudah_diterima && (
-                                    <Pressable
-                                        hitSlop={8}
-                                        style={styles.hapus}
-                                        onPress={() => Alert.alert('Hapus LO?', `${lo.no_lo} akan dihapus.`, [
-                                            { text: 'Batal', style: 'cancel' },
-                                            {
-                                                text: 'Hapus',
-                                                style: 'destructive',
-                                                onPress: () => jalankan(() => Procurement.delivery.lo.hapus(id, lo.id), 'Dokumen LO dihapus.'),
-                                            },
-                                        ])}
-                                    >
-                                        <Text style={styles.hapusTeks}>Hapus LO</Text>
-                                    </Pressable>
-                                )}
-                            </View>
-                        ))
-                    )}
-
-                    <Row label="Total kuantitas LO" value={desimal6(kal.total_kuantitas)} valueStyle={styles.tebal} />
-
-                    {!data.is_done && (
-                        <Button label="Unggah Dokumen LO" variant="outline"
-                            onPress={() => navigation.navigate('LoForm', { id })} />
-                    )}
-                </Card>
-
-                {!data.is_done && (
-                    <View style={styles.aksi}>
-                        {!data.is_confirmation_admin && (
-                            <Button label="Konfirmasi Admin" variant="outline" loading={proses}
-                                onPress={() => jalankan(() => Procurement.delivery.konfirmasi(id, 'admin', true), 'Dikonfirmasi Admin.')} />
-                        )}
-                        {!data.is_confirmation_top && (
-                            <Button label="Konfirmasi Top Manajemen" variant="outline" loading={proses}
-                                onPress={() => jalankan(() => Procurement.delivery.konfirmasi(id, 'top', true), 'Dikonfirmasi Top Manajemen.')} />
-                        )}
-                        <Button label="Tandai Pengiriman Selesai" variant="success" loading={proses}
-                            onPress={() => jalankan(() => Procurement.delivery.selesai(id), 'Pengiriman selesai.')} />
-                    </View>
-                )}
-
-                {data.is_done && (
-                    <Notice tone="success">
-                        Pengiriman selesai. Dokumen LO siap dipakai pada modul Penerimaan BBM.
-                    </Notice>
-                )}
-            </Halaman>
-    );
+    return <Halaman judul="Pengiriman" subjudul={data?.no_pol} warna="biru">
+        {error ? <ErrorState pesan={error.message} onCoba={muatUlang} /> : !data ? <Loading /> : <>
+            <Card gradien="biru">
+                <Row terang label="Nomor DO" value={data.no_do || '—'} />
+                <Row terang label="Tanggal" value={data.tanggal} />
+                <Row terang label="Dokumen LO" value={(data.items.length - sisa) + ' / ' + data.items.length} />
+                {!!data.catatan && <Row terang label="Catatan" value={data.catatan} />}
+            </Card>
+            {data.items.map(item => <Card key={item.id}>
+                <Row label={item.produk} value={liter(item.jumlah)} />
+                {item.diunggah ? <>
+                    <Row label="LO / Faktur" value={item.no_lo + ' / ' + item.no_faktur} />
+                    <Image source={{ uri: item.url }} style={{ width: '100%', height: 160, borderRadius: 12 }} resizeMode="contain" />
+                    {editor && <Button variant="danger" label="Hapus dokumen LO" disabled={sibuk}
+                        onPress={() => pastikan('Hapus dokumen dan pertahankan alokasi?', async () => {
+                            await Procurement.delivery.lo.hapus(id, item.id);
+                            await muatUlang();
+                        })} />}
+                    {data.selesai && validasi && <Button label={item.diterima ? 'Lihat arsip validasi' : 'Validasi penerimaan'}
+                        onPress={() => buka('Bukti', { id: item.id })} />}
+                </> : <Text style={typography.caption}>Menunggu unggahan LO</Text>}
+            </Card>)}
+            {editor && sisa > 0 && <Button label="Unggah dokumen LO" onPress={() => navigation.navigate('LoForm', { id })} />}
+            <Card>
+                <Row label="Admin" value={data.admin ? 'Disetujui' : 'Menunggu'} />
+                <Row label="Top Manajemen" value={data.top ? 'Disetujui' : 'Menunggu'} />
+                {kelola && !data.selesai && !sisa && data.items.length > 0 && <>
+                    {data.boleh_admin && konfirmasi('admin')}
+                    {data.boleh_top && konfirmasi('top')}
+                    {data.admin && data.top && <Button label="Selesaikan pengiriman" variant="success" disabled={sibuk}
+                        onPress={() => pastikan('Selesaikan pengiriman?', async () => {
+                            await Procurement.delivery.selesai(id);
+                            await muatUlang();
+                            if (validasi) buka('Validasi', { pengiriman: id });
+                        })} />}
+                </>}
+                {data.selesai && <Notice tone="success">Pengiriman selesai. Foto wajib diperiksa per LO sebelum penerimaan.</Notice>}
+            </Card>
+            {editor && sisa === data.items.length && <Button label="Batalkan alokasi truk" variant="danger" disabled={sibuk}
+                onPress={() => pastikan('Kembalikan muatan ke antrean?', async () => {
+                    await Procurement.delivery.hapus(id);
+                    navigation.goBack();
+                })} />}
+        </>}
+    </Halaman>;
 }
-
-const styles = StyleSheet.create({
-    screen: { flex: 1, backgroundColor: colors.background },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-    barisAtas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-    kotak: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, backgroundColor: colors.background },
-    loBaris: { flexDirection: 'row', gap: spacing.md },
-    loInfo: { flex: 1 },
-    thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: colors.border },
-    produk: { fontSize: 15, fontWeight: '700', color: colors.text },
-    tebal: { fontWeight: '800', color: colors.primaryDark },
-    hapus: { alignSelf: 'flex-end' },
-    hapusTeks: { color: colors.danger, fontSize: 12, fontWeight: '600' },
-    aksi: { gap: spacing.sm },
-});

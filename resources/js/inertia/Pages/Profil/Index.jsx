@@ -4,7 +4,7 @@ import AppLayout from '../../Layouts/AppLayout';
 
 // Halaman lihat profil (port dari auth/profil.blade.php ke Inertia).
 export default function Index({ title, avatar, role, fields, editUrl, passwordUrl, uploadAvatarUrl, homeUrl }) {
-    const { urls, flash } = usePage().props;
+    const { urls, flash, auth } = usePage().props;
     const fileInputRef = useRef(null);
     const uploadForm = useForm({ avatar: null });
     const [previewUrl, setPreviewUrl] = useState(null);
@@ -99,16 +99,18 @@ export default function Index({ title, avatar, role, fields, editUrl, passwordUr
                                                 src={avatar}
                                                 alt="avatar"
                                             />
-                                            <input
-                                                ref={fileInputRef}
-                                                type="file"
-                                                className="d-none"
-                                                accept="image/jpeg,image/png,image/webp,image/bmp"
-                                                onChange={selectAvatar}
-                                            />
-                                            <button type="button" className="btn btn-primary mt-3" onClick={openFilePicker}>
-                                                <i className="fas fa-camera mr-1"></i> Upload Foto
-                                            </button>
+                                            {!auth?.readOnly && <>
+                                                <input
+                                                    ref={fileInputRef}
+                                                    type="file"
+                                                    className="d-none"
+                                                    accept="image/jpeg,image/png,image/webp,image/bmp"
+                                                    onChange={selectAvatar}
+                                                />
+                                                <button type="button" className="btn btn-primary mt-3" onClick={openFilePicker}>
+                                                    <i className="fas fa-camera mr-1"></i> Upload Foto
+                                                </button>
+                                            </>}
                                             {uploadForm.errors.avatar && (
                                                 <div className="invalid-feedback d-block mt-2">{uploadForm.errors.avatar}</div>
                                             )}
@@ -130,12 +132,14 @@ export default function Index({ title, avatar, role, fields, editUrl, passwordUr
                                     <Link href={homeUrl} className="btn btn-primary">
                                         <i className="fas fa-arrow-left mr-1"></i> Kembali
                                     </Link>
-                                    <Link href={passwordUrl} className="btn btn-info">
-                                        <i className="fas fa-lock mr-1"></i> Ubah Password
-                                    </Link>
-                                    <Link href={editUrl} className="btn btn-success">
-                                        <i className="fas fa-pen mr-1"></i> Ubah
-                                    </Link>
+                                    {!auth?.readOnly && <>
+                                        <Link href={passwordUrl} className="btn btn-info">
+                                            <i className="fas fa-lock mr-1"></i> Ubah Password
+                                        </Link>
+                                        <Link href={editUrl} className="btn btn-success">
+                                            <i className="fas fa-pen mr-1"></i> Ubah
+                                        </Link>
+                                    </>}
                                 </div>
                             </div>
                         </div>

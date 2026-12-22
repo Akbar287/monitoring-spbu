@@ -1,3 +1,5 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { Halaman } from '../../components/ui';
 import { Persediaan } from '../../api/endpoints';
@@ -10,6 +12,7 @@ const PILIHAN = [
 ];
 
 export default function StokTakingScreen({ navigation }) {
+    const { user } = useAuth();
     const [segmen, setSegmen] = useState('belum');
 
     const ambil = useCallback(
@@ -33,7 +36,7 @@ export default function StokTakingScreen({ navigation }) {
                 }}
                 onTekan={(item) => navigation.navigate('StokTakingDetail', { id: item.id })}
             />
-            <Fab onPress={() => navigation.navigate('StokTakingForm')} />
+            {boleh(user, 'persediaan/stok-taking', true) && <Fab onPress={() => navigation.navigate('StokTakingForm')} />}
         </Halaman>
     );
 }

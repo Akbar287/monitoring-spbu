@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Ramsey\Uuid\Uuid;
 
 class ValidasiPenerimaan extends Model
 {
@@ -27,6 +29,16 @@ class ValidasiPenerimaan extends Model
         'nama_dokumen',
         'catatan'
     ];
+
+    public function path(): string
+    {
+        return 'validasi-penerimaan/'.$this->file_lo_id.'/'.basename($this->nama_file);
+    }
+
+    public function tersedia(): bool
+    {
+        return $this->nama_file !== '' && Storage::disk('local')->exists($this->path());
+    }
 
     public function validasi_penerimaan_components () {
         return $this->belongsTo(ValidasiPenerimaanComponents::class, 'validasi_penerimaan_components_id', 'validasi_penerimaan_components_id');

@@ -83,7 +83,7 @@ class JadwalAbsensiController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Jadwal & Absensi',
             'description' => 'Komposisi status presensi, penjadwalan, dan tren kehadiran pegawai.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

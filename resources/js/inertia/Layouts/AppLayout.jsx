@@ -108,6 +108,7 @@ export default function AppLayout({ title, children }) {
     const { auth, navigation, urls, flash, spa } = page.props;
     const current = pathOf(page.url);
     const spaRoutes = spa?.routes || [];
+    const allowed = key => !auth?.permissions || !!auth.permissions[key];
     const [rail, setRail] = useState(getInitialRail);
     const [desktop, setDesktop] = useState(() => window.innerWidth > MOBILE_BP);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -286,12 +287,12 @@ export default function AppLayout({ title, children }) {
                         </button>
                         {userMenu && (
                             <div className="sb-user-menu">
-                                <a href={urls.profil} className="sb-user-item">
+                                {allowed('profil') && <a href={urls.profil} className="sb-user-item">
                                     <i className="fas fa-user"></i> Profil Saya
-                                </a>
-                                <a href={urls.notifikasi} className="sb-user-item">
+                                </a>}
+                                {allowed('notifikasi') && <a href={urls.notifikasi} className="sb-user-item">
                                     <i className="fas fa-bell"></i> Notifikasi
-                                </a>
+                                </a>}
                                 <div className="sb-user-sep"></div>
                                 <a href={urls.logout} onClick={logout} className="sb-user-item danger">
                                     <i className="fas fa-arrow-right-from-bracket"></i> Keluar
@@ -311,11 +312,14 @@ export default function AppLayout({ title, children }) {
                         <strong>{current === pathOf(urls.home) ? 'Dashboard' : 'Monitoring SPBU'}</strong>
                         <MenuSearch navigation={navigation} />
                         <ThemeSwitch />
-                        <a href={urls.notifikasi} className="bar-icon" aria-label="Notifikasi"><i className="far fa-bell" /></a>
+                        {allowed('notifikasi') && <a href={urls.notifikasi} className="bar-icon" aria-label="Notifikasi"><i className="far fa-bell" /></a>}
                     </header>
                     <div className="app-content">
                         <section className="section">
                             {flash?.msg && <div dangerouslySetInnerHTML={{ __html: flash.msg }} />}
+                            {auth?.readOnly && <div className="alert alert-info" role="status">
+                                <i className="fas fa-eye mr-2" /> Anda memiliki akses lihat saja untuk menu ini.
+                            </div>}
                             {children}
                         </section>
                         <footer className="app-foot">

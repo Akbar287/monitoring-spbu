@@ -7,10 +7,11 @@ import TimeField from '../../components/TimeField';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
-import { typography } from '../../theme';
+import { useTema } from '../../theme';
 
 /** Pindahkan BBM antar dombak berproduk sama. */
 export default function StokTransferFormScreen({ navigation }) {
+    const { typography } = useTema();
     const { ambil: ambilOpsi } = useOpsi();
 
     const [dombakList, setDombakList] = useState(null);

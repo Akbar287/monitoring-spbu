@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Card, Halaman } from '../components/ui';
 import DaftarData from '../components/DaftarData';
 import DateField from '../components/DateField';
 import { BadgeMode } from './BerandaScreen';
 import { Jadwal } from '../api/endpoints';
 import { jamSingkat, tanggalPendek } from '../utils/format';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 const STATUS = [
     { key: 'semua', label: 'Semua' },
@@ -19,6 +19,7 @@ const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(),
 const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
 
 export default function JadwalScreen({ navigation }) {
+    const { typography, styles } = useTema(gaya);
     const [status, setStatus] = useState('semua');
     const [dari, setDari] = useState(awalBulan());
     const [sampai, setSampai] = useState(akhirBulan());
@@ -75,14 +76,14 @@ export default function JadwalScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     chipBaris: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.sm },
     chip: {
         paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface,
     },
-    chipAktif: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipAktif: { backgroundColor: colors.terpilih, borderColor: colors.terpilih },
     chipTeks: { fontSize: 12, color: colors.textMuted, fontWeight: '700' },
     chipTeksAktif: { color: '#fff' },
     baris: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-});
+}));

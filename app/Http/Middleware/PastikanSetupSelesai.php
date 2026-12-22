@@ -50,6 +50,11 @@ class PastikanSetupSelesai
             }
         }
 
+        $access = app(\App\Support\MenuAccess::class);
+        if ($access->active() && ! $access->allows($request->user(), 'Web', 'setup')) {
+            return $next($request);
+        }
+
         return redirect()->route('setup.index');
     }
 

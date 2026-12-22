@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Halaman, Button, Card, Field, Notice } from '../../components/ui';
 import DateField from '../../components/DateField';
 import { Procurement } from '../../api/endpoints';
 import { rupiah6 } from '../../utils/format';
-import { colors, spacing } from '../../theme';
+import { spacing, buatGaya } from '../../theme';
 
 export default function PembayaranFormScreen({ route, navigation }) {
     const { id, bayar, sisa } = route.params;
@@ -86,8 +86,8 @@ function bersih(nilai) {
     return t.includes('.') ? t.replace(/0+$/, '').replace(/\.$/, '') : t;
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-});
+}));

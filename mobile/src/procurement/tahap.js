@@ -1,32 +1,36 @@
 import { Procurement } from '../api/endpoints';
 
 /**
- * Konfigurasi lima tahap Procurement. Layar daftar bersifat generik dan
+ * Konfigurasi alur Procurement. Layar daftar bersifat generik dan
  * membaca definisi dari sini; layar detail tetap khusus per tahap karena
  * aksinya berbeda-beda.
  */
 export const TAHAP = {
+    kitir: {
+        label: 'Kitir', deskripsi: 'Alokasi produk subsidi', ikon: 'calendar-outline', warna: 'teal',
+        daftar: params => Procurement.kitir.daftar(params), layarDetail: 'Kitir', layarTambah: 'Kitir',
+    },
     perencanaan: {
         label: 'Perencanaan',
         ikon: 'clipboard-outline',
         warna: 'indigo',
-        deskripsi: 'Purchase Requisition',
+        deskripsi: 'Produk, volume, dan harga beli',
         daftar: (params) => Procurement.perencanaan.daftar(params),
         layarDetail: 'Dokumen',
-        bisaTambah: true,
+        layarTambah: 'RencanaBaru',
         filter: [
             { key: 'aktif', label: 'Aktif' },
             { key: 'ditolak', label: 'Ditolak' },
             { key: 'semua', label: 'Semua' },
         ],
     },
-    pembelian: {
-        label: 'Pembelian',
-        ikon: 'cart-outline',
-        warna: 'ungu',
-        deskripsi: 'Purchase Order & pajak',
-        daftar: (params) => Procurement.pembelian.daftar(params),
-        layarDetail: 'Dokumen',
+    ms2: {
+        label: 'MS2',
+        ikon: 'swap-horizontal-outline',
+        warna: 'oranye',
+        deskripsi: 'Shift produk dan kode SMS',
+        daftar: (params) => Procurement.ms2.daftar(params),
+        layarDetail: 'Ms2',
     },
     pembayaran: {
         label: 'Pembayaran',
@@ -36,17 +40,8 @@ export const TAHAP = {
         daftar: (params) => Procurement.pembayaran.daftar(params),
         layarDetail: 'Pembayaran',
     },
-    ms2: {
-        label: 'MS2',
-        ikon: 'swap-horizontal-outline',
-        warna: 'oranye',
-        deskripsi: 'Alokasi stok Pertamina',
-        daftar: (params) => Procurement.ms2.daftar(params),
-        layarDetail: 'Ms2',
-        bisaTambah: true,
-    },
     delivery: {
-        label: 'Delivery',
+        label: 'Pengiriman',
         ikon: 'bus-outline',
         warna: 'biru',
         deskripsi: 'Pengiriman & dokumen LO',
@@ -57,6 +52,14 @@ export const TAHAP = {
             { key: 'selesai', label: 'Selesai' },
             { key: 'semua', label: 'Semua' },
         ],
+    },
+    pembelian: {
+        label: 'Pembelian lama',
+        ikon: 'cart-outline',
+        warna: 'ungu',
+        deskripsi: 'Tinjau dokumen sebelum migrasi',
+        daftar: (params) => Procurement.pembelian.daftar(params),
+        layarDetail: 'Dokumen',
     },
 };
 

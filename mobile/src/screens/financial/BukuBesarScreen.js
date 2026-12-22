@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Card, EmptyState, ErrorState, Halaman, Loading, Row, SectionTitle } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import { Financial } from '../../api/endpoints';
 import { akuntansi, tanggalPendek } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { useTema, buatGaya } from '../../theme';
 
 const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
 const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
 
 /** Buku besar satu akun: saldo awal, mutasi per jurnal, saldo berjalan. */
 export default function BukuBesarScreen() {
+    const { typography, styles } = useTema(gaya);
     const [akun, setAkun] = useState([]);
     const [coaId, setCoaId] = useState('');
     const [dari, setDari] = useState(awalBulan());
@@ -81,9 +82,9 @@ export default function BukuBesarScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     kodeTerang: { fontSize: 12, fontWeight: '800', color: 'rgba(255,255,255,0.85)', letterSpacing: 1 },
     namaTerang: { fontSize: 20, fontWeight: '800', color: '#fff' },
     baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     nomor: { fontSize: 13, fontWeight: '800', color: colors.primary },
-});
+}));

@@ -1,12 +1,14 @@
+import { useAuth } from '../../auth/AuthContext';
+import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Halaman, Badge, Button, Card, ErrorState, Loading, Notice, Row } from '../../components/ui';
+import { Halaman, Badge, Button, Card, Field, ErrorState, Loading, Notice, Row } from '../../components/ui';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { desimal6, rupiah6, tanggalPendek } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Detail dokumen pengadaan untuk tahap Perencanaan dan Pembelian.
@@ -14,8 +16,12 @@ import { colors, radius, spacing, typography } from '../../theme';
  * yang berbeda hanya aksi yang tersedia.
  */
 export default function DokumenScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const { user } = useAuth();
     const { id, tahap = 'perencanaan' } = route.params;
+    const kelola = boleh(user, 'procurement/' + tahap, true);
     const perencanaan = tahap === 'perencanaan';
+    const [alasan, setAlasan] = useState('');
 
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -39,6 +45,11 @@ export default function DokumenScreen({ route, navigation }) {
         setPesan(null);
         try {
             const hasil = await fn();
+            if (hasil?.ms2_id) {
+                if (boleh(user, 'procurement/ms2')) navigation.replace('Ms2', { id: hasil.ms2_id });
+                else navigation.goBack();
+                return;
+            }
             setPesan({ tone: 'success', teks: sukses || hasil?.message || 'Berhasil.' });
             await muatUlang({ segarkan: true });
         } catch (e) {
@@ -52,14 +63,14 @@ export default function DokumenScreen({ route, navigation }) {
         Alert.alert(
             setuju ? 'Setujui rencana?' : 'Tolak rencana?',
             setuju
-                ? 'Dokumen akan naik ke tahap Pembelian dan pajak dihitung dari grand total saat ini.'
+                ? 'Pajak dihitung dan MS2 dibuat untuk rencana ini.'
                 : 'Dokumen ditandai ditolak dan tidak dilanjutkan.',
             [
                 { text: 'Batal', style: 'cancel' },
                 {
                     text: setuju ? 'Setujui' : 'Tolak',
                     style: setuju ? 'default' : 'destructive',
-                    onPress: () => jalankan(() => Procurement.perencanaan.konfirmasi(id, setuju), null),
+                    onPress: () => jalankan(() => Procurement.perencanaan.konfirmasi(id, setuju, alasan.trim()), null),
                 },
             ]
         );
@@ -78,7 +89,8 @@ export default function DokumenScreen({ route, navigation }) {
 
     const pajak = data.pajak || {};
     const kal = data.kalkulasi || {};
-    const bolehUbah = perencanaan && !(data.is_confirmation && !data.is_denied);
+    const rencanaAktif = kelola && perencanaan && data.status === 'Rencana';
+    const bolehUbah = rencanaAktif && !data.is_confirmation;
 
     return (
         <Halaman judul={perencanaan ? 'Detail Perencanaan' : 'Detail Pembelian'} subjudul={data?.kode_pembelian} warna="oranye">
@@ -114,6 +126,7 @@ export default function DokumenScreen({ route, navigation }) {
                         data.detail.map((b) => (
                             <Pressable
                                 key={b.id}
+                                disabled={perencanaan ? !bolehUbah : !kelola}
                                 onPress={() => navigation.navigate('BarisForm', {
                                     id, tahap, detail: b, mode: perencanaan ? 'baris' : 'harga',
                                 })}
@@ -169,7 +182,7 @@ export default function DokumenScreen({ route, navigation }) {
                     <Row label="Total amount" value={rupiah6(pajak.total_amount)} valueStyle={styles.tebal} />
                     <Row label="Metode posting" value={pajak.metode_posting_pajak === 'terpisah' ? 'Terpisah' : 'Masuk HPP'} />
 
-                    {!perencanaan && (
+                    {kelola && !perencanaan && (
                         <>
                             <Button
                                 label="Ubah Pajak Manual"
@@ -187,25 +200,26 @@ export default function DokumenScreen({ route, navigation }) {
                 </Card>
 
                 <View style={styles.aksi}>
-                    {perencanaan && bolehUbah && (
+                    {rencanaAktif && (
                         <>
-                            <Button label="Setujui & Lanjut ke Pembelian" variant="success" loading={proses}
+                            <Button label="Setujui & Lanjut ke MS2" variant="success" loading={proses}
                                 onPress={() => konfirmasiRencana(true)} />
-                            <Button label="Tolak Rencana" variant="danger" loading={proses}
+                            <Field label="Alasan jika ditolak" value={alasan} onChangeText={setAlasan} multiline />
+                            <Button label="Tolak Rencana" disabled={!alasan.trim()} variant="danger" loading={proses}
                                 onPress={() => konfirmasiRencana(false)} />
                         </>
                     )}
 
-                    {!perencanaan && (
+                    {kelola && !perencanaan && (
                         <>
-                            <Button label="Lanjut ke Pembayaran" variant="success" loading={proses}
+                            <Button label="Lanjut ke MS2" variant="success" loading={proses}
                                 onPress={() => jalankan(() => Procurement.pembelian.lanjut(id))} />
                             <Button label="Kembalikan ke Perencanaan" variant="ghost" loading={proses}
-                                onPress={() => jalankan(() => Procurement.pembelian.kembalikan(id))} />
+                                onPress={() => jalankan(async () => { await Procurement.pembelian.kembalikan(id); navigation.goBack(); })} />
                         </>
                     )}
 
-                    {perencanaan && (
+                    {bolehUbah && (
                         <Button
                             label="Hapus Dokumen"
                             variant="danger"
@@ -233,7 +247,7 @@ export default function DokumenScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     barisAtas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -246,4 +260,4 @@ const styles = StyleSheet.create({
     hapusBaris: { alignSelf: 'flex-end', paddingTop: spacing.xs },
     hapusTeks: { color: colors.danger, fontSize: 12, fontWeight: '600' },
     aksi: { gap: spacing.sm },
-});
+}));

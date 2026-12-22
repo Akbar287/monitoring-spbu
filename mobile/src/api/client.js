@@ -1,46 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
-import Constants from 'expo-constants';
-import { Platform } from 'react-native';
-
 const TOKEN_KEY = 'spbu.auth.token';
-const PORT_BACKEND = 8000;
 
-// Diambil dari .env (EXPO_PUBLIC_* di-inline oleh Expo saat bundling — ubah
-// .env lalu RESTART `npm start`, karena nilainya ikut ke dalam bundel).
+// Expo menyisipkan EXPO_PUBLIC_API_URL saat bundling. Tanpa konfigurasi
+// lokal, perangkat dan emulator memakai backend SPBU yang sama.
 const URL_ENV = (process.env.EXPO_PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
-
-const menunjukKeDiriSendiri = (url) =>
-    /^https?:\/\/(127\.0\.0\.1|localhost|0\.0\.0\.0)(:|\/|$)/i.test(url);
-
-/**
- * Host Metro (= IP laptop yang menjalankan `npm start`), mis. "192.168.1.102:8081".
- * Dipakai sebagai cadangan karena di perangkat fisik `127.0.0.1` berarti
- * ponsel itu sendiri, sehingga backend di laptop tidak akan pernah terjangkau.
- */
-function hostMetro() {
-    const host = Constants.expoConfig?.hostUri?.split(':')[0];
-    return host ? `http://${host}:${PORT_BACKEND}` : null;
-}
-
-function tentukanBaseUrl() {
-    if (URL_ENV && !menunjukKeDiriSendiri(URL_ENV)) {
-        return { url: URL_ENV, sumber: 'env' };
-    }
-
-    // Di web, localhost memang benar (browser jalan di mesin yang sama).
-    if (Platform.OS !== 'web') {
-        const otomatis = hostMetro();
-        if (otomatis) return { url: otomatis, sumber: 'otomatis' };
-    }
-
-    return { url: URL_ENV || `http://127.0.0.1:${PORT_BACKEND}`, sumber: URL_ENV ? 'env' : 'bawaan' };
-}
-
-const terpilih = tentukanBaseUrl();
-
-export const BASE_URL = terpilih.url;
-/** 'env' = dari .env · 'otomatis' = diturunkan dari host Metro · 'bawaan' = fallback */
-export const SUMBER_BASE_URL = terpilih.sumber;
+export const BASE_URL = URL_ENV || 'https://spbu.cloud';
 export const API_URL = `${BASE_URL}/api/v1`;
 
 /** Error API yang membawa status HTTP dan detail validasi Laravel. */
@@ -196,14 +160,10 @@ export async function cekKoneksi() {
             ok: true,
             pesan: `Terhubung ke "${json?.data?.app ?? 'server'}" dalam ${ms} ms.`,
         };
-    } catch (e) {
-        const lokal = menunjukKeDiriSendiri(BASE_URL);
-
+    } catch {
         return {
             ok: false,
-            pesan: lokal
-                ? `Tidak dapat terhubung ke ${BASE_URL}. Alamat ini menunjuk ke perangkat itu sendiri — isi EXPO_PUBLIC_API_URL di mobile/.env dengan IP LAN komputer, lalu restart "npm start".`
-                : `Tidak dapat terhubung ke ${BASE_URL}. Periksa: (1) backend berjalan dengan --host=0.0.0.0, (2) ponsel dan komputer satu jaringan Wi-Fi, (3) firewall tidak memblokir port ${PORT_BACKEND}.`,
+            pesan: `Tidak dapat terhubung ke ${BASE_URL}. Periksa koneksi internet dan alamat server.`,
         };
     }
 }

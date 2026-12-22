@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { IkonTimbul, Langit } from './Dimensi';
 import {
     ActivityIndicator,
     KeyboardAvoidingView,
@@ -15,9 +17,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { aksen, bayangan, colors, radius, spacing, typography } from '../theme';
+import { ditekan, radius, spacing, useTema, buatGaya } from '../theme';
 
-const warnaAksen = (nama) => aksen[nama] || aksen.indigo;
+function useAksen(nama) {
+    const { aksen } = useTema();
+    return aksen[nama] || aksen.indigo;
+}
 
 /**
  * Kerangka halaman: pita gradien berwarna di atas, lalu konten yang "naik"
@@ -38,28 +43,28 @@ export function Halaman({
     onRefresh,
     refreshing = false,
     padded = true,
-    tinggiPita = 'sedang',
     keyboard = false,
 }) {
+    const { styles } = useTema(gaya);
     const navigation = useNavigation();
-    const a = warnaAksen(warna);
+    const a = useAksen(warna);
 
     // tombol kembali muncul otomatis bila layar ini bisa kembali
     const bisaKembali = kembali ?? navigation.canGoBack?.() ?? false;
-    const isi = padded ? <View style={styles.pad}>{children}</View> : children;
-
-    const tinggi = { pendek: 96, sedang: 132, tinggi: 168 }[tinggiPita] ?? 132;
+    const isi = padded ? <View style={[styles.pad, !scroll && styles.kaku]}>{children}</View> : children;
 
     return (
         <View style={styles.akar}>
-            <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+            <StatusBar barStyle="light-content" />
 
             <LinearGradient
-                colors={a.gradien}
+                colors={a.header}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={[styles.pita, { height: tinggi }]}
-            />
+                style={styles.pita}
+            >
+                <Langit />
+            </LinearGradient>
 
             <SafeAreaView style={styles.aman} edges={['top']}>
                 {(!!judul || bisaKembali || !!aksi) && (
@@ -67,8 +72,8 @@ export function Halaman({
                         {bisaKembali && (
                             <Pressable
                                 onPress={() => navigation.goBack()}
-                                hitSlop={12}
-                                style={({ pressed }) => [styles.tombolKembali, pressed && styles.ditekan]}
+                                accessibilityRole="button" accessibilityLabel="Kembali" hitSlop={10}
+                                style={({ pressed }) => [styles.tombolKembali, pressed && ditekan]}
                             >
                                 <Ionicons name="chevron-back" size={22} color="#fff" />
                             </Pressable>
@@ -92,7 +97,7 @@ export function Halaman({
                         showsVerticalScrollIndicator={false}
                         refreshControl={
                             onRefresh
-                                ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[a.solid]} tintColor={a.solid} />
+                                ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[a.teks]} tintColor={a.teks} />
                                 : undefined
                         }
                     >
@@ -128,13 +133,13 @@ export function Screen(props) {
 }
 
 /**
- * Kartu. `tone` memberi warna lembut + pita aksen di sisi kiri;
+ * Kartu. `tone` memberi pita aksen di sisi kiri dan
  * `gradien` membuat kartu penuh warna dengan teks putih.
  */
 export function Card({ children, style, tone, gradien }) {
+    const { styles } = useTema(gaya);
+    const a = useAksen(gradien || tone);
     if (gradien) {
-        const a = warnaAksen(gradien);
-
         return (
             <LinearGradient
                 colors={a.gradien}
@@ -142,16 +147,15 @@ export function Card({ children, style, tone, gradien }) {
                 end={{ x: 1, y: 1 }}
                 style={[styles.card, styles.cardGradien, style]}
             >
+                <Langit />
                 {children}
             </LinearGradient>
         );
     }
 
     if (tone) {
-        const a = warnaAksen(tone);
-
         return (
-            <View style={[styles.card, { backgroundColor: a.lembut, borderColor: a.solid + '33' }, style]}>
+            <View style={[styles.card, { borderColor: a.solid + '28' }, style]}>
                 <View style={[styles.pitaAksen, { backgroundColor: a.solid }]} />
                 {children}
             </View>
@@ -162,78 +166,62 @@ export function Card({ children, style, tone, gradien }) {
 }
 
 export function SectionTitle({ children, aksi }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <View style={styles.sectionTitle}>
-            <Text style={typography.heading}>{children}</Text>
+            <Text style={[typography.heading, { flexShrink: 1 }]}>{children}</Text>
             {aksi}
         </View>
     );
 }
 
 export function Button({ label, onPress, variant = 'primary', disabled, loading, icon, style, warna = 'indigo' }) {
-    const nonaktif = disabled || loading;
-    const a = warnaAksen(warna);
-
-    if (variant === 'primary' && !nonaktif) {
-        return (
-            <Pressable onPress={onPress} style={({ pressed }) => [style, pressed && styles.ditekan]}>
-                <LinearGradient
-                    colors={a.gradien}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[styles.button, styles.buttonGradien]}
-                >
-                    <Text style={[styles.buttonLabel, { color: '#fff' }]}>
-                        {icon ? `${icon}  ` : ''}{label}
-                    </Text>
-                </LinearGradient>
-            </Pressable>
-        );
-    }
-
-    const v = VARIAN(a)[variant] || VARIAN(a).primary;
+    const { colors, styles } = useTema(gaya);
+    const nonaktif = !!(disabled || loading);
+    const a = useAksen(variant === 'success' ? 'hijau' : variant === 'danger' ? 'merah' : warna);
+    const terang = variant === 'ghost' || variant === 'outline';
+    const tinta = terang ? (variant === 'ghost' ? colors.text : a.teks) : '#fff';
+    const bingkai = terang ? (variant === 'ghost' ? colors.border : a.solid + '55') : a.dasar;
 
     return (
-        <Pressable
-            onPress={onPress}
-            disabled={nonaktif}
-            style={({ pressed }) => [
-                styles.button,
-                { backgroundColor: v.bg, borderColor: v.border, borderWidth: 1 },
-                pressed && !nonaktif && styles.ditekan,
-                nonaktif && styles.buttonDisabled,
-                style,
-            ]}
-        >
-            {loading
-                ? <ActivityIndicator color={v.fg} size="small" />
-                : <Text style={[styles.buttonLabel, { color: v.fg }]}>{icon ? `${icon}  ` : ''}{label}</Text>}
+        <Pressable accessibilityRole="button" accessibilityLabel={label}
+            accessibilityState={{ disabled: nonaktif, busy: !!loading }}
+            onPress={onPress} disabled={nonaktif}
+            style={({ pressed }) => [style, pressed && ditekan, nonaktif && styles.buttonDisabled]}>
+            <LinearGradient
+                colors={terang ? [colors.surface, colors.input] : a.gradien}
+                start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }}
+                style={[styles.button, { borderColor: terang ? bingkai : '#FFFFFF36',
+                    boxShadow: '0px 3px 0px ' + bingkai + ', 0px 5px 7px ' + a.solid + '14' }]}
+            >
+                {loading ? <ActivityIndicator color={tinta} size="small" /> : (
+                    <Text style={[styles.buttonLabel, { color: tinta }]}>{icon ? icon + '  ' : ''}{label}</Text>
+                )}
+            </LinearGradient>
         </Pressable>
     );
 }
 
-const VARIAN = (a) => ({
-    primary: { bg: a.solid, fg: '#fff', border: a.solid },
-    success: { bg: aksen.hijau.solid, fg: '#fff', border: aksen.hijau.solid },
-    danger: { bg: aksen.merah.solid, fg: '#fff', border: aksen.merah.solid },
-    outline: { bg: 'transparent', fg: a.teks, border: a.solid },
-    ghost: { bg: colors.surface, fg: colors.text, border: colors.border },
-});
-
-export function Field({ label, error, hint, ...props }) {
+export function Field({ label, error, hint, ikon, akhir, style, onFocus, onBlur, ...props }) {
+    const { colors, typography, styles } = useTema(gaya);
+    const [fokus, setFokus] = useState(false);
     return (
         <View style={styles.field}>
             {!!label && <Text style={styles.fieldLabel}>{label}</Text>}
-            <TextInput
-                placeholderTextColor={colors.textMuted}
-                style={[
-                    styles.input,
-                    props.multiline && styles.inputMultiline,
-                    !!error && styles.inputError,
-                ]}
-                textAlignVertical={props.multiline ? 'top' : 'center'}
-                {...props}
-            />
+            <View style={[styles.inputWadah, fokus && styles.inputFokus, !!error && styles.inputError]}>
+                {!!ikon && <Ionicons name={ikon} size={19} color={fokus ? colors.primary : colors.textMuted} />}
+                <TextInput
+                    accessibilityLabel={label}
+                    placeholderTextColor={colors.textMuted}
+                    selectionColor={colors.primary}
+                    textAlignVertical={props.multiline ? 'top' : 'center'}
+                    style={[styles.input, props.multiline && styles.inputMultiline, style]}
+                    onFocus={(event) => { setFokus(true); onFocus?.(event); }}
+                    onBlur={(event) => { setFokus(false); onBlur?.(event); }}
+                    {...props}
+                />
+                {akhir}
+            </View>
             {!!error && <Text style={styles.fieldError}>{error}</Text>}
             {!!hint && !error && <Text style={typography.caption}>{hint}</Text>}
         </View>
@@ -242,6 +230,7 @@ export function Field({ label, error, hint, ...props }) {
 
 /** Baris "label : nilai" untuk tampilan detail. */
 export function Row({ label, value, valueStyle, terang }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <View style={styles.row}>
             <Text style={[typography.muted, styles.rowLabel, terang && styles.teksTerangRedup]}>{label}</Text>
@@ -253,7 +242,8 @@ export function Row({ label, value, valueStyle, terang }) {
 }
 
 export function Badge({ label, tone = 'indigo' }) {
-    const a = warnaAksen(PETA_TONE[tone] || tone);
+    const { styles } = useTema(gaya);
+    const a = useAksen(PETA_TONE[tone] || tone);
 
     return (
         <View style={[styles.badge, { backgroundColor: a.lembut }]}>
@@ -273,6 +263,7 @@ const PETA_TONE = {
 };
 
 export function Loading({ label = 'Memuat…' }) {
+    const { colors, typography, styles } = useTema(gaya);
     return (
         <View style={styles.center}>
             <ActivityIndicator color={colors.primary} size="large" />
@@ -282,11 +273,10 @@ export function Loading({ label = 'Memuat…' }) {
 }
 
 export function EmptyState({ judul = 'Belum ada data', pesan, aksi }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <View style={styles.center}>
-            <View style={[styles.ikonBulat, { backgroundColor: aksen.indigo.lembut }]}>
-                <Ionicons name="file-tray-outline" size={28} color={aksen.indigo.solid} />
-            </View>
+            <IkonTimbul nama="file-tray-outline" ukuran={50} warna="indigo" />
             <Text style={typography.heading}>{judul}</Text>
             {!!pesan && <Text style={[typography.muted, styles.emptyPesan]}>{pesan}</Text>}
             {aksi}
@@ -295,11 +285,10 @@ export function EmptyState({ judul = 'Belum ada data', pesan, aksi }) {
 }
 
 export function ErrorState({ pesan, onCoba }) {
+    const { typography, styles } = useTema(gaya);
     return (
         <View style={styles.center}>
-            <View style={[styles.ikonBulat, { backgroundColor: aksen.merah.lembut }]}>
-                <Ionicons name="alert-circle-outline" size={28} color={aksen.merah.solid} />
-            </View>
+            <IkonTimbul nama="alert-circle-outline" ukuran={50} warna="merah" />
             <Text style={typography.heading}>Gagal memuat</Text>
             <Text style={[typography.muted, styles.emptyPesan]}>{pesan}</Text>
             {!!onCoba && <Button label="Coba lagi" variant="outline" onPress={onCoba} />}
@@ -309,7 +298,8 @@ export function ErrorState({ pesan, onCoba }) {
 
 /** Alert inline untuk pesan sukses/gagal di dalam form. */
 export function Notice({ tone = 'danger', children }) {
-    const a = warnaAksen(PETA_TONE[tone] || tone);
+    const { styles } = useTema(gaya);
+    const a = useAksen(PETA_TONE[tone] || tone);
 
     return (
         <View style={[styles.notice, { backgroundColor: a.lembut, borderLeftColor: a.solid }]}>
@@ -320,31 +310,28 @@ export function Notice({ tone = 'danger', children }) {
 
 /** Kotak angka berwarna untuk ringkasan. */
 export function Statistik({ label, nilai, warna = 'indigo', ikon, onPress, style }) {
-    const a = warnaAksen(warna);
+    const { styles } = useTema(gaya);
+    const a = useAksen(warna);
     const dasar = [styles.statistik, { backgroundColor: a.lembut, borderColor: a.solid + '2a' }, style];
 
     // View tidak menerima style berbentuk fungsi — hanya Pressable yang boleh
     const Wadah = onPress ? Pressable : View;
     const propStyle = onPress
-        ? ({ pressed }) => [...dasar, pressed && styles.ditekan]
+        ? ({ pressed }) => [...dasar, pressed && ditekan]
         : dasar;
 
     return (
         <Wadah onPress={onPress} style={propStyle}>
-            {!!ikon && (
-                <View style={[styles.statistikIkon, { backgroundColor: a.solid }]}>
-                    <Ionicons name={ikon} size={14} color="#fff" />
-                </View>
-            )}
+            {!!ikon && <IkonTimbul nama={ikon} ukuran={32} warna={warna} />}
             <Text style={[styles.statistikNilai, { color: a.teks }]}>{nilai}</Text>
             <Text style={styles.statistikLabel} numberOfLines={2}>{label}</Text>
         </Wadah>
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors, bayangan, typography }) => ({
     akar: { flex: 1, backgroundColor: colors.background },
-    pita: { position: 'absolute', left: 0, right: 0, top: 0 },
+    pita: { ...StyleSheet.absoluteFill },
     aman: { flex: 1 },
 
     kepala: {
@@ -353,12 +340,12 @@ const styles = StyleSheet.create({
         gap: spacing.md,
         paddingHorizontal: spacing.lg,
         paddingTop: Platform.OS === 'android' ? spacing.md : spacing.xs,
-        paddingBottom: spacing.md,
-        minHeight: 52,
+        paddingBottom: spacing.lg,
+        minHeight: 64,
     },
     tombolKembali: {
         width: 36,
-        height: 36,
+        height: 36, borderWidth: 1, borderColor: '#FFFFFF52',
         borderRadius: radius.pill,
         backgroundColor: 'rgba(255,255,255,0.22)',
         alignItems: 'center',
@@ -366,7 +353,7 @@ const styles = StyleSheet.create({
     },
     kepalaTeks: { flex: 1 },
     kepalaAksi: { flexDirection: 'row', gap: spacing.sm },
-    judul: { fontSize: 19, fontWeight: '800', color: colors.atasGradien },
+    judul: { fontSize: 21, letterSpacing: -0.4, fontWeight: '800', color: colors.atasGradien },
     subjudul: { fontSize: 12, color: colors.atasGradienRedup, marginTop: 1 },
 
     lembar: {
@@ -375,7 +362,8 @@ const styles = StyleSheet.create({
         borderTopLeftRadius: radius.xl,
         borderTopRightRadius: radius.xl,
     },
-    lembarIsi: { paddingBottom: spacing.xxl },
+    lembarIsi: { paddingBottom: spacing.xxl, width: '100%', maxWidth: 780, alignSelf: 'center' },
+    kaku: { flex: 1, paddingBottom: 0 },
     lembarKaku: { overflow: 'hidden' },
     pad: { padding: spacing.lg, gap: spacing.md },
 
@@ -389,8 +377,8 @@ const styles = StyleSheet.create({
         overflow: 'hidden',
         ...bayangan.kartu,
     },
-    cardGradien: { borderColor: 'transparent', ...bayangan.naik },
-    pitaAksen: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+    cardGradien: { borderColor: '#FFFFFF55', ...bayangan.naik },
+    pitaAksen: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, borderRadius: 6 },
 
     sectionTitle: {
         flexDirection: 'row',
@@ -400,27 +388,26 @@ const styles = StyleSheet.create({
     },
 
     button: {
-        minHeight: 48,
-        borderRadius: radius.md,
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: spacing.lg,
+        minHeight: 46, paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
+        borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
     },
-    buttonGradien: { borderWidth: 0, ...bayangan.kartu },
-    ditekan: { opacity: 0.82, transform: [{ scale: 0.995 }] },
-    buttonDisabled: { opacity: 0.45 },
-    buttonLabel: { fontSize: 15, fontWeight: '700' },
+    buttonDisabled: { opacity: 0.55 },
+    buttonLabel: { fontSize: 15, fontWeight: '800', textAlign: 'center' },
 
     field: { gap: spacing.xs },
     fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
-    input: {
+    inputWadah: {
+        flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
         minHeight: 48,
         borderWidth: 1,
         borderColor: colors.border,
         borderRadius: radius.md,
         paddingHorizontal: spacing.md,
-        backgroundColor: colors.background,
-        color: colors.text,
+        backgroundColor: colors.input,
+    },
+    inputFokus: { borderColor: colors.primary, backgroundColor: colors.surface, boxShadow: '0px 0px 0px 3px #5845EF15' },
+    input: {
+        flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 8, paddingHorizontal: 0, color: colors.text,
         fontSize: 15,
     },
     inputMultiline: { minHeight: 92, paddingTop: spacing.md, paddingBottom: spacing.md },
@@ -434,7 +421,7 @@ const styles = StyleSheet.create({
         gap: spacing.md,
         paddingVertical: 3,
     },
-    rowLabel: { flexShrink: 0 },
+    rowLabel: { maxWidth: '48%' },
     rowValue: { flex: 1, textAlign: 'right', fontWeight: '600' },
     teksTerang: { color: '#fff' },
     teksTerangRedup: { color: 'rgba(255,255,255,0.75)' },
@@ -455,14 +442,6 @@ const styles = StyleSheet.create({
         gap: spacing.sm,
         minHeight: 240,
     },
-    ikonBulat: {
-        width: 60,
-        height: 60,
-        borderRadius: radius.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: spacing.xs,
-    },
     emptyPesan: { textAlign: 'center' },
 
     notice: {
@@ -477,16 +456,8 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         padding: spacing.md,
         alignItems: 'center',
-        gap: 2,
-    },
-    statistikIkon: {
-        width: 26,
-        height: 26,
-        borderRadius: radius.pill,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginBottom: 2,
+        gap: 5, paddingHorizontal: spacing.xs, ...bayangan.kartu,
     },
     statistikNilai: { fontSize: 22, fontWeight: '800' },
-    statistikLabel: { ...typography.caption, textAlign: 'center' },
-});
+    statistikLabel: { ...typography.caption, fontWeight: '600', textAlign: 'center' },
+}));

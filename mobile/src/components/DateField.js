@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { tanggalPanjang } from '../utils/format';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Pemilih tanggal yang selalu menghasilkan string `Y-m-d` — format yang
  * divalidasi backend (`date_format:Y-m-d`).
  */
 export default function DateField({ label, value, onChange, error, hint, disabled }) {
+    const { typography, styles, skema } = useTema(gaya);
     const [buka, setBuka] = useState(false);
 
     const nilaiTanggal = value ? new Date(`${value}T00:00:00`) : new Date();
@@ -44,6 +45,7 @@ export default function DateField({ label, value, onChange, error, hint, disable
             {buka && (
                 <>
                     <DateTimePicker
+                        themeVariant={skema}
                         value={nilaiTanggal}
                         mode="date"
                         display={Platform.OS === 'ios' ? 'spinner' : 'default'}
@@ -60,7 +62,7 @@ export default function DateField({ label, value, onChange, error, hint, disable
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     field: { gap: spacing.xs },
     label: { fontSize: 13, fontWeight: '600', color: colors.text },
     kotak: {
@@ -82,4 +84,4 @@ const styles = StyleSheet.create({
     error: { fontSize: 12, color: colors.danger },
     selesai: { alignSelf: 'flex-end', padding: spacing.sm },
     selesaiTeks: { color: colors.primary, fontWeight: '700' },
-});
+}));

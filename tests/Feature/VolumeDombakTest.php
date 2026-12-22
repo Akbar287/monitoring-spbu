@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PastikanSetupSelesai;
 use App\Models\UserLogin;
+use App\Models\Member;
+use App\Models\Jabatan;
+use App\Models\Level;
 use App\Support\Navigation;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -123,6 +126,33 @@ class VolumeDombakTest extends TestCase
         $this->getJson(route('volume-dombak.data', ['source' => 'history', 'tank' => 5]))
             ->assertOk()->assertJsonCount(2);
         $this->assertDatabaseCount('atg_tank_readings', 2);
+    }
+
+    public function test_mobile_reads_only_the_latest_24_samples_per_tank_via_spbu(): void
+    {
+        $url = '/api/v1/persediaan/volume-dombak';
+        $this->getJson($url)->assertUnauthorized();
+        $role = (new Jabatan(['is_aktif' => true]))->setRelation('level', new Level(['nama_level' => 'Operator', 'is_aktif' => true]));
+        $member = (new Member)->setRelation('jabatan', collect([$role]));
+        $this->actingAs((new UserLogin)->setRelation('member', $member));
+        $base = 'http://172.17.0.1:8080/api';
+        config(['atg.base_url' => $base]);
+        $samples = array_map(fn ($minute) => $this->reading(5, sprintf('2026-12-19T14:%02d:00', $minute), 9000 - $minute)
+            + ['tc_volume_l' => 8840, 'temp_c' => 28.1, 'level_mm' => 1524, 'water' => 0], range(0, 25));
+        Http::preventStrayRequests();
+        Http::fake([
+            $base.'/inventory' => Http::response([$samples[25]]),
+            $base.'/inventory/history?tank=5&limit=5000' => Http::response($samples),
+        ]);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.synced', true)
+            ->assertJsonCount(5, 'data.tanks')->assertJsonPath('data.tanks.0.latest', null)
+            ->assertJsonPath('data.tanks.4.name', 'Bio Solar 2')->assertJsonPath('data.tanks.4.product', 1)
+            ->assertJsonPath('data.tanks.4.latest.temp_c', 28.1)->assertJsonPath('data.tanks.4.latest.water', 0)
+            ->assertJsonCount(24, 'data.tanks.4.history')->assertJsonPath('data.tanks.4.history.0.volume_l', 8998)
+            ->assertJsonPath('data.tanks.4.history.23.ts', '2026-12-19T14:25:00.000000+07:00')
+            ->assertDontSee('172.17.0.1');
+        $this->assertDatabaseCount('atg_tank_readings', 26);
+        Http::assertSentCount(2);
     }
 
     private function reading(int $tank, string $time, int $volume = 10500): array

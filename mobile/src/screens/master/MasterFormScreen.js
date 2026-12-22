@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { Halaman, Button, Card, Field, Loading, Notice } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
@@ -8,7 +8,7 @@ import MultiSelectField from '../../components/MultiSelectField';
 import { Kelola } from '../../api/endpoints';
 import { REGISTRY, fieldUntuk } from '../../master/registry';
 import { useOpsi } from '../../master/OpsiContext';
-import { colors, spacing, typography } from '../../theme';
+import { spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Form tambah/ubah generik untuk seluruh resource master.
@@ -16,6 +16,7 @@ import { colors, spacing, typography } from '../../theme';
  * melayani kesembilan resource.
  */
 export default function MasterFormScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
     const { resource, mode = 'buat', id } = route.params;
     const konf = REGISTRY[resource];
     const fields = useMemo(() => fieldUntuk(resource, mode), [resource, mode]);
@@ -247,7 +248,7 @@ function bangunPayload(fields, nilai) {
     return payload;
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
@@ -260,4 +261,4 @@ const styles = StyleSheet.create({
     },
     switchTeks: { flex: 1, gap: 2 },
     switchLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
-});
+}));

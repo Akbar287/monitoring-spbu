@@ -26,7 +26,8 @@ class DashboardController extends Controller
         $hariIni = Carbon::now()->format('Y-m-d');
 
         // divisi stakeholder (mis. Top Manajemen) tidak menjalani jadwal kerja
-        $tanpaJadwal = Akses::tanpaJadwal($member);
+        $access = app(\App\Support\MenuAccess::class);
+        $tanpaJadwal = Akses::tanpaJadwal($member) || ($access->active() && ! $access->allows($user, 'Mobile', 'jadwal'));
 
         $ongoing = $tanpaJadwal ? null : $member->penjadwalan()
             ->whereNotNull('start_time')
@@ -52,7 +53,8 @@ class DashboardController extends Controller
                     ->map(fn ($p) => JadwalController::serialize($p))
                     ->values()->all(),
             ],
-            'notifikasi_belum_dibaca' => $member->notifikasi()->where('is_read', false)->count(),
+            'notifikasi_belum_dibaca' => ! $access->active() || $access->allows($user, 'Mobile', 'notifikasi')
+                ? $member->notifikasi()->where('is_read', false)->count() : 0,
             'ringkasan' => [],
         ];
 

@@ -53,7 +53,7 @@ class RencanaPembelian extends Model
 
     public function pembayaran()
     {
-        return $this->hasMany(Pembayaran::class, 'rencana_pembelian_id', 'rencana_pembelian_id');
+        return $this->hasManyThrough(Pembayaran::class, Ms2::class, 'rencana_pembelian_id', 'ms2_id', 'rencana_pembelian_id', 'ms2_id');
     }
 
     public function status_purchase()

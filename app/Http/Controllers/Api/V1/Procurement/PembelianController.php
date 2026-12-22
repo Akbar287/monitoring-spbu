@@ -5,16 +5,13 @@ namespace App\Http\Controllers\Api\V1\Procurement;
 use App\Models\RencanaPembelian;
 use App\Support\ApiResponse;
 use App\Support\MobileProfile;
+use App\Support\Procurement\PembelianLama;
 use App\Support\Uang;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/**
- * Tahap 2 — Pembelian (Purchase Order).
- * Di sini harga tebus per produk dikunci, pajak dihitung, lalu dokumen
- * dilanjutkan ke tahap Pembayaran.
- */
+/** Dokumen lama yang masih berstatus Pembelian. */
 class PembelianController extends ProcurementController
 {
     public function index(Request $request)
@@ -23,9 +20,9 @@ class PembelianController extends ProcurementController
         $spbu = MobileProfile::spbuUtama($request->user()->member()->first());
 
         $paginator = RencanaPembelian::query()
-            ->when($status, fn ($q) => $q->where('status_purchase_id', $status->status_purchase_id))
+            ->where('status_purchase_id', $status?->getKey())
             ->when($spbu, fn ($q) => $q->where('spbu_id', $spbu->spbu_id))
-            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%' . mb_strtolower($request->cari) . '%']))
+            ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%'.mb_strtolower($request->cari).'%']))
             ->orderBy('created_at', 'desc')
             ->paginate($request->integer('per_page', 25));
 
@@ -34,7 +31,7 @@ class PembelianController extends ProcurementController
 
     public function show(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->where('nama_status', 'Pembelian'))->find($id);
 
         return $rencana
             ? ApiResponse::ok(self::rencanaArray($rencana, lengkap: true))
@@ -47,7 +44,7 @@ class PembelianController extends ProcurementController
      */
     public function ubahHarga(Request $request, string $id, string $detailId)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->where('nama_status', 'Pembelian'))->find($id);
         if (! $rencana) {
             return ApiResponse::fail('Pembelian tidak ditemukan.', 404);
         }
@@ -65,6 +62,9 @@ class PembelianController extends ProcurementController
 
         DB::transaction(function () use ($request, $rencana, $detail) {
             $jumlah = $request->filled('jumlah') ? Uang::of($request->input('jumlah')) : Uang::of($detail->jumlah);
+            if ($detail->kitir_produk_id && Uang::bandingkan($jumlah, $detail->jumlah) !== 0) {
+                abort(409, 'Volume produk Kitir tidak dapat diubah melalui Pembelian lama.');
+            }
             $harga = Uang::of($request->input('harga'));
 
             $detail->update([
@@ -83,7 +83,7 @@ class PembelianController extends ProcurementController
     /** Kembalikan komponen pajak ke hasil hitungan tarif aktif. */
     public function hitungUlangPajak(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->where('nama_status', 'Pembelian'))->find($id);
         if (! $rencana) {
             return ApiResponse::fail('Pembelian tidak ditemukan.', 404);
         }
@@ -103,7 +103,7 @@ class PembelianController extends ProcurementController
      */
     public function ubahPajak(Request $request, string $id)
     {
-        $rencana = RencanaPembelian::find($id);
+        $rencana = RencanaPembelian::whereHas('status_purchase', fn ($q) => $q->where('nama_status', 'Pembelian'))->find($id);
         if (! $rencana) {
             return ApiResponse::fail('Pembelian tidak ditemukan.', 404);
         }
@@ -151,57 +151,21 @@ class PembelianController extends ProcurementController
             array_merge(self::rencanaArray($rencana->fresh(), lengkap: true), ['selisih_total' => $selisih]),
             Uang::nol($selisih)
                 ? 'Pajak pembelian diperbarui.'
-                : 'Pajak diperbarui, tetapi total berbeda ' . $selisih . ' dari penjumlahan komponennya.'
+                : 'Pajak diperbarui, tetapi total berbeda '.$selisih.' dari penjumlahan komponennya.'
         );
     }
 
-    /** Lanjut ke tahap Pembayaran; tanggal pembelian dikunci hari ini. */
     public function lanjut(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Pembelian tidak ditemukan.', 404);
-        }
+        $ms2 = PembelianLama::lanjut(RencanaPembelian::findOrFail($id));
 
-        if (Uang::nol($rencana->grand_total)) {
-            return ApiResponse::fail('Grand total masih nol — isi harga produk lebih dulu.', 422);
-        }
-
-        $status = self::status('Pembayaran');
-        if (is_null($status)) {
-            return ApiResponse::fail('Status "Pembayaran" belum ada. Jalankan StatusPurchaseSeeder.', 422);
-        }
-
-        DB::transaction(function () use ($rencana, $status) {
-            // pastikan baris pajak ada sebelum masuk tahap pembayaran
-            if (is_null($rencana->pajak_pembelian()->first())) {
-                self::segarkanPajak($rencana);
-            }
-
-            $rencana->update([
-                'tanggal_pembelian' => date('Y-m-d'),
-                'status_purchase_id' => $status->status_purchase_id,
-            ]);
-        });
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Pembelian dilanjutkan ke tahap Pembayaran.');
+        return ApiResponse::ok(['ms2_id' => $ms2->getKey()]);
     }
 
-    /** Kembalikan dokumen ke tahap Rencana untuk direvisi. */
     public function kembalikan(string $id)
     {
-        $rencana = RencanaPembelian::find($id);
-        if (! $rencana) {
-            return ApiResponse::fail('Pembelian tidak ditemukan.', 404);
-        }
+        PembelianLama::kembalikan(RencanaPembelian::findOrFail($id));
 
-        $status = self::status('Rencana');
-        $rencana->update([
-            'status_purchase_id' => $status?->status_purchase_id ?? $rencana->status_purchase_id,
-            'is_confirmation' => 0,
-            'is_denied' => 0,
-        ]);
-
-        return ApiResponse::ok(self::rencanaArray($rencana->fresh(), lengkap: true), 'Dokumen dikembalikan ke tahap Perencanaan.');
+        return ApiResponse::ok();
     }
 }

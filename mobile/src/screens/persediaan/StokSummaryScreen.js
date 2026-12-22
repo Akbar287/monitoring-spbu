@@ -5,10 +5,11 @@ import DateField from '../../components/DateField';
 import { Persediaan } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter } from '../../utils/format';
-import { spacing, typography } from '../../theme';
+import { spacing, useTema } from '../../theme';
 
 /** Rekap seluruh pergerakan stok pada satu tanggal. */
 export default function StokSummaryScreen() {
+    const { typography } = useTema();
     const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
 
     const { data, memuat, menyegarkan, error, segarkan, muatUlang } = useMuat(

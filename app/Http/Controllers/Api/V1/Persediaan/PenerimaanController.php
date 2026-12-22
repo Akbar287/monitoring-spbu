@@ -31,7 +31,16 @@ use RuntimeException;
  */
 class PenerimaanController extends Controller
 {
-    /** LO yang muatannya belum dibongkar. */
+    private function kendalaPenerimaan(FileLo $lo): ?string
+    {
+        if (! FileLo::menungguPenerimaan()->whereKey($lo)->exists()) {
+            return 'Pengiriman belum selesai atau LO sudah diterima.';
+        }
+
+        return $lo->fotoWajibLengkap() ? null : 'Lengkapi foto wajib di menu Validasi Penerimaan untuk LO ini.';
+    }
+
+    /** LO yang siap dibongkar. */
     public function index(Request $request)
     {
         $request->validate([
@@ -39,7 +48,7 @@ class PenerimaanController extends Controller
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $paginator = FileLo::whereDoesntHave('penerimaan')
+        $paginator = FileLo::siapDiterima()
             ->when($request->filled('cari'), function ($q) use ($request) {
                 $pola = '%' . mb_strtolower($request->input('cari')) . '%';
                 $q->where(fn ($w) => $w
@@ -59,6 +68,10 @@ class PenerimaanController extends Controller
         $lo = FileLo::find($id);
         if (is_null($lo)) {
             return ApiResponse::fail('Dokumen LO tidak ditemukan.', 404);
+        }
+
+        if ($pesan = $this->kendalaPenerimaan($lo)) {
+            return ApiResponse::fail($pesan, 422);
         }
 
         $pengiriman = $lo->pengiriman()->first();
@@ -95,16 +108,25 @@ class PenerimaanController extends Controller
             'jam_kerja_id' => ['required', 'exists:jam_kerja,jam_kerja_id'],
             'waktu' => ['nullable', 'date_format:H:i,H:i:s'],
             'alokasi' => ['required', 'array', 'min:1'],
-            'alokasi.*.dombak_id' => ['required', 'exists:dombak,dombak_id'],
+            'alokasi.*.dombak_id' => ['required', 'distinct', 'exists:dombak,dombak_id'],
             'alokasi.*.tinggi_sebelum' => ['required', 'numeric', 'min:0'],
             'alokasi.*.tinggi_sesudah' => ['required', 'numeric', 'min:0'],
-            'alokasi.*.jumlah' => ['required', 'numeric', 'min:0'],
+            'alokasi.*.jumlah' => ['required', 'numeric', 'decimal:0,6', 'gt:0'],
         ]);
 
-        $memberId = $request->user()->member()->first()->member_id;
-
         try {
-            $dibuat = DB::transaction(function () use ($request, $lo, $memberId) {
+            $dibuat = DB::transaction(function () use ($request, $lo) {
+                $lo = FileLo::lockForUpdate()->findOrFail($lo->getKey());
+                if ($pesan = $this->kendalaPenerimaan($lo)) {
+                    throw new RuntimeException($pesan);
+                }
+
+                $alokasi = $request->input('alokasi');
+                if (Uang::bandingkan(Uang::jumlah($alokasi, 'jumlah'), $lo->jumlah) !== 0) {
+                    throw new RuntimeException('Total alokasi liter harus sama dengan jumlah pada LO.');
+                }
+
+                $memberId = $request->user()->member->member_id;
                 $tanggal = $request->input('tanggal');
                 $jamKerja = $request->input('jam_kerja_id');
                 $waktu = $request->input('waktu');
@@ -120,6 +142,10 @@ class PenerimaanController extends Controller
 
                     if (is_null($inv)) {
                         throw new RuntimeException("Dombak {$dombak->nama_dombak} belum terhubung ke produk mana pun.");
+                    }
+
+                    if ($inv->produk_id !== $lo->produk_id) {
+                        throw new RuntimeException('Produk dombak tidak sesuai dengan LO.');
                     }
 
                     $sebelum = Persediaan::volumeDariTinggi($dombak, $baris['tinggi_sebelum']);

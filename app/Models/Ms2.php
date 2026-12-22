@@ -39,8 +39,18 @@ class Ms2 extends Model
         return $this->hasMany(DetailRencanaPembelianMs2::class, 'ms2_id', 'ms2_id');
     }
 
+    public function rencana_pembelian()
+    {
+        return $this->belongsTo(RencanaPembelian::class, 'rencana_pembelian_id', 'rencana_pembelian_id');
+    }
+
+    public function pembayaran()
+    {
+        return $this->hasMany(Pembayaran::class, 'ms2_id', 'ms2_id');
+    }
+
     public function pengiriman()
     {
-        return $this->belongsToMany(Pengiriman::class, 'pengiriman_ms2', 'ms2_id', 'pengiriman_id');
+        return $this->hasManyThrough(Pengiriman::class, Pembayaran::class, 'ms2_id', 'pembayaran_id', 'ms2_id', 'pembayaran_id');
     }
 }

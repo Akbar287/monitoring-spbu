@@ -1,12 +1,16 @@
+import { useAuth } from '../auth/AuthContext';
+import { boleh } from '../auth/izin';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, Halaman } from '../components/ui';
 import DaftarData from '../components/DaftarData';
 import { Notifikasi } from '../api/endpoints';
 import { jam, tanggalPendek } from '../utils/format';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 export default function NotifikasiScreen() {
+    const { typography, styles } = useTema(gaya);
+    const kelola = boleh(useAuth().user, 'notifikasi', true);
     const [hanyaBaru, setHanyaBaru] = useState(false);
     const [versi, setVersi] = useState(0); // paksa muat ulang setelah tandai dibaca
 
@@ -42,12 +46,12 @@ export default function NotifikasiScreen() {
                                 Hanya yang belum dibaca
                             </Text>
                         </Pressable>
-                        <Button label="Tandai semua dibaca" variant="ghost" onPress={tandaiSemua} />
+                        {kelola && <Button label="Tandai semua dibaca" variant="ghost" onPress={tandaiSemua} />}
                     </>
                 }
                 kosong={{ judul: 'Belum ada notifikasi', pesan: 'Pemberitahuan dari sistem akan muncul di sini.' }}
                 render={(item) => (
-                    <Pressable onPress={() => tandai(item)}>
+                    <Pressable disabled={!kelola} onPress={() => tandai(item)}>
                         <Card tone={item.is_read ? undefined : 'merah'}>
                             <View style={styles.baris}>
                                 <Text style={[typography.heading, styles.judul]} numberOfLines={2}>{item.judul}</Text>
@@ -65,14 +69,14 @@ export default function NotifikasiScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     chip: {
         paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, alignSelf: 'flex-start',
     },
-    chipAktif: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipAktif: { backgroundColor: colors.terpilih, borderColor: colors.terpilih },
     chipTeks: { fontSize: 12, color: colors.textMuted, fontWeight: '700' },
     chipTeksAktif: { color: '#fff' },
     baris: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
     judul: { flex: 1 },
-});
+}));

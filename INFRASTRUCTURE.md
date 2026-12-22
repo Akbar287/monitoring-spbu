@@ -134,6 +134,7 @@ sistem berjalan di PostgreSQL (lihat [DATABASE.md §8](DATABASE.md)).
 | `APP_KEY` | `base64:…` | wajib |
 | `APP_DEBUG` | `false` di produksi | |
 | `APP_URL` | URL publik | dipakai disk `public` untuk membentuk URL storage |
+| `ATG_URL` | Alamat dasar ATG tanpa `/api` | Di cloud isi `http://172.17.0.1:8080`. Kosongkan di Mac agar Laravel hanya membaca data tersimpan. |
 | `DB_CONNECTION` | `pgsql` | default di `config/database.php` masih `mysql` |
 | `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | | di compose: host `postgres` |
 | `CACHE_DRIVER` | `file` | |
@@ -294,6 +295,24 @@ Package GHCR yang baru dibuat **private** secara default. Server butuh
 `APP_KEY` dihasilkan dengan `php artisan key:generate --show` (lokal), lalu
 disalin ke `.env` server. Mengganti `APP_KEY` pada instalasi berjalan akan
 membuat semua sesi dan data terenkripsi tidak terbaca.
+
+### Volume Dombak di cloud
+
+Gunakan [Compose produksi](deploy/docker-compose.yml) dan tambahkan
+`ATG_URL=http://172.17.0.1:8080` ke `.env` server. Pertahankan pengaturan
+aplikasi lainnya. Setelah memperbarui image dan membuat ulang container
+`app`, periksa dari dalam container di server cloud.
+
+```bash
+docker compose exec app php artisan config:show atg
+docker compose exec app sh -c 'curl --fail --silent --show-error --max-time 8 "$ATG_URL/api/status"'
+```
+
+Pastikan `base_url` berakhir dengan `/api` dan respons JSON berisi
+`last_heartbeat`. Bila port web juga dipublikasikan pada `0.0.0.0:8080`,
+periksa tujuan port di host cloud agar permintaan tersebut sampai ke ATG.
+Web dan mobile membaca data melalui Laravel. Konfigurasi mobile tetap
+`EXPO_PUBLIC_API_URL=https://spbu.cloud`.
 
 ### Rilis berikutnya
 

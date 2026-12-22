@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 /**
  * Pemilih jam yang selalu menghasilkan string `HH:MM` — bentuk yang
  * divalidasi backend (`date_format:H:i,H:i:s`) untuk kolom jam kerja.
  */
 export default function TimeField({ label, value, onChange, error, hint, disabled }) {
+    const { typography, styles, skema } = useTema(gaya);
     const [buka, setBuka] = useState(false);
 
     const nilaiWaktu = (() => {
@@ -44,6 +45,7 @@ export default function TimeField({ label, value, onChange, error, hint, disable
             {buka && (
                 <>
                     <DateTimePicker
+                        themeVariant={skema}
                         value={nilaiWaktu}
                         mode="time"
                         is24Hour
@@ -61,7 +63,7 @@ export default function TimeField({ label, value, onChange, error, hint, disable
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     field: { gap: spacing.xs },
     label: { fontSize: 13, fontWeight: '600', color: colors.text },
     kotak: {
@@ -83,4 +85,4 @@ const styles = StyleSheet.create({
     error: { fontSize: 12, color: colors.danger },
     selesai: { alignSelf: 'flex-end', padding: spacing.sm },
     selesaiTeks: { color: colors.primary, fontWeight: '700' },
-});
+}));

@@ -6,7 +6,7 @@ import DateField from '../../components/DateField';
 import { Persediaan, Totalisator } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
-import { typography } from '../../theme';
+import { useTema } from '../../theme';
 
 /**
  * Buka shift totalisator.
@@ -16,6 +16,7 @@ import { typography } from '../../theme';
  * Angka awal dikunci bila sudah terbawa, agar tidak salah ketik.
  */
 export default function TotalisatorFormScreen({ navigation }) {
+    const { typography } = useTema();
     const { ambil: ambilOpsi } = useOpsi();
 
     const [dombakList, setDombakList] = useState(null);

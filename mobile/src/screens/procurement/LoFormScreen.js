@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Button, Card, EmptyState, ErrorState, Field, Loading, Notice, Row } from '../../components/ui';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { desimal6 } from '../../utils/format';
-import { colors, radius, spacing, typography } from '../../theme';
+import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Unggah dokumen LO untuk satu baris produk. Kuantitas & satuan tidak
@@ -14,6 +14,7 @@ import { colors, radius, spacing, typography } from '../../theme';
  * angka LO persis sama dengan dokumen asalnya.
  */
 export default function LoFormScreen({ route, navigation }) {
+    const { colors, typography, styles } = useTema(gaya);
     const { id } = route.params;
 
     const [detailId, setDetailId] = useState('');
@@ -32,7 +33,7 @@ export default function LoFormScreen({ route, navigation }) {
         return <Halaman judul={'Unggah Dokumen LO'} warna="oranye" keyboard><ErrorState pesan={gagalMuat.message} onCoba={muatUlang} /></Halaman>;
     }
 
-    const kandidat = data?.kandidat_lo || [];
+    const kandidat = data?.items.filter(i => !i.diunggah) || [];
 
     const ambilFoto = async (dariKamera) => {
         setError(null);
@@ -58,7 +59,7 @@ export default function LoFormScreen({ route, navigation }) {
         setProses(true);
         try {
             await Procurement.delivery.lo.unggah(id, {
-                detail_rencana_pembelian_id: detailId,
+                file_lo_id: detailId,
                 no_faktur: noFaktur.trim(),
                 no_lo: noLo.trim(),
                 berkas: foto,
@@ -75,7 +76,7 @@ export default function LoFormScreen({ route, navigation }) {
         <Halaman judul={'Unggah Dokumen LO'} warna="oranye" keyboard>
                     {!!error && (
                         <Notice tone="danger">
-                            {error.fieldError?.('berkas') || error.fieldError?.('no_lo') || error.message}
+                            {error.fieldError?.('gambar') || error.fieldError?.('no_lo') || error.message}
                         </Notice>
                     )}
 
@@ -97,8 +98,8 @@ export default function LoFormScreen({ route, navigation }) {
                                             <Ionicons name={aktif ? 'radio-button-on' : 'radio-button-off'} size={20}
                                                 color={aktif ? colors.primary : colors.textMuted} />
                                         </View>
-                                        <Row label="Dokumen" value={k.kode_pembelian} />
-                                        <Row label="Kuantitas" value={`${desimal6(k.jumlah)} ${k.satuan_jumlah}`} />
+                                        <Row label="Dokumen" value={data.no_pol} />
+                                        <Row label="Kuantitas" value={`${desimal6(k.jumlah)} L`} />
                                     </Pressable>
                                 );
                             })
@@ -142,7 +143,7 @@ export default function LoFormScreen({ route, navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     flex: { flex: 1 },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
@@ -155,4 +156,4 @@ const styles = StyleSheet.create({
     previewBaris: { flexDirection: 'row', gap: spacing.md },
     preview: { width: 96, height: 128, borderRadius: radius.md, backgroundColor: colors.border },
     previewAksi: { flex: 1, gap: spacing.sm, justifyContent: 'center' },
-});
+}));

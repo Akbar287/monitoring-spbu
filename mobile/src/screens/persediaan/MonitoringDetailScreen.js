@@ -5,9 +5,10 @@ import { Button, Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle }
 import { Persediaan } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, tanggalPendek } from '../../utils/format';
-import { colors, spacing, typography } from '../../theme';
+import { useTema } from '../../theme';
 
 export default function MonitoringDetailScreen({ route, navigation }) {
+    const { typography } = useTema();
     const { id, judul } = route.params;
     const [riwayat, setRiwayat] = useState(null);
 

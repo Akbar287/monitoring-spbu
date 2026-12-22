@@ -1,6 +1,7 @@
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction, confirmNavigation } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
+import { actionAllowed } from '../../lib/inertiaRoutes';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
 
@@ -22,7 +23,7 @@ export default function Index({
     breadcrumbs = [],
     backUrl,
     fields = [],
-    actions = [],
+    actions: allActions = [],
     deleteUrl,
     deleteConfirm,
     notice,
@@ -30,7 +31,9 @@ export default function Index({
     tables = [],
     table,
 }) {
-    const { errors = {} } = usePage().props;
+    const { props } = usePage();
+    const { errors = {} } = props;
+    const actions = allActions.filter(action => actionAllowed(props, action));
 
     const onDelete = async () => {
         if (await confirmAction(deleteConfirm || 'Data ini akan dihapus secara permanen.', true)) {
@@ -82,7 +85,7 @@ export default function Index({
                                             </a>
                                         )
                                     )}
-                                    {deleteUrl && (
+                                    {deleteUrl && !props.auth?.readOnly && (
                                         <button type="button" onClick={onDelete} className="btn btn-danger">
                                             <i className="fas fa-trash mr-1"></i> Hapus
                                         </button>

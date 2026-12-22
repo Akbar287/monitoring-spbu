@@ -44,6 +44,12 @@ class ProcurementController extends Controller
                 "icon" => "file",
                 "url" => route('pengiriman.index'),
                 "color" => "info"
+            ],
+            [
+                "nama" => "Validasi Penerimaan",
+                "icon" => "camera",
+                "url" => route('validasi-penerimaan.index'),
+                "color" => "success"
             ]
         ];
 
@@ -94,7 +100,7 @@ class ProcurementController extends Controller
         return Inertia::render('Menu/Index', [
             'title' => 'Procurement',
             'description' => 'Status pembelian, pengiriman, dan tren nilai pengadaan BBM.',
-            'menus' => $allMenu,
+            'menus' => app(\App\Support\MenuAccess::class)->filter($allMenu),
             'charts' => $charts,
         ]);
     }

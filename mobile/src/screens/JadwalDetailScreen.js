@@ -1,15 +1,19 @@
+import { useAuth } from '../auth/AuthContext';
+import { boleh } from '../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, ScrollView, Text, View } from 'react-native';
 import { Halaman, Badge, Button, Card, ErrorState, Loading, Notice, Row } from '../components/ui';
 import { Jadwal } from '../api/endpoints';
 import { useMuat } from '../hooks/useMuat';
 import { ambilLokasi } from '../utils/lokasi';
 import { offsetGmt } from '../utils/device';
 import { jam, jamSingkat, tanggalPanjang } from '../utils/format';
-import { colors, radius, spacing, typography } from '../theme';
+import { radius, spacing, useTema, buatGaya } from '../theme';
 
 export default function JadwalDetailScreen({ route, navigation }) {
+    const { typography, styles } = useTema(gaya);
+    const kelola = boleh(useAuth().user, 'kehadiran', true);
     const { id } = route.params;
     const [proses, setProses] = useState(false);
     const [pesan, setPesan] = useState(null);
@@ -118,14 +122,14 @@ export default function JadwalDetailScreen({ route, navigation }) {
                     </Card>
                 )}
 
-                {data.mode === 'in' && (
+                {kelola && data.mode === 'in' && (
                     <Button
                         label="Absen Masuk (Scan QR)"
                         onPress={() => navigation.navigate('AbsenMasuk', { id, judul: data.jam_kerja?.nama })}
                     />
                 )}
 
-                {data.mode === 'out' && (
+                {kelola && data.mode === 'out' && (
                     <Button
                         label="Absen Pulang"
                         variant="success"
@@ -147,11 +151,11 @@ function StatusBadge({ data }) {
     return <Badge label="Belum absen" tone="warning" />;
 }
 
-const styles = StyleSheet.create({
+const gaya = buatGaya(({ colors }) => ({
     screen: { flex: 1, backgroundColor: colors.background },
     isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     baris: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     pemisah: { height: 1, backgroundColor: colors.border, marginVertical: spacing.sm },
     galeri: { flexDirection: 'row', gap: spacing.sm },
     selfie: { width: 110, height: 150, borderRadius: radius.md, backgroundColor: colors.border },
-});
+}));

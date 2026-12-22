@@ -6,10 +6,11 @@ import DateField from '../../components/DateField';
 import SelectField from '../../components/SelectField';
 import { Persediaan } from '../../api/endpoints';
 import { liter, tanggalPendek } from '../../utils/format';
-import { spacing, typography } from '../../theme';
+import { spacing, useTema } from '../../theme';
 
 /** Riwayat pergerakan stok satu produk — filter sama seperti halaman web. */
 export default function MonitoringRiwayatScreen({ route }) {
+    const { typography } = useTema();
     const { id, judul } = route.params;
     const [opsi, setOpsi] = useState({ tipe: [], dombak: [] });
     const [tipe, setTipe] = useState('');
