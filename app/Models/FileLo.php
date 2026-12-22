@@ -38,6 +38,10 @@ class FileLo extends Model
     {
         return $this->hasMany(FileLampiranLo::class, 'file_lo_id', 'file_lo_id');
     }
+    public function validasi_penerimaan()
+    {
+        return $this->hasMany(ValidasiPenerimaan::class, 'file_lo_id', 'file_lo_id');
+    }
     public function pengiriman()
     {
         return $this->belongsTo(Pengiriman::class, 'pengiriman_id', 'pengiriman_id');
