@@ -154,7 +154,7 @@ persetujuan, dan stok berjalan). Untuk level lain nilainya `[]`.
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/profil` | Sama dengan `/auth/me` |
-| PUT | `/profil` | Ubah `email`, `no_hp`, `no_wa` |
+| PUT | `/profil` | Ubah `email`, `no_hp`, `no_wa`, `no_hp_emergency`, `no_wa_emergency`. Field yang tidak dikirim tidak berubah |
 | POST | `/profil/password` | `password_lama`, `password`, `password_confirmation`. Mencabut semua token lalu **mengembalikan token baru** untuk perangkat ini |
 | POST | `/profil/avatar` | multipart, field `avatar` (image) |
 
@@ -449,6 +449,9 @@ dan penghalang penghapusan.
 - **Harga baru otomatis menjadi harga berlaku**; harga lama diturunkan menjadi
   riwayat dan **tidak** dihapus karena `detail_penjualan.harga_id` merujuknya
   sebagai dasar HPP perpetual ([docs/keuangan.md](docs/keuangan.md)).
+- **Nomor darurat pegawai** (`no_hp_emergency`, `no_wa_emergency`) opsional, maksimal
+  16 karakter: angka dengan `+` di awal bila perlu. Saat PUT, field yang tidak
+  dikirim tidak berubah; kirim `null` untuk mengosongkan.
 - **Password pegawai tidak pernah dikembalikan** dan hanya diubah bila field
   `password` dikirim terisi.
 

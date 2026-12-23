@@ -581,6 +581,8 @@ class HomeController extends Controller
                 ['label' => 'Email', 'value' => $member->email],
                 ['label' => 'No. HP', 'value' => $member->no_hp],
                 ['label' => 'No. WhatsApp', 'value' => $member->no_wa],
+                ['label' => 'No. HP Darurat', 'value' => $member->no_hp_emergency],
+                ['label' => 'No. WhatsApp Darurat', 'value' => $member->no_wa_emergency],
                 ['label' => 'Username', 'value' => $user->username],
             ],
             'editUrl' => route('profil.edit'),
@@ -610,6 +612,8 @@ class HomeController extends Controller
                 'email' => $member->email,
                 'no_hp' => $member->no_hp,
                 'no_wa' => $member->no_wa,
+                'no_hp_emergency' => $member->no_hp_emergency,
+                'no_wa_emergency' => $member->no_wa_emergency,
                 'username' => $user->username,
             ],
         ]);
@@ -622,6 +626,12 @@ class HomeController extends Controller
                 'username' => ['required'],
             ]);
         }
+
+        $darurat = ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'];
+        $request->validate(['no_hp_emergency' => $darurat, 'no_wa_emergency' => $darurat], [
+            'regex' => ':attribute hanya boleh berisi angka dan tanda + di awal.',
+            'max' => ':attribute maksimal :max karakter.',
+        ], ['no_hp_emergency' => 'No. HP darurat', 'no_wa_emergency' => 'No. WhatsApp darurat']);
 
         if (Auth::user()->username == $request->username) {
             $request->validate([
@@ -660,6 +670,7 @@ class HomeController extends Controller
             'email' => $request->email,
             'no_hp' => $request->no_hp,
             'no_wa' => $request->no_wa,
+            ...$request->only(['no_hp_emergency', 'no_wa_emergency']),
         ]);
 
         UserLogin::where('user_login_id', Auth::user()->user_login_id)->first()->update([

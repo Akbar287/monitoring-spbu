@@ -70,31 +70,7 @@ class MemberController extends Controller
      */
     public function create()
     {
-        $statusMember = StatusMember::all();
-        return Inertia::render('Form/Index', [
-            'title' => 'Tambah Pegawai',
-            'breadcrumbs' => [['label' => 'Master Data', 'url' => route('menu.master')], ['label' => 'Pegawai', 'url' => route('member.index')]],
-            'backUrl' => route('member.index'),
-            'method' => 'post',
-            'action' => route('member.store'),
-            'fields' => [
-                ['name' => 'nik', 'label' => 'NIK', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'nama', 'label' => 'Nama', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'tempat_lahir', 'label' => 'Tempat Lahir', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'tanggal_lahir', 'label' => 'Tanggal Lahir', 'type' => 'date', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'jenis_kelamin', 'label' => 'Jenis Kelamin', 'type' => 'select', 'value' => null, 'options' => [['value' => 'pria', 'label' => 'Pria'], ['value' => 'wanita', 'label' => 'Wanita']], 'col' => 'col-md-6'],
-                ['name' => 'bergabung_sejak', 'label' => 'Bergabung Sejak', 'type' => 'date', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'email', 'label' => 'Email', 'type' => 'text', 'value' => null],
-                ['name' => 'no_hp', 'label' => 'Nomor HP', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'no_wa', 'label' => 'Nomor Whatsapp', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'status_member_id', 'label' => 'Status Member', 'type' => 'select', 'value' => null,
-                    'options' => $statusMember->map(fn ($s) => ['value' => $s->status_member_id, 'label' => $s->nama_status])->values()->all()],
-                ['name' => 'username', 'label' => 'Username', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'verified', 'label' => 'Verifikasi', 'type' => 'select', 'value' => null, 'options' => [['value' => 'true', 'label' => 'Terverifikasi'], ['value' => 'false', 'label' => 'Tidak Terverifikasi']], 'col' => 'col-md-6'],
-                ['name' => 'is_aktif', 'label' => 'Status Akun', 'type' => 'select', 'value' => null, 'options' => [['value' => 'true', 'label' => 'Aktif'], ['value' => 'false', 'label' => 'Tidak Aktif']], 'col' => 'col-md-6'],
-            ],
-        ]);
+        return $this->form(null);
     }
 
     /**
@@ -102,27 +78,14 @@ class MemberController extends Controller
      */
     public function store(MemberRequest $memberRequest)
     {
-        $ktp = Ktp::where('nik', request('nik'))->where('nama', request('nama'))->where('tempat_lahir', request('tempat_lahir'))->where('tanggal_lahir', request('tanggal_lahir'))->where('jenis_kelamin', request('jenis_kelamin'))->where('verified', $memberRequest->boolean('verified'))->first();
-        if (is_null($ktp)) {
-            $ktp = Ktp::create($this->ktpData());
-        }
+        $member = DB::transaction(function () {
+            $member = Ktp::firstOrCreate($this->ktpData())->member()->create($this->memberData() + ['avatar' => 'default.png']);
+            $member->user_login()->create($this->userloginData());
 
-        $member = $ktp->member()->where('status_member_id', request('status_member_id'))->where('email', request('email'))->where('no_hp', request('no_hp'))->where('no_wa', request('no_wa'))->where('avatar', request('avatar') != null ? request('avatar') : 'default.png')->where('bergabung_sejak', request('bergabung_sejak'))->first();
-        if (is_null($member)) {
-            $member = $ktp->member()->create($this->memberData());
-        }
+            return $member;
+        });
 
-        $userlogin = $member->user_login()->where('username', request('username'))->where('is_aktif', $memberRequest->boolean('is_aktif'))->first();
-        if (is_null($userlogin)) {
-            $userlogin = $member->user_login()->create($this->userloginData());
-        }
-
-        if (is_null($member)) {
-            $member = $userlogin->member()->first();
-            return redirect('/master/member/' . $userlogin->member()->first()->member_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Member sudah ditambah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        } else {
-            return redirect('/master/member/' . $member->member_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Member sudah ditambah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-        }
+        return $this->tersimpan($member, 'ditambah');
     }
 
     /**
@@ -145,6 +108,8 @@ class MemberController extends Controller
                 ['label' => 'Email', 'value' => $member->email],
                 ['label' => 'Nomor HP', 'value' => $member->no_hp],
                 ['label' => 'Nomor Whatsapp', 'value' => $member->no_wa],
+                ['label' => 'Nomor HP Darurat', 'value' => $member->no_hp_emergency],
+                ['label' => 'Nomor Whatsapp Darurat', 'value' => $member->no_wa_emergency],
                 ['label' => 'Bergabung Sejak', 'value' => $member->bergabung_sejak],
                 ['label' => 'Status Member', 'value' => optional($member->status_member()->first())->nama_status],
                 ['label' => 'Username', 'value' => optional($login)->username],
@@ -166,29 +131,41 @@ class MemberController extends Controller
      */
     public function edit(Member $member)
     {
-        $statusMember = StatusMember::all();
-        return Inertia::render('Form/Index', [
-            'title' => 'Ubah Pegawai',
+        return $this->form($member);
+    }
+
+    /** Satu halaman untuk tambah dan ubah. */
+    private function form(?Member $member)
+    {
+        $ktp = $member?->ktp;
+        $login = $member?->user_login;
+
+        return Inertia::render('Pegawai/Form', [
+            'title' => $member ? 'Ubah Pegawai' : 'Tambah Pegawai',
             'breadcrumbs' => [['label' => 'Master Data', 'url' => route('menu.master')], ['label' => 'Pegawai', 'url' => route('member.index')]],
-            'backUrl' => route('member.show', $member->member_id),
-            'method' => 'put',
-            'action' => route('member.update', $member->member_id),
-            'fields' => [
-                ['name' => 'nik', 'label' => 'NIK', 'type' => 'text', 'value' => optional($member->ktp()->first())->nik, 'col' => 'col-md-6'],
-                ['name' => 'nama', 'label' => 'Nama', 'type' => 'text', 'value' => optional($member->ktp()->first())->nama, 'col' => 'col-md-6'],
-                ['name' => 'tempat_lahir', 'label' => 'Tempat Lahir', 'type' => 'text', 'value' => optional($member->ktp()->first())->tempat_lahir, 'col' => 'col-md-6'],
-                ['name' => 'tanggal_lahir', 'label' => 'Tanggal Lahir', 'type' => 'date', 'value' => optional($member->ktp()->first())->tanggal_lahir, 'col' => 'col-md-6'],
-                ['name' => 'jenis_kelamin', 'label' => 'Jenis Kelamin', 'type' => 'select', 'value' => optional($member->ktp()->first())->jenis_kelamin, 'options' => [['value' => 'pria', 'label' => 'Pria'], ['value' => 'wanita', 'label' => 'Wanita']], 'col' => 'col-md-6'],
-                ['name' => 'bergabung_sejak', 'label' => 'Bergabung Sejak', 'type' => 'date', 'value' => $member->bergabung_sejak, 'col' => 'col-md-6'],
-                ['name' => 'email', 'label' => 'Email', 'type' => 'text', 'value' => $member->email],
-                ['name' => 'no_hp', 'label' => 'Nomor HP', 'type' => 'text', 'value' => $member->no_hp, 'col' => 'col-md-6'],
-                ['name' => 'no_wa', 'label' => 'Nomor Whatsapp', 'type' => 'text', 'value' => $member->no_wa, 'col' => 'col-md-6'],
-                ['name' => 'status_member_id', 'label' => 'Status Member', 'type' => 'select', 'value' => optional($member->status_member()->first())->status_member_id,
-                    'options' => $statusMember->map(fn ($s) => ['value' => $s->status_member_id, 'label' => $s->nama_status])->values()->all()],
-                ['name' => 'username', 'label' => 'Username', 'type' => 'text', 'value' => optional($member->user_login()->first())->username, 'col' => 'col-md-6'],
-                ['name' => 'password', 'label' => 'Password', 'type' => 'password', 'value' => null, 'col' => 'col-md-6', 'hint' => 'Kosongkan jika password tidak diubah.'],
-                ['name' => 'verified', 'label' => 'Verifikasi', 'type' => 'select', 'value' => filter_var(optional($member->ktp()->first())->verified, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false', 'options' => [['value' => 'true', 'label' => 'Terverifikasi'], ['value' => 'false', 'label' => 'Tidak Terverifikasi']], 'col' => 'col-md-6'],
-                ['name' => 'is_aktif', 'label' => 'Status Akun', 'type' => 'select', 'value' => filter_var(optional($member->user_login()->first())->is_aktif, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false', 'options' => [['value' => 'true', 'label' => 'Aktif'], ['value' => 'false', 'label' => 'Tidak Aktif']], 'col' => 'col-md-6'],
+            'backUrl' => $member ? route('member.show', $member) : route('member.index'),
+            'method' => $member ? 'put' : 'post',
+            'action' => $member ? route('member.update', $member) : route('member.store'),
+            'avatar' => $member?->avatar && $member->avatar !== 'default.png' ? asset('storage/profile_img/'.$member->avatar) : null,
+            'statuses' => StatusMember::orderBy('nama_status')->get()
+                ->map(fn ($s) => ['value' => $s->status_member_id, 'label' => $s->nama_status, 'hint' => $s->keterangan]),
+            'values' => [
+                'nik' => $ktp?->nik,
+                'nama' => $ktp?->nama,
+                'tempat_lahir' => $ktp?->tempat_lahir,
+                'tanggal_lahir' => $ktp?->tanggal_lahir,
+                'jenis_kelamin' => $ktp?->jenis_kelamin,
+                'verified' => filter_var($ktp?->verified, FILTER_VALIDATE_BOOLEAN),
+                'email' => $member?->email,
+                'no_hp' => $member?->no_hp,
+                'no_wa' => $member?->no_wa,
+                'no_hp_emergency' => $member?->no_hp_emergency,
+                'no_wa_emergency' => $member?->no_wa_emergency,
+                'bergabung_sejak' => $member ? $member->bergabung_sejak : now()->format('Y-m-d'),
+                'status_member_id' => $member?->status_member_id,
+                'username' => $login?->username,
+                'password' => '',
+                'is_aktif' => $member ? filter_var($login?->is_aktif, FILTER_VALIDATE_BOOLEAN) : true,
             ],
         ]);
     }
@@ -196,14 +173,24 @@ class MemberController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $memberRequest, Member $member)
+    public function update(MemberRequest $memberRequest, Member $member)
     {
-        $member->update($this->memberData());
-        $member->ktp()->update($this->ktpData());
-        $password = $memberRequest->filled('password') ? Hash::make($memberRequest->password) : $member->user_login->password;
-        $member->user_login()->update($this->userloginData($password));
+        DB::transaction(function () use ($memberRequest, $member) {
+            $member->update($this->memberData());
+            $member->ktp()->update($this->ktpData());
+            $akun = $this->userloginData();
+            if (! $memberRequest->filled('password')) {
+                unset($akun['password']);
+            }
+            $member->user_login()->updateOrCreate([], $akun);
+        });
 
-        return redirect('/master/member/' . $member->member_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Member sudah diubah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+        return $this->tersimpan($member, 'diubah');
+    }
+
+    private function tersimpan(Member $member, string $aksi)
+    {
+        return redirect('/master/member/'.$member->member_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Pegawai sudah '.$aksi.'.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
 
     /**
@@ -236,15 +223,16 @@ class MemberController extends Controller
             'email' => request('email'),
             'no_hp' => request('no_hp'),
             'no_wa' => request('no_wa'),
-            'avatar' => request('avatar') != null ? request('avatar') : 'default.png',
+            'no_hp_emergency' => request('no_hp_emergency'),
+            'no_wa_emergency' => request('no_wa_emergency'),
             'bergabung_sejak' => request('bergabung_sejak')
         ];
     }
-    public function userloginData($password = null)
+    public function userloginData()
     {
         return [
             'username' => request('username'),
-            'password' => $password != null ? $password : request('password'),
+            'password' => request('password'), // di-hash oleh cast UserLogin
             'is_aktif' => request()->boolean('is_aktif'),
         ];
     }

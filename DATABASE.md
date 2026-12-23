@@ -75,7 +75,7 @@ Format: `kolom` — keterangan. FK ditandai `→ tabel`.
 **`status_member`** — `status_member_id` PK · `nama_status(32)` · `keterangan`
 
 **`member`** — pegawai.
-`member_id` PK · `ktp_id` → ktp · `status_member_id` → status_member · `email` unique · `no_hp(16)` · `no_wa(16)` · `avatar(128)` (nama file di `storage/app/public/profile_img/`) · `bergabung_sejak` · timestamps · softDeletes
+`member_id` PK · `ktp_id` → ktp · `status_member_id` → status_member · `email` unique · `no_hp(16)` · `no_wa(16)` · `no_hp_emergency(16)` · `no_wa_emergency(16)` · `avatar(128)` (nama file di `storage/app/public/profile_img/`) · `bergabung_sejak` · timestamps · softDeletes
 
 **`userlogin`** — kredensial (model auth guard `web`).
 `user_login_id` PK · `member_id` → member · `username(32)` · `password(255)` hashed · `is_aktif` · `access_token` · `access` · `last_login` · timestamps · softDeletes

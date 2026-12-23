@@ -27,6 +27,8 @@ class MobileProfile
                 'divisi' => null,
                 'email' => null,
                 'no_hp' => null,
+                'no_hp_emergency' => null,
+                'no_wa_emergency' => null,
                 'avatar_url' => null,
                 'akses_penuh' => false,
                 ...self::permissions($user),
@@ -52,6 +54,8 @@ class MobileProfile
             'email' => $member->email,
             'no_hp' => $member->no_hp,
             'no_wa' => $member->no_wa,
+            'no_hp_emergency' => $member->no_hp_emergency,
+            'no_wa_emergency' => $member->no_wa_emergency,
             'bergabung_sejak' => $member->bergabung_sejak,
             'avatar_url' => self::avatarUrl($member),
             // dihitung server dari nama jabatan (App\Support\Akses) agar klien

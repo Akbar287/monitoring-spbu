@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -18,8 +19,10 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('no_hp', 16)->nullable();
             $table->string('no_wa', 16)->nullable();
+            $table->string('no_hp_emergency', 16)->nullable();
+            $table->string('no_wa_emergency', 16)->nullable();
             $table->string('avatar', 128);
-            $table->date('bergabung_sejak');
+            $table->date('bergabung_sejak')->default(DB::raw('CURRENT_DATE'));
             $table->timestamps();
             $table->softDeletes();
 

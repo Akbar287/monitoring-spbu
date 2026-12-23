@@ -28,7 +28,11 @@ class Member extends Model
         'status_member_id',
         'email',
         'no_hp',
+        'no_hp_emergency',
+        'no_wa_emergency',
         'no_wa',
+        'no_hp_emergency',
+        'no_wa_emergency',
         'avatar',
         'bergabung_sejak'
     ];

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
@@ -24,9 +25,13 @@ final class MemberImport
         'nik' => 'NIK', 'nama' => 'Nama sesuai KTP', 'tempat_lahir' => 'Tempat lahir',
         'tanggal_lahir' => 'Tanggal lahir', 'jenis_kelamin' => 'Jenis kelamin', 'verified' => 'Verifikasi KTP',
         'bergabung_sejak' => 'Bergabung sejak', 'email' => 'Email', 'no_hp' => 'Nomor HP',
-        'no_wa' => 'Nomor WhatsApp', 'status' => 'Status member', 'username' => 'Username',
+        'no_wa' => 'Nomor WhatsApp', 'no_hp_emergency' => 'Nomor HP darurat',
+        'no_wa_emergency' => 'Nomor WhatsApp darurat', 'status' => 'Status member', 'username' => 'Username',
         'password' => 'Kata sandi awal', 'is_aktif' => 'Status akun',
     ];
+
+    /** Belum ada di template lama; file yang sudah telanjur diisi tetap diterima. */
+    private const KOLOM_BARU = ['no_hp_emergency', 'no_wa_emergency'];
 
     public static function maxKb(): int
     {
@@ -92,6 +97,8 @@ final class MemberImport
                     'bergabung_sejak' => $data['bergabung_sejak'], 'email' => $data['email'],
                     'no_hp' => $data['no_hp'] === '' ? null : $data['no_hp'],
                     'no_wa' => $data['no_wa'] === '' ? null : $data['no_wa'],
+                    'no_hp_emergency' => ($data['no_hp_emergency'] ?? '') === '' ? null : $data['no_hp_emergency'],
+                    'no_wa_emergency' => ($data['no_wa_emergency'] ?? '') === '' ? null : $data['no_wa_emergency'],
                     'avatar' => 'default.png',
                 ]);
                 $member->user_login()->create([
@@ -117,6 +124,8 @@ final class MemberImport
             'email' => 'required|email|max:255',
             'no_hp' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
+            'no_hp_emergency' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
+            'no_wa_emergency' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'username' => 'required|max:32',
             'password' => 'required|string|min:8',
             'is_aktif' => 'required|in:aktif,tidak aktif',
@@ -147,24 +156,30 @@ final class MemberImport
             $reader = new Xlsx();
             $book = $reader->setReadDataOnly(true)->setReadEmptyCells(false)->setLoadSheetsOnly('Pegawai')->load($path);
             $sheet = $book->getSheetByName('Pegawai');
-            if (! $sheet || $sheet->rangeToArray('A1:N1', null, false, false)[0] !== array_values(self::COLUMNS)) {
+            $judul = $sheet ? array_values(array_filter($sheet->rangeToArray('A1:P1', null, false, false)[0], fn ($v) => $v !== null)) : [];
+            $kolom = self::COLUMNS;
+            if ($judul !== array_values($kolom)) {
+                $kolom = array_diff_key($kolom, array_flip(self::KOLOM_BARU));
+            }
+            if ($judul !== array_values($kolom)) {
                 $this->invalid('Gunakan lembar Pegawai dengan judul dan urutan kolom sesuai template.');
             }
-            if ($sheet->getHighestDataRow() > self::MAX_ROWS + 1 || $sheet->getHighestDataColumn() !== 'N') {
-                $this->invalid('Isi hanya kolom A sampai N pada baris 2 hingga '.(self::MAX_ROWS + 1).'.');
+            $akhir = Coordinate::stringFromColumnIndex(count($kolom));
+            if ($sheet->getHighestDataRow() > self::MAX_ROWS + 1 || $sheet->getHighestDataColumn() !== $akhir) {
+                $this->invalid('Isi hanya kolom A sampai '.$akhir.' pada baris 2 hingga '.(self::MAX_ROWS + 1).'.');
             }
 
             $rows = [];
             for ($line = 2; $line <= $sheet->getHighestDataRow(); $line++) {
                 $data = [];
-                foreach (array_keys(self::COLUMNS) as $i => $field) {
+                foreach (array_keys($kolom) as $i => $field) {
                     $cell = $sheet->getCell([$i + 1, $line]);
                     $value = $cell->getValue();
                     if ($cell->isFormula() || $cell->getDataType() === DataType::TYPE_ERROR) {
                         $this->invalid("Baris $line — ".self::COLUMNS[$field].' harus berisi nilai biasa tanpa rumus.');
                     }
                     if ($cell->getDataType() === DataType::TYPE_NUMERIC && $value !== null) {
-                        if (in_array($field, ['nik', 'no_hp', 'no_wa', 'username', 'password'], true)) {
+                        if (in_array($field, ['nik', 'no_hp', 'no_wa', 'no_hp_emergency', 'no_wa_emergency', 'username', 'password'], true)) {
                             $this->invalid("Baris $line — ketik ulang ".self::COLUMNS[$field].' dengan format Teks agar digit tidak berubah.');
                         }
                         if (in_array($field, ['tanggal_lahir', 'bergabung_sejak'], true)) {
