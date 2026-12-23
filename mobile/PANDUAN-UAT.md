@@ -9,9 +9,9 @@
 | Backend | `https://spbu.cloud` (tertanam di dalam APK, dari `.env.production`) |
 | Tipe build | `release` **ditandatangani kunci debug** — bukan rilis produksi |
 | Kebutuhan tester | Hanya koneksi internet. **Tidak** perlu Metro/laptop developer |
-| Berkas | `mobile/dist/SPBU-24.345.20-uat.apk` — 55,6 MB |
+| Berkas | `mobile/dist/SPBU-24.345.20-1.1.4-uat.apk` — 58,6 MB |
 | Arsitektur | `arm64-v8a` + `armeabi-v7a` (semua HP Android; kode emulator x86 dibuang) |
-| versionCode | 14 (versionName 1.1.3) |
+| versionCode | 15 (versionName 1.1.4) |
 
 ### Kenapa bukan APK debug?
 

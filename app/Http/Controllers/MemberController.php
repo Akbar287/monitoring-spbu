@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\MemberRequest;
+use App\Imports\MemberImport;
 use App\Models\Jabatan;
 use App\Models\Ktp;
 use App\Models\Member;
@@ -45,6 +46,12 @@ class MemberController extends Controller
             'cardTitle' => 'List Pegawai',
             'breadcrumbs' => [['label' => 'Master Data', 'url' => route('menu.master')]],
             'createUrl' => route('member.create'),
+            'memberImport' => [
+                'url' => route('member.import.store'),
+                'template' => route('member.import.template'),
+                'maxRows' => MemberImport::MAX_ROWS,
+                'maxKb' => MemberImport::maxKb(),
+            ],
             'table' => [
                 'url' => $request->url(),
                 'columns' => [
@@ -95,7 +102,7 @@ class MemberController extends Controller
      */
     public function store(MemberRequest $memberRequest)
     {
-        $ktp = Ktp::where('nik', request('nik'),)->where('nama', request('nama'))->where('tempat_lahir', request('tempat_lahir'))->where('tanggal_lahir', request('tanggal_lahir'))->where('jenis_kelamin', request('jenis_kelamin'))->where('verified', request('verified') ? 1 : 0)->first();
+        $ktp = Ktp::where('nik', request('nik'))->where('nama', request('nama'))->where('tempat_lahir', request('tempat_lahir'))->where('tanggal_lahir', request('tanggal_lahir'))->where('jenis_kelamin', request('jenis_kelamin'))->where('verified', $memberRequest->boolean('verified'))->first();
         if (is_null($ktp)) {
             $ktp = Ktp::create($this->ktpData());
         }
@@ -105,7 +112,7 @@ class MemberController extends Controller
             $member = $ktp->member()->create($this->memberData());
         }
 
-        $userlogin = $member->user_login()->where('username', request('username'))->where('is_aktif', request('is_aktif') != null ? 1 : 0)->first();
+        $userlogin = $member->user_login()->where('username', request('username'))->where('is_aktif', $memberRequest->boolean('is_aktif'))->first();
         if (is_null($userlogin)) {
             $userlogin = $member->user_login()->create($this->userloginData());
         }
@@ -193,7 +200,8 @@ class MemberController extends Controller
     {
         $member->update($this->memberData());
         $member->ktp()->update($this->ktpData());
-        $member->user_login()->update($this->userloginData($memberRequest->password != null || $memberRequest->password != '' ? Hash::create($memberRequest->password) : $member->user_login()->first()->password));
+        $password = $memberRequest->filled('password') ? Hash::make($memberRequest->password) : $member->user_login->password;
+        $member->user_login()->update($this->userloginData($password));
 
         return redirect('/master/member/' . $member->member_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Member sudah diubah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
@@ -218,7 +226,7 @@ class MemberController extends Controller
             'tempat_lahir' => request('tempat_lahir'),
             'tanggal_lahir' => request('tanggal_lahir'),
             'jenis_kelamin' => request('jenis_kelamin'),
-            'verified' => request('verified') ? 1 : 0,
+            'verified' => request()->boolean('verified'),
         ];
     }
     public function memberData()
@@ -237,7 +245,7 @@ class MemberController extends Controller
         return [
             'username' => request('username'),
             'password' => $password != null ? $password : request('password'),
-            'is_aktif' => request('is_aktif') != null ? (request('is_aktif') ? 1 : 0) : 0,
+            'is_aktif' => request()->boolean('is_aktif'),
         ];
     }
 

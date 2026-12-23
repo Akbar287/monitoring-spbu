@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="route" content="{{ Route::currentRouteName() }}">
 
-    <title>{{ config('app.name', 'Monitoring SPBU') }} — Portal Informasi</title>
+    @include('layouts.metadata')
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -517,10 +517,11 @@
 </head>
 
 <body class="portal antialiased">
+    @include('layouts.brand')
     <header class="portal-nav">
         <div class="inner">
             <a href="{{ route('welcome') }}" class="portal-brand">
-                <span class="logo"><i class="fas fa-gas-pump"></i></span>
+                <span class="logo"><svg width="38" height="38" aria-hidden="true"><use href="#spbu-mark"/></svg></span>
                 Monitoring SPBU
             </a>
             <a href="{{ url('/login') }}" class="btn-login"><i class="fas fa-sign-in-alt"></i> Login</a>

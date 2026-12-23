@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import PageHead from '../Components/PageHead';
+import PageSurface from '../Components/PageSurface';
+import BrandMark from '../Components/BrandMark';
+import { router, usePage } from '@inertiajs/react';
 import { isInertiaUrl, localUrl } from '../lib/inertiaRoutes';
 import Station from '../Components/Station';
 import ThemeSwitch from '../Components/ThemeSwitch';
@@ -51,12 +54,12 @@ export default function PublicLayout({ title, heroTitle, heroSubtitle, children 
 
     return (
         <>
-            <Head title={title} />
+            <PageHead />
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
-            <div className="portal">
+            <PageSurface className="portal">
                 <header className="portal-hero sky-panel">
                     <nav className="portal-nav">
-                        <a href="/" className="station-brand"><i className="fas fa-gas-pump" /> SPBU</a>
+                        <a href="/" className="station-brand"><BrandMark /> SPBU</a>
                         <div className="portal-nav-actions">
                             <ThemeSwitch />
                             <a href="/login" className="sky-cta">Masuk <i className="fas fa-arrow-right" /></a>
@@ -77,7 +80,7 @@ export default function PublicLayout({ title, heroTitle, heroSubtitle, children 
                     </div>
                 </header>
                 <main className="portal-main">{children}</main>
-            </div>
+            </PageSurface>
         </>
     );
 }

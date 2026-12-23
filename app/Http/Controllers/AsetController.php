@@ -27,19 +27,63 @@ class AsetController extends Controller
                 ->rawColumns(['action'])
                 ->make(true);
         }
-        return Inertia::render('Table/Index', [
+        $request->validate([
+            'cari' => 'nullable|string|max:150',
+            'status' => 'nullable|in:semua,aktif,nonaktif',
+            'urut' => 'nullable|in:nama_aset,jumlah,harga,tanggal_digunakan,keterangan',
+            'arah' => 'nullable|in:asc,desc',
+            'limit' => 'nullable|integer|in:10,25,50,100',
+        ]);
+        $filter = [
+            'cari' => $request->input('cari') ?? '',
+            'status' => $request->input('status') ?? 'semua',
+            'urut' => $request->input('urut') ?? 'nama_aset',
+            'arah' => $request->input('arah') ?? 'asc',
+            'limit' => $request->integer('limit') ?: 10,
+        ];
+
+        $query = Aset::query();
+        if ($filter['cari'] !== '') {
+            $pattern = '%'.mb_strtolower($filter['cari']).'%';
+            $query->where(fn ($q) => $q->whereRaw('LOWER(nama_aset) LIKE ?', [$pattern])
+                ->orWhereRaw('LOWER(keterangan) LIKE ?', [$pattern])
+                ->orWhere('jumlah', 'like', $pattern));
+        }
+
+        // Hitung semua hasil pencarian sebelum pemilihan status dan paginasi.
+        $summary = array_fill_keys(['semua', 'aktif', 'nonaktif'], ['aset' => 0, 'unit' => 0]);
+        $groups = (clone $query)->selectRaw('is_digunakan, count(*) as aset, sum(jumlah) as unit')
+            ->groupBy('is_digunakan')->get();
+        foreach ($groups as $group) {
+            $key = filter_var($group->is_digunakan, FILTER_VALIDATE_BOOLEAN) ? 'aktif' : 'nonaktif';
+            foreach (['aset', 'unit'] as $field) {
+                $summary[$key][$field] += (int) $group->$field;
+                $summary['semua'][$field] += (int) $group->$field;
+            }
+        }
+        if ($filter['status'] !== 'semua') {
+            $query->where('is_digunakan', $filter['status'] === 'aktif');
+        }
+        $assets = $query->orderBy($filter['urut'], $filter['arah'])->orderBy('aset_id')
+            ->paginate($filter['limit'])->through(fn (Aset $asset) => [
+                'id' => $asset->getKey(),
+                'nama' => $asset->nama_aset,
+                'jumlah' => $asset->jumlah,
+                'harga' => $asset->harga,
+                'tanggal' => $asset->tanggal_digunakan,
+                'digunakan' => filter_var($asset->is_digunakan, FILTER_VALIDATE_BOOLEAN),
+                'keterangan' => $asset->keterangan,
+                'url' => route('aset.show', $asset),
+            ]);
+
+        return Inertia::render('Aset/Index', [
             'title' => 'Aset',
             'breadcrumbs' => [['label' => 'Master Data', 'url' => route('menu.master')]],
             'createUrl' => route('aset.create'),
-            'table' => [
-                'url' => $request->url(),
-                'columns' => [
-                    ['label' => 'Nama Aset', 'data' => 'nama_aset'],
-                    ['label' => 'Jumlah', 'data' => 'jumlah'],
-                    ['label' => 'Keterangan', 'data' => 'keterangan'],
-                    ['label' => 'Aksi', 'data' => 'action', 'orderable' => false, 'searchable' => false, 'raw' => true],
-                ],
-            ],
+            'indexUrl' => route('aset.index'),
+            'filter' => $filter,
+            'summary' => $summary,
+            'assets' => $assets,
         ]);
     }
 

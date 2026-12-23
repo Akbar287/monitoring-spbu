@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { useMemo, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import { useColorTheme } from '../../lib/theme';
@@ -193,7 +194,7 @@ function Activity({ eventType, setEventType, activity, tanks }) {
             <Notice resource={activity} empty={rows.length ? null : eventTypes[eventType].empty} />
             {rows.length > 0 && <>
                 <div className="vd-table-scroll">
-                    <table className="vd-table">
+                    <RecordTable name="Volume Dombak" className="vd-table">
                         <thead><tr>
                             <th>{isDelivery ? 'Selesai (WIB)' : 'Waktu (WIB)'}</th>
                             <th>{isDelivery ? 'Tangki' : 'Kode'}</th>
@@ -206,7 +207,7 @@ function Activity({ eventType, setEventType, activity, tanks }) {
                                 <td>{isDelivery ? measure(numeric(row.delivered_l), 'L') : row.message || '—'}</td>
                             </tr>
                         ))}</tbody>
-                    </table>
+                    </RecordTable>
                 </div>
                 {pageCount > 1 && <div className="vd-pagination">
                     <span>Halaman {currentPage + 1} dari {pageCount}</span>

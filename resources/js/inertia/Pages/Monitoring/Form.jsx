@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { useForm, usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -94,7 +95,7 @@ export default function Form({
                                 <div className="card-body">
                                     {warning && <div className="alert alert-danger">{warning}</div>}
                                     <div className="table-responsive">
-                                        <table className="table table-hover">
+                                        <RecordTable name="Dombak" className="table table-hover">
                                             <thead>
                                                 <tr>
                                                     <th>Id Dombak</th>
@@ -125,7 +126,7 @@ export default function Form({
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                        </table>
+                                        </RecordTable>
                                     </div>
                                     <span className="text-muted">
                                         Jangan gunakan koma. Untuk kedetailan gunakan angka desimal, contoh: 24000.00 liter.

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 
 <head>
     <meta charset="UTF-8">
@@ -9,7 +9,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="route" content="login">
 
-    <title>{{ config('app.name', 'Login') }} — Login</title>
+    @include('layouts.metadata')
 
     <!-- Scripts -->
     <script src="{{ asset('js/app.js') }}" defer></script>
@@ -20,9 +20,6 @@
 
     <!-- Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
-
-    <!-- Icon -->
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
 
     <style>
         :root {
@@ -326,9 +323,10 @@
 </head>
 
 <body class="auth">
+    @include('layouts.brand')
     <div class="auth-card">
         <div class="auth-brand">
-            <div class="auth-logo"><i class="fas fa-gas-pump"></i></div>
+            <div class="auth-logo"><svg width="60" height="60" aria-hidden="true"><use href="#spbu-mark"/></svg></div>
             <h2>Monitoring SPBU</h2>
             <p>Sistem terpadu untuk memantau stok, penjualan, dan operasional SPBU secara real-time.</p>
             <ul class="auth-features">

@@ -1,4 +1,7 @@
-import { Head, useForm } from '@inertiajs/react';
+import PageHead from '../../Components/PageHead';
+import PageSurface from '../../Components/PageSurface';
+import BrandMark from '../../Components/BrandMark';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import Station from '../../Components/Station';
 import ThemeSwitch from '../../Components/ThemeSwitch';
@@ -13,13 +16,13 @@ export default function Login({ action, homeUrl }) {
     };
 
     return (
-        <div className="auth-wrap">
-            <Head title="Login" />
+        <PageSurface className="auth-wrap">
+            <PageHead />
             <div className="auth-tools"><ThemeSwitch /></div>
             <div className="auth-card">
                 <div className="auth-brand sky-panel">
                     <a href={homeUrl} className="station-brand">
-                        <i className="fas fa-gas-pump" /> SPBU
+                        <BrandMark /> SPBU
                     </a>
                     <h2>Monitoring SPBU</h2>
                     <p>Pantau stok, penjualan, dan pengiriman BBM dalam satu tempat.</p>
@@ -87,6 +90,6 @@ export default function Login({ action, homeUrl }) {
                     <div className="auth-foot">&copy; Monitoring SPBU {new Date().getFullYear()}</div>
                 </div>
             </div>
-        </div>
+        </PageSurface>
     );
 }

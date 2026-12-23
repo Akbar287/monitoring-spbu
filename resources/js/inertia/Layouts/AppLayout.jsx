@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import PageHead from '../Components/PageHead';
+import PageSurface from '../Components/PageSurface';
+import BrandMark from '../Components/BrandMark';
+import { router, usePage } from '@inertiajs/react';
 import { isInertiaUrl, localUrl } from '../lib/inertiaRoutes';
 import ThemeSwitch from '../Components/ThemeSwitch';
 import MenuSearch from '../Components/MenuSearch';
@@ -245,17 +248,17 @@ export default function AppLayout({ title, children }) {
 
     return (
         <div id="app">
-            <Head title={title} />
+            <PageHead title={title} />
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-            <div className={`app-shell ${desktop && rail ? 'rail' : ''}`}>
+            <PageSurface className={`app-shell ${desktop && rail ? 'rail' : ''}`}>
                 {mobileOpen && <div className="sb-backdrop" onClick={() => setMobileOpen(false)}></div>}
 
                 <aside className={`app-sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
                     <div className="sb-brand">
                         <NavAnchor item={{ url: urls.home, inertia: false }} className="sb-brand-link" aria-label="Monitoring SPBU">
                             <span className="sb-brand-logo">
-                                <i className="fas fa-gas-pump" aria-hidden="true" />
+                                <BrandMark size={36} />
                             </span>
                             <span className="sb-brand-text">
                                 <strong>SPBU</strong>
@@ -327,7 +330,7 @@ export default function AppLayout({ title, children }) {
                         </footer>
                     </div>
                 </div>
-            </div>
+            </PageSurface>
         </div>
     );
 }

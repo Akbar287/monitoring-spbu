@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -66,7 +67,7 @@ export default function Show({ title, dateLabel, breadcrumbs = [], products = []
                                                         </span>
                                                     </div>
                                                     <div className="table-responsive">
-                                                        <table className="table table-border">
+                                                        <RecordTable name="Ringkasan Stok" className="table table-border">
                                                             <thead>
                                                                 <tr>
                                                                     <th>Informasi</th>
@@ -81,7 +82,7 @@ export default function Show({ title, dateLabel, breadcrumbs = [], products = []
                                                                     </tr>
                                                                 ))}
                                                             </tbody>
-                                                        </table>
+                                                        </RecordTable>
                                                     </div>
                                                 </div>
                                             </div>

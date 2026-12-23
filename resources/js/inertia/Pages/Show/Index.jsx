@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction, confirmNavigation } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
@@ -109,7 +110,7 @@ export default function Index({
                                     <div key={ti} className="mt-4">
                                         {t.title && <h6 className="text-primary border-bottom pb-2">{t.title}</h6>}
                                         <div className="table-responsive">
-                                            <table className="table table-hover table-striped">
+                                            <RecordTable name={t.title || title} className="table table-hover table-striped">
                                                 <thead>
                                                     <tr>
                                                         {t.columns.map((c) => (
@@ -134,7 +135,7 @@ export default function Index({
                                                         ))
                                                     )}
                                                 </tbody>
-                                            </table>
+                                            </RecordTable>
                                         </div>
                                     </div>
                                 ))}
@@ -142,7 +143,7 @@ export default function Index({
                                 {table && (
                                     <div className="mt-4">
                                         {table.title && <h6 className="text-primary border-bottom pb-2">{table.title}</h6>}
-                                        <DataTable url={table.url} columns={table.columns} />
+                                        <DataTable name={table.title || title} url={table.url} columns={table.columns} />
                                     </div>
                                 )}
 

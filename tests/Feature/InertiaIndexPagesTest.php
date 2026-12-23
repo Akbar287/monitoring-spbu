@@ -56,6 +56,7 @@ class InertiaIndexPagesTest extends TestCase
 
     /** halaman React non-DataTable: hanya diuji render (tanpa cek JSON Yajra) */
     private array $renderOnly = [
+        '/procurement/kitir',
         '/procurement/ms2',
         '/stok/stok-summary',
         '/jadwal_absensi/jadwal',
@@ -67,6 +68,29 @@ class InertiaIndexPagesTest extends TestCase
         '/financial/perubahan-modal',
         '/jadwal_absensi/laporan_absensi',
     ];
+
+    public function test_kitir_and_ms2_render_as_procurement_lists(): void
+    {
+        $user = UserLogin::firstOrFail();
+        $version = (new \App\Http\Middleware\HandleInertiaRequests)->version(\Illuminate\Http\Request::create('/'));
+        foreach (['kitir' => 'Kitir', 'ms2' => 'MS2'] as $path => $title) {
+            $response = $this->actingAs($user)->get('/procurement/'.$path, [
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => $version,
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])->assertOk()
+                ->assertJsonPath('component', 'Table/Index')
+                ->assertJsonPath('props.title', $title)
+                ->assertJsonPath('props.breadcrumbs.0.url', route('menu.procurement'))
+                ->assertJsonStructure(['props' => ['table' => ['columns', 'rows']]])
+                ->assertJsonMissingPath('props.tables');
+            if ($path === 'kitir') {
+                $response->assertJsonPath('props.createUrl', route('kitir.create'));
+            } else {
+                $response->assertJsonPath('props.cardTitle', 'Perencanaan Disetujui');
+            }
+        }
+    }
 
     /**
      * Halaman index yang dimigrasi harus merender Inertia (non-AJAX)…

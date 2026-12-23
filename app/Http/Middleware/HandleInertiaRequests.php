@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Support\Navigation;
+use App\Support\PageMetadata;
+use App\Support\PagePalette;
 use App\Support\Peran;
 use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
@@ -68,6 +70,8 @@ class HandleInertiaRequests extends Middleware
         }
 
         return array_merge(parent::share($request), [
+            'seo' => fn () => PageMetadata::forRequest($request),
+            'pagePalette' => fn () => PagePalette::forUri($request->route()?->uri() ?? ''),
             'auth' => $auth,
             'navigation' => $navigation,
             'urls' => [

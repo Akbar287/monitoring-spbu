@@ -26,7 +26,9 @@ export default function Show({ title, post, previousUrl }) {
 
                     <div className="detail-meta">
                         <span>
-                            <i className="far fa-user"></i> Oleh <a href={post.authorUrl}>{post.author}</a>
+                            <i className="far fa-user"></i> Oleh {post.authorUrl
+                                ? <a href={post.authorUrl}>{post.author}</a>
+                                : post.author}
                         </span>
                         <span><i className="far fa-calendar"></i> {post.date}</span>
                     </div>

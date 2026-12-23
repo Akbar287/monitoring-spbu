@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -60,7 +61,7 @@ export default function OpenShow({ title, breadcrumbs = [], backUrl, info, pj = 
                             <div className="card-body">
                                 {pj.length > 0 ? (
                                     <div className="table-responsive">
-                                        <table className="table table-hover">
+                                        <RecordTable name="Penanggung jawab setoran" className="table table-hover">
                                             <thead>
                                                 <tr>
                                                     <th>Jabatan</th>
@@ -75,7 +76,7 @@ export default function OpenShow({ title, breadcrumbs = [], backUrl, info, pj = 
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                        </table>
+                                        </RecordTable>
                                     </div>
                                 ) : (
                                     <p className="mb-0">PJ Operasional belum di tentukan</p>

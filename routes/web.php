@@ -105,6 +105,8 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
     $route->delete('/master/harga/{harga}', [App\Http\Controllers\HargaController::class, 'destroy'])->name('harga.destroy');
 
     $route->get('/master/member', [App\Http\Controllers\MemberController::class, 'index'])->name('member.index');
+    $route->get('/master/member/import/template', [App\Http\Controllers\MemberImportController::class, 'template'])->name('member.import.template');
+    $route->post('/master/member/import', [App\Http\Controllers\MemberImportController::class, 'store'])->name('member.import.store');
     $route->get('/master/member/create', [App\Http\Controllers\MemberController::class, 'create'])->name('member.create');
     $route->post('/master/member', [App\Http\Controllers\MemberController::class, 'store'])->name('member.store');
     $route->get('/master/member/{member}', [App\Http\Controllers\MemberController::class, 'show'])->name('member.show');
@@ -685,6 +687,7 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
     $route->put('/kehadiran/{penjadwalan}/api/out', [App\Http\Controllers\KehadiranOperatorController::class, 'close'])->name('kehadiran.close');
 });
 
+Route::permanentRedirect('/favicon.ico', '/favicon.svg');
 Route::get('/', [App\Http\Controllers\WelcomeController::class, 'index'])->name('welcome');
 Route::get('/kategori/{kategori}', [App\Http\Controllers\WelcomeController::class, 'kategori'])->name('welcome.kategori');
 Route::get('/tag/{tag}', [App\Http\Controllers\WelcomeController::class, 'tag'])->name('welcome.tag');

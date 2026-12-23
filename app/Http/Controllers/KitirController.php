@@ -19,17 +19,25 @@ class KitirController extends Controller
 {
     public function index()
     {
-        return Inertia::render('Show/Index', [
+        return Inertia::render('Table/Index', [
             'title' => 'Kitir',
-            'backUrl' => route('menu.procurement'),
-            'actions' => [['label' => 'Tambah Kitir', 'url' => route('kitir.create'), 'color' => 'primary', 'icon' => 'plus']],
-            'tables' => [[
-                'title' => 'Daftar Kitir',
-                'columns' => ['Tanggal Kitir', 'Total Liter', 'Keterangan'],
+            'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')]],
+            'createUrl' => route('kitir.create'),
+            'createLabel' => 'Tambah Kitir',
+            'table' => [
+                'columns' => [
+                    ['label' => 'Tanggal Kitir', 'data' => 'tanggal', 'format' => 'date', 'defaultSort' => 'desc', 'link' => 'detailUrl'],
+                    ['label' => 'Total Liter', 'data' => 'total', 'format' => 'number'],
+                    ['label' => 'Keterangan', 'data' => 'keterangan'],
+                    ['label' => 'Aksi', 'data' => 'detailUrl', 'orderable' => false, 'searchable' => false],
+                ],
                 'rows' => Kitir::orderByDesc('tanggal')->get()->map(fn ($kitir) => [
-                    ['label' => $kitir->tanggal, 'url' => route('kitir.show', $kitir)], $kitir->total, $kitir->keterangan,
+                    'tanggal' => $kitir->tanggal,
+                    'total' => $kitir->total,
+                    'keterangan' => $kitir->keterangan,
+                    'detailUrl' => route('kitir.show', $kitir),
                 ]),
-            ]],
+            ],
         ]);
     }
 

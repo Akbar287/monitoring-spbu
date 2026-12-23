@@ -29,6 +29,24 @@ class InertiaMenuPagesTest extends TestCase
         }
     }
 
+    public function test_dashboard_and_summaries_have_distinct_palettes_that_ignore_filters_and_record_ids(): void
+    {
+        $palette = function (string $url): array {
+            $request = Request::create($url);
+            $route = app('router')->getRoutes()->match($request);
+            $request->setRouteResolver(fn () => $route);
+
+            return (new HandleInertiaRequests)->share($request)['pagePalette']();
+        };
+
+        $pages = ['/home', '/master', '/procurement', '/stok', '/tera', '/setoran', '/artikel', '/financial', '/jadwal_absensi', '/konfigurasi'];
+        $colors = array_map($palette, $pages);
+        $this->assertCount(count($pages), array_unique($colors, SORT_REGULAR));
+        $this->assertNotSame($palette('/master'), $palette('/master/aset'));
+        $this->assertSame($palette('/master/aset'), $palette('/master/aset?cari=pc&page=2'));
+        $this->assertSame($palette('/master/aset/1'), $palette('/master/aset/2'));
+    }
+
     public function test_procurement_navigation_and_forms_are_registered_for_inertia(): void
     {
         $menu = collect(Navigation::for('Super Admin'))->firstWhere('label', 'Procurement');

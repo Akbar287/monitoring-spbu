@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -112,7 +113,7 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
                                 )}
                                 <div className="card-body p-0">
                                     <div className="table-responsive">
-                                        <table className="table table-striped table-sm mb-0">
+                                        <RecordTable name={t.title || title} className="table table-striped table-sm mb-0">
                                             <thead>
                                                 <tr>
                                                     {t.columns.map((c, ci) => (
@@ -140,7 +141,7 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                        </table>
+                                        </RecordTable>
                                     </div>
                                 </div>
                             </div>

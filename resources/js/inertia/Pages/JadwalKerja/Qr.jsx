@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -94,7 +95,7 @@ export default function Qr({ title, breadcrumbs = [], backUrl, filters, members 
                                     </div>
                                     <div className="card-body" dangerouslySetInnerHTML={{ __html: item.qr }} />
                                     <div className="card-footer">
-                                        <table className="table-hover">
+                                        <RecordTable name="Jadwal Kerja" className="table-hover">
                                             <tbody>
                                                 <tr>
                                                     <th>Tanggal / Jam Kerja</th>
@@ -109,7 +110,7 @@ export default function Qr({ title, breadcrumbs = [], backUrl, filters, members 
                                                     <td>{item.finish}</td>
                                                 </tr>
                                             </tbody>
-                                        </table>
+                                        </RecordTable>
                                     </div>
                                 </div>
                             </div>

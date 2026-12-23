@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { router } from '@inertiajs/react';
 import './kualitas.css';
 
@@ -24,7 +25,7 @@ export function Pagination({ data }) {
 }
 
 export function QualityTable({ records, baseUrl, detail = false }) {
-    return <div className="table-responsive km-table-wrap"><table className="table table-bordered km-table">
+    return <div className="table-responsive km-table-wrap"><RecordTable name="Kualitas Minyak" className="table table-bordered km-table">
         <thead>
             <tr>{!detail && <th rowSpan="3">Tanggal / Identitas</th>}
                 <th colSpan="5">Awal (pagi hari dari nozzle / sebelum penerimaan)</th>
@@ -49,7 +50,7 @@ export function QualityTable({ records, baseUrl, detail = false }) {
             <td>{datetime(p?.waktu_akhir)}</td><td>{fmt(p?.density_akhir, 3)}</td><td>{fmt(p?.suhu_akhir, 1)}</td><td>{fmt(p?.density_15_akhir)}</td>
             {!detail && <td className="d-print-none"><a className="btn btn-sm btn-info" href={`${baseUrl}/${r.kualitas_minyak_id}`}>Detail</a></td>}
         </tr>))}{records.length === 0 && <tr><td colSpan={19} className="text-center py-5">Belum ada catatan sesuai filter.</td></tr>}</tbody>
-    </table></div>;
+    </RecordTable></div>;
 }
 
 export function PemeriksaanTable({ records, riwayat, baseUrl }) {
@@ -64,7 +65,7 @@ export function PemeriksaanTable({ records, riwayat, baseUrl }) {
             add(`Akhir ${i + 1}`, p.waktu_akhir, p.density_akhir, p.suhu_akhir, p.density_15_akhir, p.akhir_disetujui_pada, p.akhir_nama_penyetuju, p.akhir_nama_operator, !p.waktu_akhir);
         });
     }
-    return <div className="table-responsive"><table className="table table-bordered">
+    return <div className="table-responsive"><RecordTable name="Validasi Kualitas Minyak" className="table table-bordered">
         <thead><tr><th>Tanggal / SPBU</th><th>Dombak / Produk</th><th>Pemeriksaan</th><th>Waktu Ukur</th><th>Density observed (g/cm³)</th><th>Suhu (°C)</th><th>Density std 15 °C (g/cm³)</th><th>Status / Pencatat</th><th>Aksi</th></tr></thead>
         <tbody>{rows.map((p,i) => <tr key={i}>
             <td>{date(p.record.tanggal)}<br />SPBU {p.record.nomor_spbu}</td><td>{p.record.nama_dombak}<br />{p.record.nama_produk}</td>
@@ -73,5 +74,5 @@ export function PemeriksaanTable({ records, riwayat, baseUrl }) {
                 <br />{p.operator || '—'}{p.when && <div>Disetujui: {p.name}<br />{new Date(p.when).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })}</div>}</td>
             <td><a className="btn btn-info btn-sm" href={`${baseUrl}/${p.record.kualitas_minyak_id}`}>Buka Catatan</a></td>
         </tr>)}{!rows.length && <tr><td colSpan="9" className="text-center py-5">Belum ada pemeriksaan sesuai filter.</td></tr>}</tbody>
-    </table></div>;
+    </RecordTable></div>;
 }

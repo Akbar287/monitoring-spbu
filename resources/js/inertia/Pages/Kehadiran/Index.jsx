@@ -80,7 +80,7 @@ export default function Index({ title, breadcrumbs = [], dateFilter, ongoing, ta
                         <h4>Jadwal Kehadiran</h4>
                     </div>
                     <div className="card-body">
-                        <DataTable url={table.url} columns={table.columns} />
+                        <DataTable name="Jadwal Kehadiran" url={table.url} columns={table.columns} />
                     </div>
                 </div>
             </div>

@@ -13,7 +13,7 @@
     <meta name="route" content="{{ Route::currentRouteName() }}" />
     <meta name="id_user" content="{{ auth()->user()?->member_id }}" />
 
-    <title>{{ config('app.name', 'Monitoring SPBU') }}</title>
+    @include('layouts.metadata')
 
     @include('layouts.theme')
 
@@ -21,9 +21,6 @@
     <script src="{{ asset('js/app.js') }}" defer></script>
     <!-- Styles -->
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
-
-    <!-- Icon -->
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -36,11 +33,17 @@
     <!-- Dashboard / menu-tile shared styles -->
     <link href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}" rel="stylesheet">
+    <link href="{{ asset('css/records.css') }}?v={{ filemtime(public_path('css/records.css')) }}" rel="stylesheet">
 </head>
 
 <body>
+    @include('layouts.brand')
     <div id="app">
-        <div class="main-wrapper">
+        @php
+            $palette = \App\Support\PagePalette::forUri(request()->route()?->uri() ?? '');
+        @endphp
+        <div class="main-wrapper" style="--page-hue: {{ $palette['primary'] }}; --page-glow: {{ $palette['secondary'] }}">
+            <div class="page-lights" aria-hidden="true"></div>
             <div class="navbar-bg"></div>
             <nav class="navbar navbar-expand-lg main-navbar">
                 <div class="div-inline mr-auto">
@@ -82,10 +85,10 @@
             <div class="main-sidebar">
                 <aside id="sidebar-wrapper">
                     <div class="sidebar-brand align-items-center">
-                        <a href="{{ url('/home') }}" class="station-brand"><i class="fas fa-gas-pump"></i> SPBU</a>
+                        <a href="{{ url('/home') }}" class="station-brand"><svg width="36" height="36" aria-hidden="true"><use href="#spbu-mark"/></svg> SPBU</a>
                     </div>
                     <div class="sidebar-brand sidebar-brand-sm">
-                        <a href="{{ url('/home') }}" aria-label="SPBU" class="station-brand"><i class="fas fa-gas-pump"></i></a>
+                        <a href="{{ url('/home') }}" aria-label="SPBU" class="station-brand"><svg width="36" height="36" aria-hidden="true"><use href="#spbu-mark"/></svg></a>
                     </div>
                     @php
                         $levelMenu = \App\Support\Peran::level(auth()->user());
@@ -131,6 +134,7 @@
             </footer>
         </div>
     </div>
+    @vite('resources/js/legacyRecords.js')
     @stack('scripts')
 </body>
 

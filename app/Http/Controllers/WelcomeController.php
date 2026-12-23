@@ -76,7 +76,7 @@ class WelcomeController extends Controller
             [
                 'icon' => 'fa-user-pen',
                 'label' => 'Penulis',
-                'value' => optional($member->ktp()->first())->nama ?? 'Anonim',
+                'value' => $member->ktp?->nama ?? 'Anonim',
             ]
         ));
     }
@@ -92,8 +92,8 @@ class WelcomeController extends Controller
             'post' => [
                 'title' => $post->title,
                 'content' => $post->content,
-                'author' => optional(optional($post->member()->first())->ktp()->first())->nama ?? 'Anonim',
-                'authorUrl' => route('welcome.user', $post->member_id),
+                'author' => $post->member?->ktp?->nama ?? 'Anonim',
+                'authorUrl' => $post->member ? route('welcome.user', $post->member_id) : null,
                 'date' => $post->created_at->format('d F Y'),
                 'categories' => $post->kategori()->get()->map(fn ($item) => [
                     'label' => $item->nama_kategori,
@@ -128,7 +128,7 @@ class WelcomeController extends Controller
         return [
             'id' => $post->post_id,
             'title' => $post->title,
-            'author' => optional(optional($post->member()->first())->ktp()->first())->nama ?? 'Anonim',
+            'author' => $post->member?->ktp?->nama ?? 'Anonim',
             'date' => $post->created_at->format('d M Y'),
             'excerpt' => Str::limit(strip_tags($post->content), 120),
             'url' => route('welcome.show', $post->post_id),

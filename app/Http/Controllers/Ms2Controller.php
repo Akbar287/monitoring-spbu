@@ -26,17 +26,23 @@ class Ms2Controller extends Controller
             ? [['label' => 'Tinjau Pembelian Lama', 'url' => route('pembelian.index'), 'color' => 'warning', 'icon' => 'history']]
             : [];
 
-        return Inertia::render('Show/Index', [
+        return Inertia::render('Table/Index', [
             'title' => 'MS2',
-            'backUrl' => route('menu.procurement'),
-            'actions' => $legacyActions,
-            'tables' => [[
-                'title' => 'Perencanaan Disetujui',
-                'columns' => ['Kode Pembelian', 'Tanggal'],
+            'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')]],
+            'headerActions' => $legacyActions,
+            'cardTitle' => 'Perencanaan Disetujui',
+            'table' => [
+                'columns' => [
+                    ['label' => 'Kode Pembelian', 'data' => 'kode_pembelian', 'link' => 'detailUrl'],
+                    ['label' => 'Tanggal', 'data' => 'tanggal', 'format' => 'date', 'defaultSort' => 'desc'],
+                    ['label' => 'Aksi', 'data' => 'detailUrl', 'orderable' => false, 'searchable' => false],
+                ],
                 'rows' => $orders->map(fn ($order) => [
-                    ['label' => $order->kode_pembelian, 'url' => route('ms2.show', $order)], $order->tanggal,
+                    'kode_pembelian' => $order->kode_pembelian,
+                    'tanggal' => $order->tanggal,
+                    'detailUrl' => route('ms2.show', $order),
                 ]),
-            ]],
+            ],
         ]);
     }
 

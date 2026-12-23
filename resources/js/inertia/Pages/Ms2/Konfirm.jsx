@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -85,7 +86,7 @@ export default function Konfirm({ title, breadcrumbs = [], backUrl, action, memb
 
                                     <h6 className="text-primary border-bottom pb-2 mt-4">Produk yang Dikirim</h6>
                                     <div className="table-responsive">
-                                        <table className="table table-hover">
+                                        <RecordTable name="Produk MS2" className="table table-hover">
                                             <thead>
                                                 <tr>
                                                     <th>Nama Produk</th>
@@ -113,7 +114,7 @@ export default function Konfirm({ title, breadcrumbs = [], backUrl, action, memb
                                                     </tr>
                                                 ))}
                                             </tbody>
-                                        </table>
+                                        </RecordTable>
                                     </div>
 
                                     <div className="d-flex mt-3" style={{ gap: 10 }}>

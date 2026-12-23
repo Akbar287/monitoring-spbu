@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="csrf-token" content="{{ csrf_token() }}" />
 
-    <title inertia>{{ config('app.name', 'Monitoring SPBU') }}</title>
+    @include('layouts.metadata')
 
     @include('layouts.theme')
 
@@ -14,9 +14,7 @@
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
     <link href="{{ asset('css/theme.css') }}?v={{ filemtime(public_path('css/theme.css')) }}" rel="stylesheet">
     <link href="{{ asset('css/studio.css') }}?v={{ filemtime(public_path('css/studio.css')) }}" rel="stylesheet">
-
-    <!-- Icon -->
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+    <link href="{{ asset('css/records.css') }}?v={{ filemtime(public_path('css/records.css')) }}" rel="stylesheet">
 
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net">
@@ -29,6 +27,7 @@
 </head>
 
 <body>
+    @include('layouts.brand')
     @inertia
 </body>
 

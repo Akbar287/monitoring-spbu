@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
@@ -16,9 +17,9 @@ export default function Astm({ title, filters, rows, manifest, baseUrl }) {
                 <button className="btn btn-primary">Cari</button><a className="btn btn-light" href={`${baseUrl}/astm`}>Reset</a>
             </form>
             {Object.values(errors).map((e,i) => <p role="alert" className="text-danger" key={i}>{e}</p>)}
-            <div className="table-responsive"><table className="table table-bordered"><thead><tr><th>Density observed (g/cm³)</th><th>Suhu (°C)</th><th>Density std 15 °C (g/cm³)</th><th>Halaman sumber</th></tr></thead>
+            <div className="table-responsive"><RecordTable name="ASTM" className="table table-bordered"><thead><tr><th>Density observed (g/cm³)</th><th>Suhu (°C)</th><th>Density std 15 °C (g/cm³)</th><th>Halaman sumber</th></tr></thead>
                 <tbody>{rows.data.map(r => <tr key={r.id}><td>{fmt(r.density_observed,3)}</td><td>{fmt(r.suhu,1)}</td><td>{fmt(r.density_15)}</td><td>{r.halaman}</td></tr>)}
-                    {!rows.data.length && <tr><td colSpan="4">Pasangan density/suhu tidak tersedia pada sumber.</td></tr>}</tbody></table></div>
+                    {!rows.data.length && <tr><td colSpan="4">Pasangan density/suhu tidak tersedia pada sumber.</td></tr>}</tbody></RecordTable></div>
             <Pagination data={rows} />
         </div></div>
         <div className="card"><div className="card-body"><h2 className="km-section-title">Kelengkapan sumber</h2><ul>{manifest.catatan.map(n => <li key={n}>{n}</li>)}

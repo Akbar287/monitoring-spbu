@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="spbu-mark" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="spbu-blue" x1="6" y1="2" x2="52" y2="64" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#168aff"/>
+      <stop offset=".58" stop-color="#4946ed"/>
+      <stop offset="1" stop-color="#3921ad"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#spbu-blue)"/>
+  <path d="M0 28V16A16 16 0 0 1 16 0h32c5 0 10 3 13 7L0 28Z" fill="#fff" opacity=".12"/>
+  <path d="M36 32h4q5 0 5 5v6a4 4 0 0 0 8 0V24l-8-8" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M47 19v6q0 4 6 4v-5Z" fill="#fff"/>
+  <path fill="#fff" fill-rule="evenodd" d="M12 49V17a6 6 0 0 1 6-6h15a6 6 0 0 1 6 6v32h2a3 3 0 0 1 3 3v2H7v-2a3 3 0 0 1 3-3Zm6-30v7a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1H19a1 1 0 0 0-1 1Z"/>
+  <path d="M25.5 31C23 35 19 38 19 42a6.5 6.5 0 0 0 13 0c0-4-4-7-6.5-11Z" fill="#ff9315"/>
+</svg>

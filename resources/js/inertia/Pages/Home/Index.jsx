@@ -1,3 +1,4 @@
+import RecordTable from '../../Components/RecordTable';
 import { useEffect, useRef, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import Station from '../../Components/Station';
@@ -258,7 +259,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                             </div>
                             <div className="card-body p-0">
                                 <div className="table-responsive table-invoice">
-                                    <table className="table table-striped">
+                                    <RecordTable name="Pembayaran" className="table table-striped">
                                         <thead>
                                             <tr>
                                                 <th>Tanggal</th>
@@ -293,7 +294,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                                 </tr>
                                             )}
                                         </tbody>
-                                    </table>
+                                    </RecordTable>
                                 </div>
                             </div>
                         </div>
