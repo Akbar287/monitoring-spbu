@@ -1,0 +1,96 @@
+# IPA tanpa tanda tangan untuk dipasang lewat AltServer/AltStore, yang menandatanganinya
+# dengan Apple ID Anda. Hanya berjalan manual dan terpisah dari docker-deploy.yml (GHCR).
+name: Build iOS IPA (AltServer)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Expo 57 butuh Xcode 26.4+. Jangan pakai Xcode 27 sebelum Expo mendukung scene life cycle di proyek ini.
+      - name: Pilih Xcode 26
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      # Tanpa cache npm/CocoaPods agar jatah cache build Docker tidak terpakai.
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Uji aplikasi
+        run: node --test tests/*.mjs
+
+      - name: Buat proyek iOS
+        run: |
+          npx --no-install expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Kompilasi tanpa tanda tangan
+        run: |
+          set -o pipefail
+          APP=$(basename ios/*.xcworkspace .xcworkspace)
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          xcodebuild -workspace "ios/$APP.xcworkspace" -scheme "$APP" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            > "$RUNNER_TEMP/xcodebuild.log" 2>&1 \
+            || { grep -E "error:|BUILD FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -40; tail -60 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+
+      - name: Kemas dan periksa IPA
+        run: |
+          APP_DIR="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/$APP.app"
+          # Kode JavaScript harus ikut terbungkus dan menunjuk ke alamat di .env.production.
+          test -s "$APP_DIR/main.jsbundle"
+          URL=$(sed -n 's/^EXPO_PUBLIC_API_URL=//p' .env.production)
+          test -n "$URL"
+          grep -aqF "$URL" "$APP_DIR/main.jsbundle"
+          VERSI=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP_DIR/Info.plist")
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_DIR" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "SPBU-$VERSI.ipa" Payload
+          ls -lh "SPBU-$VERSI.ipa"
+
+      - name: Simpan IPA
+        uses: actions/upload-artifact@v7
+        with:
+          name: SPBU-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Simpan log bila gagal
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 3

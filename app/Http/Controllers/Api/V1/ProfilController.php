@@ -28,6 +28,9 @@ class ProfilController extends Controller
             'no_hp_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'email' => ['required', 'email', 'max:255', 'unique:member,email,' . $member->member_id . ',member_id'],
+        ], [
+            'no_hp_emergency.regex' => 'No. HP darurat hanya boleh berisi angka dan tanda + di awal.',
+            'no_wa_emergency.regex' => 'No. WhatsApp darurat hanya boleh berisi angka dan tanda + di awal.',
         ]);
 
         $member->update($request->only(['no_hp', 'no_wa', 'no_hp_emergency', 'no_wa_emergency', 'email']));

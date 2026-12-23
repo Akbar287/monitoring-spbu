@@ -65,7 +65,7 @@ class NomorDaruratTest extends TestCase
         $this->putJson('/api/v1/profil', ['email' => 'a@example.test', 'no_hp_emergency' => null, 'no_wa_emergency' => '0815'])
             ->assertOk()->assertJsonPath('data.no_wa_emergency', '0815');
         $this->assertSame([null, '0815'], $this->darurat());
-        $this->putJson('/api/v1/profil', ['email' => 'a@example.test', 'no_hp_emergency' => '08-1'])->assertUnprocessable();
+        $this->putJson('/api/v1/profil', ['email' => 'a@example.test', 'no_hp_emergency' => '08-1'])->assertUnprocessable()->assertSee('hanya boleh berisi angka');
     }
 
     public function test_master_pegawai_mobile(): void
@@ -78,6 +78,6 @@ class NomorDaruratTest extends TestCase
         $this->putJson($url, $data + ['no_wa_emergency' => '0816'])->assertOk()->assertJsonPath('data.no_wa_emergency', '0816');
         $baru = ['email' => 'b@example.test', 'username' => 'baru', 'password' => 'Sandi-Uji-012', 'no_hp_emergency' => '0817'] + $data;
         $this->postJson('/api/v1/master/member', $baru)->assertCreated()->assertJsonPath('data.no_hp_emergency', '0817');
-        $this->postJson('/api/v1/master/member', ['email' => 'c@example.test', 'username' => 'tiga', 'no_hp_emergency' => 'x'] + $baru)->assertUnprocessable();
+        $this->postJson('/api/v1/master/member', ['email' => 'c@example.test', 'username' => 'tiga', 'no_hp_emergency' => 'x'] + $baru)->assertUnprocessable()->assertSee('hanya boleh berisi angka');
     }
 }

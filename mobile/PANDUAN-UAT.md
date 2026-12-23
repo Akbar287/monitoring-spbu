@@ -93,6 +93,13 @@ Kalau tester merasa menunya kurang, periksa jabatannya di
 **Kelola → Pegawai** (harus dibuka oleh akun berakses penuh). Satu pegawai
 boleh punya lebih dari satu jabatan; cukup salah satunya masuk daftar di atas.
 
+## Pengujian nomor darurat pegawai
+
+1. Buka **Kelola → Pegawai**, ubah satu pegawai, isi **No. HP Darurat** dan **No. WhatsApp Darurat**, lalu simpan.
+2. Pastikan kedua nomor tampil di detail pegawai, dan di **Profil** saat pegawai itu masuk.
+3. Isi nomor dengan tanda hubung, misalnya `0812-3456`. Pastikan isian ditandai merah.
+4. Kosongkan kedua nomor lalu simpan. Pastikan detail menampilkan `-`.
+
 ## Pengujian tema
 
 1. Saat pertama kali masuk, pastikan **Sistem** mengikuti mode terang atau gelap perangkat.
@@ -122,6 +129,18 @@ pesannya menyebut penyebabnya. Penyebab tersering:
 3. Server sedang tidak melayani `/api/v1` — cek cepat dari peramban mana pun:
    <https://spbu.cloud/api/v1/ping> harus menampilkan
    `{"status":true,...}`.
+
+## Membuat IPA untuk iPad/iPhone (AltServer)
+
+1. Di GitHub, buka **Actions → Build iOS IPA (AltServer) → Run workflow**.
+2. Setelah selesai, unduh artefak **SPBU-ipa** di halaman hasil, lalu ekstrak
+   ZIP-nya untuk mendapatkan `SPBU-<versi>.ipa`. Artefak dihapus setelah 7 hari.
+3. Pasang lewat AltServer: tahan **Option**, klik ikonnya, pilih **Sideload .ipa…**.
+
+Workflow ada di `.github/workflows/ios-ipa.yml`, hanya berjalan manual, dan
+terpisah dari build Docker ke GHCR. IPA belum ditandatangani; AltServer
+menandatanganinya dengan Apple ID Anda. Dengan Apple ID gratis, aplikasi perlu
+diperbarui setiap 7 hari.
 
 ## Membangun ulang APK
 

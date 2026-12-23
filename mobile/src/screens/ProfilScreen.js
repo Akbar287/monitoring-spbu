@@ -90,6 +90,9 @@ export default function ProfilScreen({ navigation }) {
                 <Row label="Divisi" value={user?.divisi} />
                 <Row label="Email" value={user?.email} />
                 <Row label="No. HP" value={user?.no_hp} />
+                <Row label="No. WhatsApp" value={user?.no_wa} />
+                <Row label="No. HP darurat" value={user?.no_hp_emergency} />
+                <Row label="No. WA darurat" value={user?.no_wa_emergency} />
                 <Row label="Bergabung" value={tanggalPendek(user?.bergabung_sejak)} />
                 <Row
                     label="SPBU"

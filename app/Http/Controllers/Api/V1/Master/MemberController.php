@@ -25,6 +25,11 @@ use Illuminate\Validation\Rules\Password;
  */
 class MemberController extends CrudController
 {
+    private const PESAN = [
+        'no_hp_emergency.regex' => 'No. HP darurat hanya boleh berisi angka dan tanda + di awal.',
+        'no_wa_emergency.regex' => 'No. WhatsApp darurat hanya boleh berisi angka dan tanda + di awal.',
+    ];
+
     protected function model(): string { return Member::class; }
     protected function label(): string { return 'Pegawai'; }
     protected function urutan(): array { return ['created_at', 'desc']; }
@@ -87,7 +92,7 @@ class MemberController extends CrudController
 
     public function store(Request $request)
     {
-        $request->validate($this->aturan($request, null));
+        $request->validate($this->aturan($request, null), self::PESAN);
 
         $member = DB::transaction(function () use ($request) {
             $ktp = Ktp::create([
@@ -135,7 +140,7 @@ class MemberController extends CrudController
             return ApiResponse::fail('Pegawai tidak ditemukan.', 404);
         }
 
-        $request->validate($this->aturan($request, $member));
+        $request->validate($this->aturan($request, $member), self::PESAN);
 
         DB::transaction(function () use ($request, $member) {
             $member->ktp()->first()?->update([
