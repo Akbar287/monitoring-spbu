@@ -319,7 +319,7 @@ class SetoranUangOperatorController extends Controller
      */
     public function edit(Penjualan $penjualan, Penarikan $penitipan)
     {
-        $member = Member::select('member.member_id')->addSelect('ktp.nama')->join('ktp', 'ktp.ktp_id', 'member.ktp_id')->get();
+        $member = Member::aktifAtau($penitipan->member_id)->select('member.member_id', 'ktp.nama')->join('ktp', 'ktp.ktp_id', 'member.ktp_id')->orderBy('ktp.nama')->get();
         return Inertia::render('Form/Index', [
             'title' => 'Ubah Bank Setoran',
             'breadcrumbs' => [

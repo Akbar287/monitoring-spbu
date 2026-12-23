@@ -157,15 +157,10 @@ class OpenPenjualanController extends Controller
     public function show(Penjualan $penjualan)
     {
 
-        $pj = $penjualan->pj_operasional_setoran()
-            ->distinct('pj_operasional_setoran.jabatan_id')
-            ->join('jabatan', 'pj_operasional_setoran.jabatan_id', 'jabatan.jabatan_id')
-            ->orderBy('nama_jabatan', 'asc')
-            ->get()
-            ->map(fn ($p) => [
-                'jabatan' => optional($p->jabatan()->first())->nama_jabatan,
-                'nama' => optional(optional(optional($p->member()->first())->ktp())->first())->nama,
-            ])->values()->all();
+        $pj = array_map(fn ($row) => [
+            'jabatan' => $row['jabatan'],
+            'nama' => implode(', ', $row['namas']),
+        ], \App\Support\SetoranShow::pj($penjualan));
 
         $standMeters = $penjualan->detail_penjualan()->get()->map(function ($dp) {
             $sm = $dp->stand_meter()->first();

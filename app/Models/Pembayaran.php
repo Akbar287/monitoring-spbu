@@ -47,7 +47,8 @@ class Pembayaran extends Model
 
     public function member()
     {
-        return $this->belongsTo(Member::class, 'member_id', 'member_id');
+        // Riwayat tetap menampilkan nama pegawai yang sudah dihapus.
+        return $this->belongsTo(Member::class, 'member_id', 'member_id')->withTrashed();
     }
 
     public function pengiriman()

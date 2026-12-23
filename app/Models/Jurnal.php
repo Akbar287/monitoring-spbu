@@ -35,6 +35,7 @@ class Jurnal extends Model
 
     public function member()
     {
-        return $this->belongsTo(Member::class, 'posted_by', 'member_id');
+        // Riwayat tetap menampilkan nama pegawai yang sudah dihapus.
+        return $this->belongsTo(Member::class, 'posted_by', 'member_id')->withTrashed();
     }
 }

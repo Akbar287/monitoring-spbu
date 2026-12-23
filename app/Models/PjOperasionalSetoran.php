@@ -36,11 +36,12 @@ class PjOperasionalSetoran extends Model
 
     public function jabatan()
     {
-        return $this->belongsTo(Jabatan::class, 'jabatan_id', 'jabatan_id');
+        return $this->belongsTo(Jabatan::class, 'jabatan_id', 'jabatan_id')->withTrashed();
     }
 
     public function member()
     {
-        return $this->belongsTo(Member::class, 'member_id', 'member_id');
+        // Riwayat tetap menampilkan nama pegawai yang sudah dihapus.
+        return $this->belongsTo(Member::class, 'member_id', 'member_id')->withTrashed();
     }
 }

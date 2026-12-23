@@ -3,21 +3,21 @@
 namespace App\Http\Controllers;
 
 use Inertia\Inertia;
+use App\Exports\JadwalKerjaExport;
 use App\Imports\JadwalKerjaImport;
-use App\Models\Jabatan;
 use App\Models\JamKerja;
 use App\Models\Member;
 use App\Models\Nozzle;
 use App\Models\Penjadwalan;
 use App\Models\StatusKehadiran;
-use App\Models\UserLogin;
 use App\Models\ValidateBarcode;
+use App\Support\JadwalKerja;
+use App\Support\JadwalKerjaExcel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class JadwalKerjaController extends Controller
 {
@@ -56,16 +56,16 @@ class JadwalKerjaController extends Controller
     }
 
     /**
-     * Show the form for creating a new resource.
+     * Unduh template Excel berisi daftar pegawai, jam kerja, dan nozzle terkini.
      */
     public function template()
     {
-        return response()->json([
-            'status' => 'no template found',
-            'message' => 'Hubungi Programmer Untuk Meminta file Template',
-            'data' => []
-        ], 200);
-        exit;
+        $path = tempnam(sys_get_temp_dir(), 'jadwal');
+        (new JadwalKerjaExport)->write($path);
+
+        return response()->download($path, 'Template-Jadwal-Kerja.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend();
     }
 
     public function upload_file(Request $request)
@@ -94,6 +94,10 @@ class JadwalKerjaController extends Controller
             'uploadAction' => route('jadwal-kerja.upload_file.store'),
             'templateUrl' => route('jadwal-kerja.upload_file.template'),
             'backUrl' => route('jadwal-kerja.index'),
+            'maxKb' => JadwalKerjaExcel::maxKb(),
+            'maxRows' => JadwalKerjaExcel::MAX_ROWS,
+            'withoutRole' => JadwalKerjaExcel::withoutRole()->all(),
+            'memberUrl' => route('member.index'),
             'filters' => [
                 'waktu_mulai' => $waktuMulai,
                 'waktu_selesai' => $waktuSelesai,
@@ -106,110 +110,23 @@ class JadwalKerjaController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Impor jadwal dari Excel. Bila ada baris yang salah, tidak ada jadwal yang disimpan.
      */
     public function upload_file_store(Request $request)
     {
         $request->validate([
-            'file' => ['required']
+            'file' => ['required', 'file', 'extensions:xlsx,xls', 'max:' . JadwalKerjaExcel::maxKb()],
+        ], [
+            'file.required' => 'Pilih file Excel terlebih dahulu.',
+            'file.uploaded' => 'File gagal diunggah. Periksa ukuran file lalu coba lagi.',
+            'file.extensions' => 'File harus berformat .xlsx atau .xls.',
+            'file.max' => 'Ukuran file maksimal :max KB.',
         ]);
 
-        $path1 = 'temp/' . $request->file('file')->hashName();
-        $name = (explode('.', $path1));
+        $result = (new JadwalKerjaImport)->store($request->file('file'));
+        $message = $this->savedMessage($result);
 
-        if (count($name) == 1) {
-            $name[] = 'xls';
-        }
-
-        $name = (implode('.', $name));
-        $request->file('file')->storeAs('temp', $name);
-        $path = storage_path('app') . '/temp/' . $name;
-
-        $rows = Excel::toArray(new JadwalKerjaImport, $path);
-
-        unset($rows[0][0]);
-        $rows = $rows['0'];
-
-        // Inisiasi
-        $statusKehadiran = StatusKehadiran::select('status_kehadiran_id')->where('nama_kehadiran', 'Dijadwalkan')->first();
-
-        $jabatanDb = Jabatan::select('jabatan_id', 'nama_jabatan')->get()->toArray();
-        $jabatan = [];
-        foreach ($jabatanDb as $item) {
-            $jabatan[$item['nama_jabatan']] = $item['jabatan_id'];
-        }
-        unset($jabatanDb);
-
-        $memberDB = UserLogin::select('member_id', 'username')->get()->toArray();
-        $member = [];
-        foreach ($memberDB as $item) {
-            $member[$item['username']] = $item['member_id'];
-        }
-        unset($memberDB);
-
-        $nozzleDB = Nozzle::select('nozzle_id', 'nama_nozzle')->get()->toArray();
-        $nozzle = [];
-        foreach ($nozzleDB as $item) {
-            $nozzle[$item['nama_nozzle']] = $item['nozzle_id'];
-        }
-        unset($nozzleDB);
-
-        $jamKerjaDB = JamKerja::select('jam_kerja_id', 'nama_jam_kerja')->get()->toArray();
-        $jamKerja = [];
-        foreach ($jamKerjaDB as $item) {
-            $jamKerja[$item['nama_jam_kerja']] = $item['jam_kerja_id'];
-        }
-        unset($jamKerjaDB);
-        $loop = 1;
-        // End Inisiasi
-
-        // Each Every Row in Excel
-        foreach ($rows as $r) {
-            if (!is_null($r['0']) || !is_null($r['1']) || !is_null($r['2']) || !is_null($r['3']) || !is_null($r['4'])) {
-                $tgl = gmdate('Y-m-d', ($r['2'] - 25569) * 86400);
-                $penjadwalan = $statusKehadiran->penjadwalan()->where('jabatan_id', $jabatan[$r['1']])->where('member_id', $member[$r['0']])->where('jam_kerja_id', $jamKerja[$r['3']])->where('tanggal', $tgl)->first();
-
-                if (is_null($penjadwalan)) {
-                    $penjadwalan = $statusKehadiran->penjadwalan()->create([
-                        'jabatan_id' => $jabatan[$r['1']],
-                        'member_id' => $member[$r['0']],
-                        'jam_kerja_id' => $jamKerja[$r['3']],
-                        'tanggal' => $tgl,
-                        'deskripsi' => null,
-                        'is_attended' => 0,
-                        'is_confirm' => 0,
-                        'attended' => null
-                    ]);
-                    $loop += 1;
-
-                    if ($r['4'] == 'all') {
-                        foreach ($nozzle as $n) {
-                            DB::table('penjadwalan_nozzle')->insert([
-                                'penjadwalan_id' => $penjadwalan->penjadwalan_id,
-                                'nozzle_id' => $n
-                            ]);
-                        }
-                    } else {
-                        DB::table('penjadwalan_nozzle')->insert([
-                            'penjadwalan_id' => $penjadwalan->penjadwalan_id,
-                            'nozzle_id' => $nozzle[$r['4']]
-                        ]);
-                    }
-                }
-            }
-        }
-        unset($statusKehadiran);
-        unset($tgl);
-        unset($jabatan);
-        unset($nozzle);
-        unset($member);
-        unset($jamKerja);
-        unset($penjadwalan);
-
-        // Delete File excel in Server
-        Storage::delete('temp/' . $name);
-
-        return redirect('/jadwal_absensi/jadwal/upload/')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> File Jadwal Kerja Sudah Di upload. ' . $loop . ' baris dieksekusi<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+        return redirect()->route('jadwal-kerja.upload_file')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> ' . $message . '<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
 
     /**
@@ -222,21 +139,21 @@ class JadwalKerjaController extends Controller
         $tanggal = request('tanggal') ?? Carbon::now()->format('Y-m-d');
         $memberSelected = request('member') ?? 'all';
         $statusKehadiranSelected = request('status_kehadiran_id') ?? 'all';
-        $this->checkAndCreateQrCode();
+        $this->checkAndCreateQrCode($tanggal);
 
-        if ($statusKehadiranSelected === 'all') {
-            if ($memberSelected === 'all') {
-                $data = Penjadwalan::select('random_string_barcode.is_active', 'random_string_barcode.barcode', 'random_string_barcode.finish', 'penjadwalan.tanggal', 'jabatan.nama_jabatan', 'jam_kerja.nama_jam_kerja', 'ktp.nama')->join('member', 'member.member_id', 'penjadwalan.member_id')->join('ktp', 'member.ktp_id', 'ktp.ktp_id')->join('random_string_barcode', 'random_string_barcode.penjadwalan_id', 'penjadwalan.penjadwalan_id')->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')->join('jabatan', 'jabatan.jabatan_id', 'penjadwalan.jabatan_id')->where('random_string_barcode.is_active', '1')->orderBy('tanggal', 'desc')->where('tanggal', $tanggal)->get();
-            } else {
-                $data = Penjadwalan::select('random_string_barcode.is_active', 'random_string_barcode.barcode', 'random_string_barcode.finish', 'penjadwalan.tanggal', 'jabatan.nama_jabatan', 'jam_kerja.nama_jam_kerja', 'ktp.nama')->join('member', 'member.member_id', 'penjadwalan.member_id')->join('ktp', 'member.ktp_id', 'ktp.ktp_id')->join('random_string_barcode', 'random_string_barcode.penjadwalan_id', 'penjadwalan.penjadwalan_id')->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')->join('jabatan', 'jabatan.jabatan_id', 'penjadwalan.jabatan_id')->where('random_string_barcode.is_active', '1')->orderBy('tanggal', 'desc')->where('tanggal', $tanggal)->where('member_id', $memberSelected)->get();
-            }
-        } else {
-            if ($memberSelected === 'all') {
-                $data = StatusKehadiran::where('status_kehadiran_id', $statusKehadiranSelected)->first()->penjadwalan()->select('random_string_barcode.is_active', 'random_string_barcode.barcode', 'random_string_barcode.finish', 'penjadwalan.tanggal', 'jabatan.nama_jabatan', 'jam_kerja.nama_jam_kerja', 'ktp.nama')->join('member', 'member.member_id', 'penjadwalan.member_id')->join('ktp', 'member.ktp_id', 'ktp.ktp_id')->join('random_string_barcode', 'random_string_barcode.penjadwalan_id', 'penjadwalan.penjadwalan_id')->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')->join('jabatan', 'jabatan.jabatan_id', 'penjadwalan.jabatan_id')->where('random_string_barcode.is_active', '1')->orderBy('tanggal', 'desc')->where('tanggal', $tanggal)->get();
-            } else {
-                $data = StatusKehadiran::where('status_kehadiran_id', $statusKehadiranSelected)->first()->penjadwalan()->select('random_string_barcode.is_active', 'random_string_barcode.barcode', 'random_string_barcode.finish', 'penjadwalan.tanggal', 'jabatan.nama_jabatan', 'jam_kerja.nama_jam_kerja', 'ktp.nama')->join('member', 'member.member_id', 'penjadwalan.member_id')->join('ktp', 'member.ktp_id', 'ktp.ktp_id')->join('random_string_barcode', 'random_string_barcode.penjadwalan_id', 'penjadwalan.penjadwalan_id')->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')->join('jabatan', 'jabatan.jabatan_id', 'penjadwalan.jabatan_id')->where('random_string_barcode.is_active', '1')->where('member_id', $memberSelected)->orderBy('tanggal', 'desc')->where('tanggal', $tanggal)->get();
-            }
-        }
+        $data = Penjadwalan::select('random_string_barcode.is_active', 'random_string_barcode.barcode', 'random_string_barcode.finish', 'penjadwalan.tanggal', 'jabatan.nama_jabatan', 'jam_kerja.nama_jam_kerja', 'ktp.nama')
+            ->join('member', 'member.member_id', 'penjadwalan.member_id')
+            ->join('ktp', 'member.ktp_id', 'ktp.ktp_id')
+            ->join('random_string_barcode', 'random_string_barcode.penjadwalan_id', 'penjadwalan.penjadwalan_id')
+            ->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')
+            ->join('jabatan', 'jabatan.jabatan_id', 'penjadwalan.jabatan_id')
+            ->where('random_string_barcode.is_active', true)
+            ->where('penjadwalan.tanggal', $tanggal)
+            ->when($memberSelected !== 'all', fn ($query) => $query->where('penjadwalan.member_id', $memberSelected))
+            ->when($statusKehadiranSelected !== 'all', fn ($query) => $query->where('penjadwalan.status_kehadiran_id', $statusKehadiranSelected))
+            ->orderBy('jam_kerja.urutan')->orderBy('ktp.nama')
+            ->get();
+
         return Inertia::render('JadwalKerja/Qr', [
             'title' => 'QR Code',
             'breadcrumbs' => [
@@ -262,64 +179,19 @@ class JadwalKerjaController extends Controller
         ]);
     }
 
-    public function checkAndCreateQrCode()
+    /** Pastikan setiap jadwal pada tanggal ini punya QR yang masih berlaku. */
+    private function checkAndCreateQrCode(string $tanggal): void
     {
-        $penjadwalanDijadwalkan = StatusKehadiran::where('nama_kehadiran', 'Dijadwalkan')->first()->penjadwalan()->get();
-        $validateBarcode = ValidateBarcode::where('is_active', 1)->first();
+        $setting = ValidateBarcode::aktif();
+        $schedules = Penjadwalan::where('tanggal', $tanggal)
+            ->whereHas('status_kehadiran', fn ($status) => $status->where('nama_kehadiran', 'Dijadwalkan'))
+            ->whereDoesntHave('random_string_barcode', fn ($code) => $code->where('is_active', true)->where('finish', '>', Carbon::now()))
+            ->pluck('penjadwalan_id');
 
-        foreach ($penjadwalanDijadwalkan as $dj) {
-            if ($dj->random_string_barcode()->count() == 0) {
-                // create
-                // Instance a Hash to Barcode
-                $hash = hash('sha512', 'BARBIE_SPBU2434520_' . $dj->tanggal . '_' . $dj->member_id . '_' . $dj->jabatan_id . Str::random(30));
-
-                // Create Start dan Finish
-                $start = Carbon::now();
-                $finish = Carbon::now()->addSeconds($validateBarcode->is_expired);
-
-                if ($dj->random_string_barcode()->where('barcode', $hash)->where('validate_barcode_id', $validateBarcode->validate_barcode_id)->where('start', $start->format('Y-m-d H:i:s'))->where('finish', $finish->format('Y-m-d H:i:s'))->where('is_done', 0)->where('is_active', 1)->count() == 0) {
-                    $dj->random_string_barcode()->create([
-                        'barcode' => $hash,
-                        'validate_barcode_id' => $validateBarcode->validate_barcode_id,
-                        'start' => $start->format('Y-m-d H:i:s'),
-                        'finish' => $finish->format('Y-m-d H:i:s'),
-                        'is_done' => 0,
-                        'is_active' => 1,
-                    ]);
-                }
-            } else {
-                if ($dj->random_string_barcode()->where('is_active', 1)->where('finish', '>', Carbon::now()->format('Y-m-d H:i:s'))->count() == 0) {
-                    // update all data to is_active is 0
-                    foreach ($dj->random_string_barcode()->where('is_active', 1)->get() as $up) {
-                        $up->update(['is_active' => 0]);
-                    }
-                    // create
-
-                    // Instance a Hash to Barcode
-                    $hash = hash('sha512', 'BARBIE_SPBU2434520_' . $dj->tanggal . '_' . $dj->member_id . '_' . $dj->jabatan_id . Str::random(30));
-
-                    // Create Start dan Finish
-                    $start = Carbon::now();
-                    $finish = Carbon::now()->addSeconds($validateBarcode->is_expired);
-
-                    if ($dj->random_string_barcode()->where('barcode', $hash)->where('validate_barcode_id', $validateBarcode->validate_barcode_id)->where('start', $start->format('Y-m-d H:i:s'))->where('finish', $finish->format('Y-m-d H:i:s'))->where('is_done', 0)->where('is_active', 1)->count() == 0) {
-                        $dj->random_string_barcode()->create([
-                            'barcode' => $hash,
-                            'validate_barcode_id' => $validateBarcode->validate_barcode_id,
-                            'start' => $start->format('Y-m-d H:i:s'),
-                            'finish' => $finish->format('Y-m-d H:i:s'),
-                            'is_done' => 0,
-                            'is_active' => 1,
-                        ]);
-                    }
-                } else {
-                    if ($dj->random_string_barcode()->count() == 0) {
-                        dd($dj->random_string_barcode()->count());
-                    }
-                    return;
-                }
-            }
-        }
+        DB::transaction(function () use ($schedules, $setting) {
+            DB::table('random_string_barcode')->whereIn('penjadwalan_id', $schedules)->where('is_active', true)->update(['is_active' => false]);
+            DB::table('random_string_barcode')->insert($schedules->map(fn ($id) => JadwalKerja::barcode($id, $setting))->all());
+        });
     }
 
     /**
@@ -377,21 +249,14 @@ class JadwalKerjaController extends Controller
     {
         $request->validate([
             'member_id' => ['required'],
-            'title' => ['required'],
-            'date' => ['required'],
+            'penjadwalan_id' => ['required'],
         ]);
 
-        $date = explode('T', $request->date, -1)['0'];
-        $jam_kerja = JamKerja::where('nama_jam_kerja', request('title'))->first();
-        $penjadwalan = $jam_kerja->penjadwalan()->where('member_id', request('member_id'))->where('tanggal', $date)->first();
-
-        if (!is_null($penjadwalan)) {
-            $penjadwalan->delete();
-        }
+        Penjadwalan::where('member_id', $request->member_id)->where('penjadwalan_id', $request->penjadwalan_id)->delete();
 
         return response()->json([
             'status' => true,
-            'message' => 'Employee has been scheduled',
+            'message' => 'Jadwal telah dihapus.',
             'schedule' => $this->getSchedule(request('member_id'))
         ], 200);
     }
@@ -414,92 +279,66 @@ class JadwalKerjaController extends Controller
 
     public function jadwal(Request $request)
     {
-        $request->validate([
-            'member_id' => ['required'],
-            'jabatan' => ['required'],
-            'tanggal' => ['required'],
-            'jam_kerja' => ['required'],
-            'nozzle' => ['required'],
+        $nozzles = Nozzle::pluck('nozzle_id')->all();
+        $data = $request->validate([
+            'member_id' => ['required', 'string'],
+            'jabatan' => ['required', 'string'],
+            'tanggal' => ['required', 'array'],
+            'tanggal.*' => ['required', 'date_format:Y-m-d'],
+            'jam_kerja' => ['required', 'array', 'size:' . count((array) $request->tanggal)],
+            'jam_kerja.*' => ['required', Rule::in(JamKerja::pluck('jam_kerja_id')->all())],
+            'nozzle' => ['required', 'array', 'size:' . count((array) $request->tanggal)],
+            'nozzle.*' => ['required', Rule::in(['all', ...$nozzles])],
+        ], [
+            'tanggal.*' => 'Tanggal wajib diisi dengan benar.',
+            'jam_kerja.*' => 'Jam kerja wajib dipilih dari daftar.',
+            'nozzle.*' => 'Nozzle wajib dipilih dari daftar.',
         ]);
 
-
-        // Create Barcode
-        $statusKehadiran = StatusKehadiran::select('status_kehadiran_id')->where('nama_kehadiran', 'Dijadwalkan')->first();
-        $jabatan = Jabatan::select('jabatan_id')->where('nama_jabatan', request('jabatan'))->first();
-        $nozzle = Nozzle::select('nozzle_id')->get();
-
-        for ($i = 0; $i < count($request->tanggal); $i++) {
-            $penjadwalan = $statusKehadiran->penjadwalan()->where('jabatan_id', $jabatan->jabatan_id)->where('member_id', request('member_id'))->where('jam_kerja_id', $request->jam_kerja[$i])->where('tanggal', $request->tanggal[$i])->first();
-            if (is_null($penjadwalan)) {
-                $penjadwalan = $statusKehadiran->penjadwalan()->create([
-                    'jabatan_id' => $jabatan->jabatan_id,
-                    'member_id' => request('member_id'),
-                    'jam_kerja_id' => $request->jam_kerja[$i],
-                    'tanggal' => $request->tanggal[$i],
-                    'deskripsi' => null,
-                    'is_attended' => 0,
-                    'is_confirm' => 0,
-                    'attended' => null
-                ]);
-
-                // Create Start dan Finish
-                $hash = hash('sha512', 'BARBIE_SPBU2434520_' . $penjadwalan->tanggal . '_' . $penjadwalan->member_id . '_' . $penjadwalan->jabatan_id . Str::random(30));
-                $validateBarcode = ValidateBarcode::where('is_active', 1)->first();
-                $start = Carbon::now();
-                $finish = Carbon::now()->addSeconds($validateBarcode->is_expired);
-
-                if ($penjadwalan->random_string_barcode()->where('barcode', $hash)->where('validate_barcode_id', $validateBarcode->validate_barcode_id)->where('start', $start->format('Y-m-d H:i:s'))->where('finish', $finish->format('Y-m-d H:i:s'))->where('is_done', 0)->where('is_active', 1)->count() == 0) {
-                    $penjadwalan->random_string_barcode()->create([
-                        'barcode' => $hash,
-                        'validate_barcode_id' => $validateBarcode->validate_barcode_id,
-                        'start' => $start->format('Y-m-d H:i:s'),
-                        'finish' => $finish->format('Y-m-d H:i:s'),
-                        'is_done' => 0,
-                        'is_active' => 1,
-                    ]);
-                }
-                // End Barcode
-
-                // Relation Nozzle
-                if ($request->nozzle[$i] == 'all') {
-                    for ($o = 0; $o < count($nozzle); $o) {
-                        DB::table('penjadwalan_nozzle')->insert([
-                            'penjadwalan_id' => $penjadwalan->penjadwalan_id,
-                            'nozzle_id' => $nozzle->nozzle_id
-                        ]);
-                    }
-                } else {
-                    DB::table('penjadwalan_nozzle')->insert([
-                        'penjadwalan_id' => $penjadwalan->penjadwalan_id,
-                        'nozzle_id' => $request->nozzle[$i]
-                    ]);
-                }
-                // End Relation Nozzle
-            }
+        $jabatan = Member::find($data['member_id'])?->jabatan()->where('nama_jabatan', $data['jabatan'])->first();
+        if (! $jabatan) {
+            throw ValidationException::withMessages(['jabatan' => 'Pegawai tidak memiliki jabatan ini.']);
         }
+
+        [$jamKerja, $nozzle] = [array_values($data['jam_kerja']), array_values($data['nozzle'])];
+        $rows = [];
+        foreach (array_values($data['tanggal']) as $i => $tanggal) {
+            $rows[] = [
+                'member_id' => $data['member_id'],
+                'jabatan_id' => $jabatan->jabatan_id,
+                'jam_kerja_id' => $jamKerja[$i],
+                'tanggal' => $tanggal,
+                'nozzle' => $nozzle[$i] === 'all' ? $nozzles : [$nozzle[$i]],
+            ];
+        }
+        $result = JadwalKerja::save($rows);
 
         return response()->json([
             'status' => 'success',
-            'message' => 'success to create schedule',
-            'schedule' => $this->getSchedule(request('member_id'))
+            'message' => $this->savedMessage($result),
+            'created' => $result['created'],
+            'schedule' => $this->getSchedule($data['member_id'])
         ], 201);
-        exit;
     }
 
-    public function getSchedule($memberId)
+    private function savedMessage(array $result): string
     {
-        $data = Penjadwalan::where('member_id', $memberId)->whereBetween('tanggal', [Carbon::now()->firstOfMonth(), Carbon::now()->endOfMonth()])->get();
-
-        $temp = [];
-        foreach ($data as $schedule) {
-            $temp[] = [
-                'title' => $schedule->jam_kerja()->first()->nama_jam_kerja,
-                'start' => $schedule->tanggal . 'T' . $schedule->jam_kerja()->first()->jam_datang_in,
-                'end' => $schedule->tanggal . 'T' . $schedule->jam_kerja()->first()->jam_pulang_out,
-            ];
-        }
-        return $temp;
+        return $result['created'] . ' jadwal baru disimpan.'
+            . ($result['skipped'] ? ' ' . $result['skipped'] . ' jadwal dilewati karena sudah ada.' : '');
     }
+
+    private function getSchedule($memberId): array
+    {
+        return Penjadwalan::with('jam_kerja')->where('member_id', $memberId)->orderBy('tanggal')->get()
+            ->sortBy(fn ($schedule) => [$schedule->tanggal, $schedule->jam_kerja->urutan])
+            ->map(fn ($schedule) => [
+                'id' => $schedule->penjadwalan_id,
+                'title' => $schedule->jam_kerja->nama_jam_kerja,
+                'start' => $schedule->tanggal . 'T' . $schedule->jam_kerja->jam_datang_in,
+                'end' => $schedule->tanggal . 'T' . $schedule->jam_kerja->jam_pulang_out,
+            ])->values()->all();
+    }
+
     function transpose($array_one)
     {
         $array_two = [];

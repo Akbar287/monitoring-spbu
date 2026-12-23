@@ -46,7 +46,7 @@ class PembelianController extends Controller
                     return $actionBtn;
                 })
                 ->addColumn('member_id', function ($row) {
-                    $actionBtn = $row->member()->first()->ktp()->first()->nama;
+                    $actionBtn = $row->member?->ktp?->nama ?? '-';
                     return $actionBtn;
                 })
                 ->addColumn('action', function ($row) {

@@ -128,7 +128,7 @@ final class PermissionCatalog
             || $route->uri() === 'foo'
             || $route->named('*.create', '*.edit', 'profil.edit_password', 'pembelian.perencanaan', 'perencanaan.konfirmasi',
                 'pengiriman.ubah_catatan', 'pengiriman.file_lo_create', 'pembayaran.pajak_edit',
-                'pembelian.detail.edit_pajak', 'konversi.upload_show', 'jadwal-kerja.upload_file',
+                'pembelian.detail.edit_pajak', 'konversi.upload_show', 'jadwal-kerja.upload_file', 'jadwal-kerja.upload_file.template',
                 'totalisator.final', 'ms2.kode', 'saldo-awal.form', 'setup.identitas', 'member.import.template');
     }
 }

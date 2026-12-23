@@ -26,23 +26,12 @@ class SetoranShow
 
     public static function pj(Penjualan $penjualan): array
     {
-        return $penjualan->pj_operasional_setoran()
-            ->distinct('pj_operasional_setoran.jabatan_id')
-            ->join('jabatan', 'pj_operasional_setoran.jabatan_id', 'jabatan.jabatan_id')
-            ->orderBy('nama_jabatan', 'asc')
-            ->get()
-            ->map(function ($pjRow) use ($penjualan) {
-                $namas = $penjualan->pj_operasional_setoran()
-                    ->where('pj_operasional_setoran.jabatan_id', $pjRow->jabatan_id)
-                    ->get()
-                    ->map(fn ($m) => optional(optional($m->member()->first())->ktp()->first())->nama)
-                    ->filter()->values()->all();
-
-                return [
-                    'jabatan' => optional($pjRow->jabatan()->first())->nama_jabatan,
-                    'namas' => $namas,
-                ];
-            })->values()->all();
+        return $penjualan->pj_operasional_setoran()->with(['jabatan', 'member.ktp'])->get()
+            ->groupBy('jabatan_id')
+            ->map(fn ($rows) => [
+                'jabatan' => $rows->first()->jabatan?->nama_jabatan,
+                'namas' => $rows->map(fn ($row) => $row->member?->ktp?->nama)->filter()->sort()->values()->all(),
+            ])->sortBy('jabatan')->values()->all();
     }
 
     /**

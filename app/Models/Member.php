@@ -39,7 +39,15 @@ class Member extends Model
     }
     public function ktp()
     {
-        return $this->belongsTo(Ktp::class, 'ktp_id', 'ktp_id');
+        // KTP ikut terhapus bersama pegawainya; namanya masih dipakai di data riwayat.
+        return $this->belongsTo(Ktp::class, 'ktp_id', 'ktp_id')->withTrashed();
+    }
+
+    /** Pegawai aktif untuk pilihan form edit, ditambah pemilik data saat ini walau sudah dihapus. */
+    public function scopeAktifAtau($query, ?string $memberId)
+    {
+        return $query->withTrashed()->where(fn ($member) => $member
+            ->whereNull('member.deleted_at')->orWhere('member.member_id', $memberId));
     }
     public function spbu()
     {

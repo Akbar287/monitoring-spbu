@@ -291,7 +291,7 @@ class PembayaranController extends Controller
     public function edit(RencanaPembelian $rencana, Pembayaran $pembayaran)
     {
         abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
-        $member = Member::get();
+        $member = Member::aktifAtau($pembayaran->member_id)->with('ktp')->get();
         return Inertia::render('Form/Index', [
             'title' => 'Ubah Pembayaran',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembayaran', 'url' => route('pembayaran.index')], ['label' => $rencana->kode_pembelian, 'url' => route('pembayaran.show', $rencana->rencana_pembelian_id)]],

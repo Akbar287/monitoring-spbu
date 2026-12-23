@@ -9,7 +9,6 @@ import MonthCalendar from '../../Components/MonthCalendar';
 //  - "Jadwalkan"   -> panel form: jabatan + baris [tanggal|jam kerja|nozzle]
 //                     (tambah/hapus baris) -> POST api jadwal -> events baru
 //  - klik event    -> konfirmasi -> POST api/jadwalkerja/delete -> events baru
-// Endpoint & payload identik dengan implementasi jQuery.
 const todayStr = () => {
     const d = new Date();
     const p = (n) => (n < 10 ? '0' + n : n);
@@ -45,7 +44,22 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
                 'X-CSRF-TOKEN': csrf,
             },
             body: JSON.stringify(body),
-        }).then((r) => r.json());
+        }).then(async (r) => {
+            const res = await r.json().catch(() => ({}));
+            if (r.ok) return res;
+            const errors = Object.values(res.errors || {}).flat();
+            const messages = {
+                403: 'Anda tidak memiliki izin untuk mengubah jadwal.',
+                419: 'Sesi berakhir. Muat ulang halaman lalu coba lagi.',
+            };
+            throw new Error([...new Set(errors)].join(' ') || messages[r.status] || 'Terjadi kesalahan di server. Coba lagi.');
+        });
+
+    const showError = (error) =>
+        setAlert({
+            color: 'danger',
+            text: error instanceof TypeError ? 'Server tidak dapat dihubungi. Periksa koneksi anda.' : error.message,
+        });
 
     const pickEmployee = (emp) => {
         setSelected(emp);
@@ -54,7 +68,10 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
         setJabatan(emp.jabatan[0] ?? '0');
         apiPost(api.cek, { member_id: emp.id })
             .then((res) => setEvents(res.schedule || []))
-            .catch(() => setEvents([]));
+            .catch((error) => {
+                setEvents([]);
+                showError(error);
+            });
     };
 
     const submitJadwal = () => {
@@ -76,24 +93,24 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
         })
             .then((res) => {
                 setEvents(res.schedule || []);
-                setAlert({ color: 'success', text: 'Pegawai Telah Terjadwal' });
+                setAlert({ color: res.created ? 'success' : 'warning', text: res.message });
                 setRows([defaultRow()]);
             })
-            .catch(() => setAlert({ color: 'danger', text: 'Gagal menyimpan jadwal. Periksa koneksi anda.' }))
+            .catch(showError)
             .finally(() => setBusy(false));
     };
 
     const onEventClick = async (ev) => {
         if (!await confirmAction('Jadwal kerja terpilih akan dihapus.', true)) return;
         apiPost(api.delete, {
-            date: String(ev.start).slice(0, 10),
-            title: ev.title,
+            penjadwalan_id: ev.id,
             member_id: selected.id,
         })
             .then((res) => {
-                if (res.status == true) setEvents(res.schedule || []);
+                setEvents(res.schedule || []);
+                setAlert({ color: 'success', text: res.message });
             })
-            .catch(() => {});
+            .catch(showError);
     };
 
     const setRow = (i, k, v) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
@@ -220,6 +237,7 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
                                             </div>
                                             <div className="col-md-3">
                                                 <select className="custom-select" value={r.nozzle} onChange={(e) => setRow(i, 'nozzle', e.target.value)}>
+                                                    <option value="all">Semua Nozzle</option>
                                                     {nozzleOptions.map((o) => (
                                                         <option key={String(o.value)} value={String(o.value)}>
                                                             {o.label}

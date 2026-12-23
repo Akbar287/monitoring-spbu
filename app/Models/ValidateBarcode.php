@@ -26,6 +26,12 @@ class ValidateBarcode extends Model
         'is_active'
     ];
 
+    /** Pengaturan masa berlaku QR yang aktif; dibuat dengan nilai bawaan seeder bila belum ada. */
+    public static function aktif(): self
+    {
+        return self::where('is_active', true)->first() ?? self::create(['is_expired' => 15, 'is_active' => true]);
+    }
+
     public function random_string_barcode()
     {
         return $this->hasMany(RandomStringBarcode::class, 'validate_barcode_id', 'validate_barcode_id');

@@ -10,11 +10,15 @@ export default function Upload({
     uploadAction,
     templateUrl,
     backUrl,
+    maxKb,
+    maxRows,
+    withoutRole = [],
+    memberUrl,
     filters,
     members = [],
     jamKerja = [],
 }) {
-    const { urls, flash } = usePage().props;
+    const { urls } = usePage().props;
     const deleteForm = useForm({
         waktu_mulai: filters?.waktu_mulai || '',
         waktu_selesai: filters?.waktu_selesai || '',
@@ -31,8 +35,20 @@ export default function Upload({
 
     const submitUpload = (e) => {
         e.preventDefault();
-        uploadForm.post(uploadAction, { preserveScroll: true, forceFormData: true });
+        uploadForm.post(uploadAction, {
+            preserveScroll: true,
+            forceFormData: true,
+            onSuccess: () => uploadForm.reset(),
+        });
     };
+
+    const chooseFile = (file) => {
+        uploadForm.clearErrors();
+        uploadForm.setData('file', file);
+    };
+
+    // Kesalahan isi Excel dikirim server per baris (row_2, row_3, …).
+    const issues = Object.values(uploadForm.errors);
 
     return (
         <AppLayout title={title}>
@@ -52,7 +68,6 @@ export default function Upload({
             </div>
 
             <div className="section-body">
-                {flash?.msg && <div dangerouslySetInnerHTML={{ __html: flash.msg }} />}
                 <div className="row justify-content-center">
                     <div className="col-md-12">
                         <div className="card">
@@ -123,17 +138,38 @@ export default function Upload({
                                 <h4>Upload Jadwal Kerja</h4>
                             </div>
                             <div className="card-body">
-                                <form onSubmit={submitUpload}>
+                                <form onSubmit={submitUpload} aria-busy={uploadForm.processing}>
+                                    {withoutRole.length > 0 && (
+                                        <div className="alert alert-warning">
+                                            <strong>{withoutRole.length} pegawai aktif belum memiliki jabatan</strong> sehingga
+                                            belum bisa dijadwalkan: {withoutRole.join(', ')}. Atur jabatannya di{' '}
+                                            <a href={memberUrl}>Master Pegawai</a>, lalu unduh ulang template.
+                                        </div>
+                                    )}
+                                    <p>
+                                        Unduh template, isi lembar <b>Jadwal</b> mulai baris 2, lalu unggah kembali. Daftar
+                                        pegawai, jam kerja, dan nozzle ada di lembar <b>Referensi</b>. Maksimal{' '}
+                                        {maxRows} baris per file.
+                                    </p>
                                     <div className="row mb-3 justify-content-center">
                                         <label className="col-md-4 col-form-label text-md-right">File</label>
                                         <div className="col-md-6">
                                             <FileDropzone
                                                 value={uploadForm.data.file}
-                                                onChange={(file) => uploadForm.setData('file', file)}
-                                                error={!!uploadForm.errors.file}
+                                                onChange={chooseFile}
+                                                accept=".xlsx,.xls"
+                                                maxSizeKb={maxKb}
+                                                error={issues.length > 0}
                                             />
-                                            {uploadForm.errors.file && (
-                                                <div className="invalid-feedback d-block">{uploadForm.errors.file}</div>
+                                            {issues.length > 0 && (
+                                                <div className="alert alert-danger mt-3 mb-0" role="alert">
+                                                    <strong>Upload dibatalkan, belum ada jadwal yang disimpan.</strong>
+                                                    <ul className="mb-0 pl-3" style={{ maxHeight: 220, overflow: 'auto' }}>
+                                                        {issues.map((text) => (
+                                                            <li key={text}>{text}</li>
+                                                        ))}
+                                                    </ul>
+                                                </div>
                                             )}
                                         </div>
                                     </div>
@@ -141,11 +177,12 @@ export default function Upload({
                                         <a href={backUrl} className="btn btn-primary">
                                             <i className="fas fa-arrow-left mr-1"></i> Kembali
                                         </a>
-                                        <a href={templateUrl} target="_blank" rel="noreferrer" className="btn btn-info">
+                                        <a href={templateUrl} download className="btn btn-info">
                                             <i className="fas fa-file mr-1"></i> Unduh Template
                                         </a>
-                                        <button type="submit" className="btn btn-success" disabled={uploadForm.processing}>
-                                            <i className="fas fa-save mr-1"></i> Upload File
+                                        <button type="submit" className="btn btn-success" disabled={!uploadForm.data.file || uploadForm.processing}>
+                                            <i className={`fas mr-1 ${uploadForm.processing ? 'fa-spinner fa-spin' : 'fa-save'}`}></i>{' '}
+                                            {uploadForm.processing ? 'Mengunggah…' : 'Upload File'}
                                         </button>
                                     </div>
                                 </form>

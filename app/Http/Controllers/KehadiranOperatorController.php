@@ -9,6 +9,7 @@ use DateTime;
 use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Yajra\DataTables\DataTables;
 
 class KehadiranOperatorController extends Controller
@@ -30,11 +31,10 @@ class KehadiranOperatorController extends Controller
         $ongoing = Auth::user()->member()->first()->penjadwalan()->whereNotNull('start_time')->whereNull('finish_time')->first();
 
         if ($request->ajax() && ! $request->inertia()) {
-            $data = Penjadwalan::select('penjadwalan.penjadwalan_id', 'penjadwalan.tanggal', 'jam_kerja.nama_jam_kerja', 'nozzle.nama_nozzle', 'jam_kerja.urutan', 'penjadwalan.deskripsi', 'status_kehadiran.nama_kehadiran')
+            $data = Penjadwalan::select('penjadwalan.penjadwalan_id', 'penjadwalan.tanggal', 'jam_kerja.nama_jam_kerja', 'jam_kerja.urutan', 'penjadwalan.deskripsi', 'status_kehadiran.nama_kehadiran')
                 ->join('jam_kerja', 'penjadwalan.jam_kerja_id', 'jam_kerja.jam_kerja_id')
                 ->join('status_kehadiran', 'penjadwalan.status_kehadiran_id', 'status_kehadiran.status_kehadiran_id')
-                ->leftJoin('penjadwalan_nozzle', 'penjadwalan_nozzle.penjadwalan_id', 'penjadwalan.penjadwalan_id')
-                ->leftJoin('nozzle', 'penjadwalan_nozzle.nozzle_id', 'nozzle.nozzle_id')
+                ->with('nozzle:nozzle.nozzle_id,nama_nozzle')
                 ->whereBetween('penjadwalan.tanggal', [$waktuMulai, $waktuSelesai])
                 ->where('member_id', Auth::user()->member_id)
                 ->where('is_attended', 0)
@@ -54,7 +54,7 @@ class KehadiranOperatorController extends Controller
                     return $row->nama_jam_kerja;
                 })
                 ->addColumn('nozzle', function ($row) {
-                    return $row->nama_nozzle ?? 'semua nozzle';
+                    return $row->nozzle->pluck('nama_nozzle')->sort()->implode(', ') ?: 'semua nozzle';
                 })
                 ->addColumn('action', function ($row) {
                     return '<a href="' . route('kehadiran.show', $row->penjadwalan_id) . '" class="edit btn btn-success btn-sm">Detail</a>';
@@ -152,7 +152,7 @@ class KehadiranOperatorController extends Controller
                     if ($penjadwalan->devices()->count() == 0) {
                         $userAgent = $_SERVER['HTTP_USER_AGENT'];
                         preg_match('/\((.*?)\)/', $userAgent, $matches);
-                        $os = str_replace('; ', ', ', $matches[1]);
+                        $os = str_replace('; ', ', ', $matches[1] ?? $userAgent);
                         $penjadwalan->devices()->create([
                             'ipv4' => $this->get_client_ip(),
                             'type_devices' => $this->getTypeDevices($os),
@@ -165,14 +165,19 @@ class KehadiranOperatorController extends Controller
                     }
 
                     if ($penjadwalan->location()->count() == 0) {
-                        $user_ip = getenv('REMOTE_ADDR');
-                        $geo = unserialize(file_get_contents("http://www.geoplugin.net/php.gp?ip=$user_ip"));
-                        $penjadwalan->location()->create([
-                            'lattitude' => $geo['geoplugin_latitude'],
-                            'longitude' => $geo['geoplugin_longitude'],
-                            'gmt' => $this->getGmt($geo['geoplugin_timezone']),
-                            'deskripsi' => null
-                        ]);
+                        // Absen sudah tercatat; layanan lokasi yang gagal tidak boleh membatalkannya.
+                        $geo = rescue(fn () => unserialize(
+                            Http::timeout(3)->get('http://www.geoplugin.net/php.gp', ['ip' => $request->ip()])->throw()->body(),
+                            ['allowed_classes' => false]
+                        ), null);
+                        if (! empty($geo['geoplugin_latitude']) && ! empty($geo['geoplugin_timezone'])) {
+                            $penjadwalan->location()->create([
+                                'lattitude' => $geo['geoplugin_latitude'],
+                                'longitude' => $geo['geoplugin_longitude'],
+                                'gmt' => $this->getGmt($geo['geoplugin_timezone']),
+                                'deskripsi' => null
+                            ]);
+                        }
                     }
 
                     return response()->json([
