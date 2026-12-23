@@ -48,7 +48,7 @@ final class PermissionCatalog
         ];
         foreach ($web as $key => $item) {
             if (Str::startsWith($key, ['master/', 'konfigurasi/', 'procurement/'])
-                && ! in_array($key, ['konfigurasi/import'], true)) {
+                && ! in_array($key, ['konfigurasi/import', 'konfigurasi/validasi-penerimaan'], true)) {
                 $menus[str_replace('jam_kerja', 'jam-kerja', $key)] = $item;
             }
             if ($key === 'procurement') {

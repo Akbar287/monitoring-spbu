@@ -12,6 +12,7 @@ class InertiaIndexPagesTest extends TestCase
         '/konfigurasi/divisi',
         '/konfigurasi/hari',
         '/konfigurasi/jam_kerja',
+        '/konfigurasi/validasi-penerimaan',
         '/konfigurasi/level',
         '/konfigurasi/jabatan',
         '/master/aset',

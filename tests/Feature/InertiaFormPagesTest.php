@@ -15,6 +15,7 @@ class InertiaFormPagesTest extends TestCase
         'divisi' => ['divisi', 'divisi_id'],
         'hari' => ['hari', 'hari_id'],
         'jam_kerja' => ['jam_kerja', 'jam_kerja_id'],
+        'validasi-penerimaan-komponen' => ['validasi_penerimaan_components', 'validasi_penerimaan_components_id'],
         'level' => ['level', 'level_id'],
         'jabatan' => ['jabatan', 'jabatan_id'],
         'pajak_pembelian_lib' => ['pajak_pembelian_lib', 'pajak_pembelian_lib_id'],

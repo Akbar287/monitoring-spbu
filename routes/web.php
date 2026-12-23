@@ -360,12 +360,7 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
 
     $route->get('/stok/stok-summary/api', [App\Http\Controllers\StokSummaryController::class, 'api_call'])->name('stok-summary.api_call');
     $route->get('/stok/stok-summary', [App\Http\Controllers\StokSummaryController::class, 'index'])->name('stok-summary.index');
-    $route->get('/stok/stok-summary/create', [App\Http\Controllers\StokSummaryController::class, 'create'])->name('stok-summary.create');
-    $route->post('/stok/stok-summary', [App\Http\Controllers\StokSummaryController::class, 'store'])->name('stok-summary.store');
-    $route->get('/stok/stok-summary/{date}', [App\Http\Controllers\StokSummaryController::class, 'show'])->name('stok-summary.show');
-    $route->get('/stok/stok-summary/{date}/edit', [App\Http\Controllers\StokSummaryController::class, 'edit'])->name('stok-summary.edit');
-    $route->put('/stok/stok-summary/{date}', [App\Http\Controllers\StokSummaryController::class, 'edit'])->name('stok-summary.edit');
-    $route->delete('/stok/stok-summary/{date}', [App\Http\Controllers\StokSummaryController::class, 'edit'])->name('stok-summary.edit');
+    $route->get('/stok/stok-summary/{date}', [App\Http\Controllers\StokSummaryController::class, 'show'])->where('date', '\d{4}-\d{2}-\d{2}')->name('stok-summary.show');
 
 
     $route->get('/stok/stok-taking/riwayat', [App\Http\Controllers\StokTakingController::class, 'riwayat'])->name('stok-taking.riwayat');
@@ -676,6 +671,17 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
     $route->get('/konfigurasi/jam_kerja/{jamKerja}/edit', [App\Http\Controllers\JamKerjaController::class, 'edit'])->name('jam_kerja.edit');
     $route->put('/konfigurasi/jam_kerja/{jamKerja}', [App\Http\Controllers\JamKerjaController::class, 'update'])->name('jam_kerja.update');
     $route->delete('/konfigurasi/jam_kerja/{jamKerja}', [App\Http\Controllers\JamKerjaController::class, 'destroy'])->name('jam_kerja.destroy');
+
+    $route->prefix('konfigurasi/validasi-penerimaan')->name('validasi-penerimaan-komponen.')
+        ->controller(App\Http\Controllers\ValidasiPenerimaanKomponenController::class)->group(function ($route) {
+            $route->get('/', 'index')->name('index');
+            $route->get('/create', 'create')->name('create');
+            $route->post('/', 'store')->name('store');
+            $route->get('/{komponen}', 'show')->whereUuid('komponen')->name('show');
+            $route->get('/{komponen}/edit', 'edit')->whereUuid('komponen')->name('edit');
+            $route->put('/{komponen}', 'update')->whereUuid('komponen')->name('update');
+            $route->delete('/{komponen}', 'destroy')->whereUuid('komponen')->name('destroy');
+        });
 
     $route->get('/konfigurasi/import', [App\Http\Controllers\ImportController::class, 'index'])->name('import.index');
     $route->get('/konfigurasi/import/template', [App\Http\Controllers\ImportController::class, 'template'])->name('import.template');

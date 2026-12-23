@@ -166,6 +166,7 @@ class Navigation
                 ['label' => 'Pajak', 'url' => url('/konfigurasi/pajak')],
                 ['label' => 'Hari', 'url' => url('/konfigurasi/hari')],
                 ['label' => 'Jam Kerja', 'url' => url('/konfigurasi/jam_kerja')],
+                ['label' => 'Validasi Penerimaan', 'url' => url('/konfigurasi/validasi-penerimaan')],
                 ['label' => 'Import Excel', 'url' => url('/konfigurasi/import')],
             ])];
         }

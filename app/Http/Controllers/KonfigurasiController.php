@@ -51,6 +51,12 @@ class KonfigurasiController extends Controller
                 "color" => "primary"
             ],
             [
+                "nama" => "Validasi Penerimaan",
+                "icon" => "clipboard-check",
+                "url" => route('validasi-penerimaan-komponen.index'),
+                "color" => "success"
+            ],
+            [
                 "nama" => "Import",
                 "icon" => "upload",
                 "url" => route('import.index'),
