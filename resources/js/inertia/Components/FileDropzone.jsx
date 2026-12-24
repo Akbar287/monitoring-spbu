@@ -15,7 +15,7 @@ const fmtSize = (b) => {
 
 export default function FileDropzone({ value, onChange, accept, error, maxSizeKb }) {
     const { uploadMaxKb } = usePage().props;
-    const limitKb = maxSizeKb ?? uploadMaxKb ?? 2048;
+    const limitKb = maxSizeKb ?? uploadMaxKb ?? 5120;
     const limitLabel = limitKb >= 1024 ? (limitKb / 1024).toFixed(limitKb % 1024 === 0 ? 0 : 1) + ' MB' : limitKb + ' KB';
 
     const [preview, setPreview] = useState(null);

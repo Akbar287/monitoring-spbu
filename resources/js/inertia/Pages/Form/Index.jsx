@@ -52,7 +52,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
             return (
                 <Isian key={f.name} {...umum} value={file} className="unggah">
                     <div className="f3-banyak">
-                        <FileDropzone value={file} onChange={(v) => setData(f.name, v)} accept={f.accept} error={!!errors[f.name]} />
+                        <FileDropzone value={file} onChange={(v) => setData(f.name, v)} accept={f.accept} maxSizeKb={f.maxKb} error={!!errors[f.name]} />
                     </div>
                 </Isian>
             );

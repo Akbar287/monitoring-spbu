@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Petak } from '../../components/Tata';
 import { ditekan, spacing, useTema, buatGaya } from '../../theme';
 import { rapikanTeks } from '../../utils/angka';
+import { cekUkuran } from '../../utils/unggah';
 
 const layanan = Persediaan.validasi;
 
@@ -87,7 +88,7 @@ export function BuktiScreen({ route, navigation }) {
         const hasil = kamera ? await ImagePicker.launchCameraAsync(opsi) : await ImagePicker.launchImageLibraryAsync(opsi);
         if (hasil.canceled) return;
         const foto = hasil.assets[0];
-        if (foto.fileSize > data.max_kb * 1024) throw new Error('Ukuran maksimum foto ' + data.max_kb + ' KB.');
+        cekUkuran(foto, data.max_kb);
         ubah(key, { foto });
     });
     const simpan = (item, catatan) => jalankan(async () => {

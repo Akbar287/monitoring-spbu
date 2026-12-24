@@ -85,7 +85,7 @@ function KartuFoto({ item, nomor, busy, setBusy, markDirty, hidden }) {
         if (!file) return;
         if (file.size > uploadMaxKb * 1024) {
             change('foto', null);
-            setError('foto', 'Foto terlalu besar. Pilih foto yang lebih kecil.');
+            setError('foto', `Ukuran foto maksimal ${uploadMaxKb / 1024} MB. Pilih foto yang lebih kecil.`);
             return;
         }
         change('foto', file);

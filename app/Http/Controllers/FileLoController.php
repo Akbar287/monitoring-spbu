@@ -56,7 +56,7 @@ class FileLoController extends Controller
     public function store(FileLoRequest $fileLoRequest, RencanaPembelian $rencana, Pengiriman $pengiriman)
     {
         $fileLoRequest->validate([
-            'gambar' => 'required|max:5120|mimes:jpg,png,jpeg,bmp|image'
+            'gambar' => 'required|max:' . \App\Support\Upload::maxKb() . '|mimes:jpg,png,jpeg,bmp|image'
         ]);
 
         $foto = 'default.png';

@@ -210,10 +210,12 @@ dan `X-Content-Type-Options: nosniff`, alias `/storage/` langsung ke
 fastcgi ke `127.0.0.1:9000`.
 
 > Batas upload dikendalikan **tiga tempat**: `client_max_body_size` nginx (50M),
-> `upload_max_filesize`/`post_max_size` PHP (default image, belum di-override),
-> dan `App\Support\Upload::maxKb()` yang membaca dua nilai PHP tadi untuk rule
-> validasi + `FileDropzone`. Menaikkan limit berarti menyentuh nginx **dan**
-> php.ini.
+> `upload_max_filesize`/`post_max_size` PHP (6M/12M,
+> [docker/php/uploads.ini](docker/php/uploads.ini)), dan `App\Support\Upload::MAKS_KB`
+> (**5 MB** per gambar/lampiran; Excel tetap 2 MB). Yang berlaku adalah nilai
+> terkecil. PHP sengaja sedikit di atas 5 MB supaya pesan galatnya datang dari
+> validasi aplikasi. Di luar Docker, naikkan dua nilai PHP itu di php.ini.
+> Mobile memeriksa batas yang sama di `mobile/src/utils/unggah.js`.
 
 **supervisord** ([docker/supervisord.conf](docker/supervisord.conf)):
 dua program (`php-fpm -F`, `nginx -g "daemon off;"`), `autorestart=true`,

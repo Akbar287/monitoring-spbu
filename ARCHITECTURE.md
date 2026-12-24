@@ -389,7 +389,7 @@ navigation  hasil Navigation::for($level)
 urls        { home, profil, notifikasi, logout }
 flash.msg   HTML alert dari session (lazy)
 spa.routes  [{ uri, inertia }]
-uploadMaxKb min(upload_max_filesize, post_max_size) dari App\Support\Upload
+uploadMaxKb min(5 MB, upload_max_filesize, post_max_size) dari App\Support\Upload
 errors      bawaan Inertia
 ```
 

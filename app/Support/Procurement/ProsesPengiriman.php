@@ -68,7 +68,7 @@ final class ProsesPengiriman
             'file_lo_id' => 'required|uuid',
             'no_faktur' => 'required|string|max:16',
             'no_lo' => 'required|string|max:16',
-            'gambar' => 'required|image|max:5120|mimes:jpg,png,jpeg,bmp',
+            'gambar' => 'required|image|max:' . \App\Support\Upload::maxKb() . '|mimes:jpg,png,jpeg,bmp',
         ]);
 
         $path = null;

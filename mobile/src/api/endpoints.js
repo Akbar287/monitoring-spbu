@@ -1,4 +1,5 @@
 import { api, request } from './client';
+import { cekUkuran } from '../utils/unggah';
 
 /**
  * Satu tempat untuk seluruh endpoint backend (routes/mobile.php).
@@ -358,6 +359,7 @@ export const Ping = () => request('ping');
 
 /** Ubah hasil expo-image-picker menjadi bagian FormData yang dimengerti RN. */
 function fileDari(asset, namaDasar) {
+    cekUkuran(asset);
     const uri = typeof asset === 'string' ? asset : asset.uri;
     const ext = (uri.split('.').pop() || 'jpg').split('?')[0];
     return {

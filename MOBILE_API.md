@@ -14,7 +14,7 @@
 | Controller | [app/Http/Controllers/Api/V1/](app/Http/Controllers/Api/V1/) |
 | Middleware group | `api` (stateless + throttle) — **bukan** `web` seperti [routes/api.php](routes/api.php) |
 | Autentikasi | Laravel Sanctum personal access token |
-| Format | JSON; unggahan berkas memakai `multipart/form-data` |
+| Format | JSON; unggahan berkas memakai `multipart/form-data`, maksimal 5 MB per berkas |
 
 Header wajib pada setiap permintaan:
 

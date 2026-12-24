@@ -42,10 +42,17 @@ class ImportController extends Controller
                     'type' => 'file',
                     'value' => null,
                     'accept' => '.xlsx,.xls,.csv',
+                    'maxKb' => self::maxKb(),
                     'hint' => 'Format yang didukung: .xlsx, .xls, .csv',
                 ],
             ],
         ]);
+    }
+
+    /** Excel dibaca utuh ke memori, jadi tetap 2 MB walau batas gambar 5 MB. */
+    private static function maxKb(): int
+    {
+        return min(2048, \App\Support\Upload::maxKb());
     }
 
     public function template(Request $request)
@@ -64,7 +71,7 @@ class ImportController extends Controller
     {
         $request->validate([
             'jenis_file' => ['required'],
-            'file_excel' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:' . \App\Support\Upload::maxKb()],
+            'file_excel' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:' . self::maxKb()],
         ]);
 
         $jenis = $request->jenis_file;
