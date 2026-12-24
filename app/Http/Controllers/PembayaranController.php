@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Support\Procurement\KonfirmasiPembayaran;
+use App\Support\Procurement\PilihanProduk;
 
 use App\Support\Peran;
+use App\Support\Procurement\PajakManual;
 use App\Http\Requests\PembayaranRequest;
+use App\Models\DetailRencanaPembelian;
 use App\Models\FilePembayaran;
 use App\Models\Member;
 use App\Models\Ms2;
@@ -46,7 +49,7 @@ class PembayaranController extends Controller
                     return $actionBtn;
                 })
                 ->addColumn('produk_id', function ($row) {
-                    $actionBtn = $row->detail_rencana_pembelian()->count() . ' Produk';
+                    $actionBtn = $row->detail_rencana_pembelian()->lanjut()->count() . ' Produk';
                     return $actionBtn;
                 })
                 ->addColumn('grand_total', function ($row) {
@@ -115,6 +118,7 @@ class PembayaranController extends Controller
             ['label' => 'Kode', 'value' => $rencana->kode_pembelian],
             ['label' => 'SPBU', 'value' => optional($rencana->spbu()->first())->nama_spbu],
             ['label' => 'Keterangan', 'value' => $rencana->keterangan],
+            ['label' => 'Kode SMS MS2', 'value' => Ms2::where('rencana_pembelian_id', $rencana->getKey())->value('kode_sms')],
         ];
         if ($pajak) {
             $fields[] = ['label' => 'Net Price', 'value' => 'Rp ' . number_format($pajak->net_price, 6, '.', ',')];
@@ -124,14 +128,21 @@ class PembayaranController extends Controller
             $fields[] = ['label' => 'Total Amount (Gross Price)', 'value' => 'Rp ' . number_format($pajak->total_amount, 6, '.', ',')];
         }
 
-        $rows = $rencana->detail_rencana_pembelian()->get()->map(fn ($p) => [
-            optional($p->produk()->first())->nama_produk,
+        $terkunci = PilihanProduk::terkunci($rencana);
+        $rows = $rencana->detail_rencana_pembelian()->with('produk')->orderBy('created_at')->orderBy('detail_rencana_pembelian_id')->get()->map(fn ($p) => [
+            ['toggle' => route('pembayaran.produk', [$rencana, $p]), 'name' => 'lanjut', 'checked' => $p->is_lanjut_bayar,
+                'disabled' => ! $isPJ || $terkunci !== null, 'label' => 'Lanjut bayar ' . $p->produk?->nama_produk],
+            $p->produk?->nama_produk,
+            $p->is_lanjut_bayar ? 'Lanjut' : 'Dibatalkan',
             number_format($p->rit, 6, '.', ','),
             number_format($p->jumlah, 6, '.', ','),
             $p->satuan_jumlah,
             'Rp ' . number_format($p->harga, 6, '.', ','),
             'Rp ' . number_format($p->total_harga, 6, '.', ','),
         ])->values()->all();
+
+        $dibayar = KonfirmasiPembayaran::payments($rencana)->sum('total_setoran');
+        $tagihan = $pajak->total_amount ?? $rencana->grand_total;
 
         $actions = [
             ['label' => 'Pajak', 'url' => route('pembayaran.pajak_edit', $rencana->rencana_pembelian_id), 'color' => 'warning', 'icon' => 'percent'],
@@ -152,10 +163,15 @@ class PembayaranController extends Controller
             'title' => 'Detail Pembayaran',
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Pembayaran', 'url' => route('pembayaran.index')]],
             'backUrl' => route('pembayaran.index'),
+            'notice' => $inPayment && round($dibayar - $tagihan, 2) > 0
+                ? ['text' => 'Pembayaran yang dicatat (Rp ' . number_format($dibayar, 2, '.', ',') . ') melebihi tagihan (Rp ' . number_format($tagihan, 2, '.', ',') . '). Sesuaikan pembayarannya.', 'color' => 'warning']
+                : null,
             'fields' => $fields,
             'tables' => [[
                 'title' => 'Detail Rencana Pembelian',
-                'columns' => ['Nama Produk', 'Rit', 'Quantity', 'Satuan', 'Harga', 'Total Harga'],
+                'hint' => $terkunci ?? 'Centang produk yang lanjut dibayar. Produk tanpa centang dibatalkan dan tidak masuk pengiriman. '
+                    . 'Perubahan tersimpan otomatis dan menghitung ulang Net Price sampai Total Amount; pajak yang pernah dikoreksi manual disesuaikan sebanding. Kode SMS MS2 juga ikut berubah; kirim ulang jika sudah terkirim.',
+                'columns' => ['Lanjut Bayar', 'Nama Produk', 'Status', 'Rit', 'Quantity', 'Satuan', 'Harga', 'Total Harga'],
                 'rows' => $rows,
             ]],
             'table' => [
@@ -172,6 +188,15 @@ class PembayaranController extends Controller
             ],
             'actions' => $actions,
         ]);
+    }
+
+    /** Simpan otomatis centang produk yang lanjut dibayar. */
+    public function produk_update(Request $request, RencanaPembelian $rencana, DetailRencanaPembelian $detail)
+    {
+        $data = $request->validate(['lanjut' => 'required|boolean']);
+        PilihanProduk::ubah($rencana, $detail, (bool) $data['lanjut']);
+
+        return redirect()->route('pembayaran.show', $rencana);
     }
 
     public function konfirmasi_delivery(RencanaPembelian $rencana)
@@ -208,7 +233,7 @@ class PembayaranController extends Controller
                 ['name' => 'no_rekening', 'label' => 'No Rekening', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'nama_rekening', 'label' => 'Nama Rekening', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'no_cek_bg', 'label' => 'No Cek BG', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'total_setoran', 'label' => 'Total Setor Ke Bank', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'total_setoran', 'label' => 'Total Setor Ke Bank', 'type' => 'angka', 'value' => null, 'col' => 'col-md-6'],
             ],
         ]);
     }
@@ -249,12 +274,12 @@ class PembayaranController extends Controller
         if (! $hasShipments) {
             $actions[] = ['label' => 'Ubah', 'url' => route('pembayaran.edit', [$rencana, $pembayaran]), 'color' => 'success', 'icon' => 'pen'];
         }
-        if (! $hasShipments && Peran::topManajemen()) {
+        if (! $hasShipments && Peran::konfirmasiTop()) {
             $actions[] = $pembayaran->is_confirmation_top
                 ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
                 : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_top_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
         }
-        if (! $hasShipments && Peran::administrasi()) {
+        if (! $hasShipments && Peran::konfirmasiAdmin()) {
             $actions[] = $pembayaran->is_confirmation_admin
                 ? ['label' => 'Batalkan Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_no', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'danger', 'icon' => 'times', 'confirm' => "Tolak Konfirmasi Pembayaran ini!\n Lanjutkan?"]
                 : ['label' => 'Konfirmasi Admin', 'method' => 'put', 'url' => route('pembayaran.update.confirmation_admin_ok', [$rencana->rencana_pembelian_id, $pembayaran->pembayaran_id]), 'color' => 'info', 'icon' => 'check', 'confirm' => "Konfirmasi Pembayaran ini!\n Lanjutkan?"];
@@ -305,7 +330,7 @@ class PembayaranController extends Controller
                 ['name' => 'no_rekening', 'label' => 'No Rekening', 'type' => 'text', 'value' => $pembayaran->no_rekening, 'col' => 'col-md-6'],
                 ['name' => 'nama_rekening', 'label' => 'Nama Rekening', 'type' => 'text', 'value' => $pembayaran->nama_rekening, 'col' => 'col-md-6'],
                 ['name' => 'no_cek_bg', 'label' => 'No Cek BG', 'type' => 'text', 'value' => $pembayaran->no_cek_bg, 'col' => 'col-md-6'],
-                ['name' => 'total_setoran', 'label' => 'Total Setor Ke Bank', 'type' => 'text', 'value' => number_format($pembayaran->total_setoran, 6, '.', ','), 'col' => 'col-md-6'],
+                ['name' => 'total_setoran', 'label' => 'Total Setor Ke Bank', 'type' => 'angka', 'value' => number_format($pembayaran->total_setoran, 6, '.', ','), 'col' => 'col-md-6'],
             ],
         ]);
     }
@@ -527,32 +552,11 @@ class PembayaranController extends Controller
 
     public function pajak_update(Request $request, RencanaPembelian $rencana)
     {
-        $request->validate([
-            'net_price' => ['required'],
-            'ppn' => ['required'],
-            'ppbkb' => ['required'],
-            'pph' => ['required'],
-            'metode_posting_pajak' => ['required', 'in:hpp,terpisah'],
-        ]);
-
-        if ($rencana->pajak_pembelian()->count() > 0) {
-            $rencana->pajak_pembelian()->first()->update($this->pajakData($rencana->grand_total));
-        } else {
-            $rencana->pajak_pembelian()->create($this->pajakData($rencana->grand_total));
-        }
+        $data = PajakManual::dari($request);
+        $pajak = $rencana->pajak_pembelian()->firstOrNew();
+        $pajak->pajak_pembelian_lib_id ??= \App\Models\PajakPembelianLib::where('is_aktif', true)->firstOrFail()->getKey();
+        $pajak->fill($data)->save();
 
         return redirect('/procurement/pembayaran/' . $rencana->rencana_pembelian_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Berhasil mengubah data Pajak Pembelian.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
-    }
-
-    public function pajakData($grand_total)
-    {
-        return [
-            'net_price' => str_replace(',', '', request('net_price')),
-            'ppn' => str_replace(',', '', request('ppn')),
-            'ppbkb' => str_replace(',', '', request('ppbkb')),
-            'pph' => str_replace(',', '', request('pph')),
-            'total_amount' => $grand_total,
-            'metode_posting_pajak' => request('metode_posting_pajak', 'hpp'),
-        ];
     }
 }

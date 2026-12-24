@@ -21,7 +21,7 @@ final class ProsesRencana
             $kitirProducts = \App\Models\KitirProduk::whereKey($ids->all())->orderBy('kitir_produk_id')->lockForUpdate()->get();
             $rencana->delete();
             foreach ($kitirProducts as $item) {
-                $used = \App\Models\DetailRencanaPembelian::where('kitir_produk_id', $item->getKey())->sum('jumlah');
+                $used = \App\Models\DetailRencanaPembelian::lanjut()->where('kitir_produk_id', $item->getKey())->sum('jumlah');
                 $item->update(['stok_rencana' => $used, 'stok_sisa' => round($item->stok_lo - $used, 6)]);
             }
         });
@@ -47,7 +47,7 @@ final class ProsesRencana
                 return null;
             }
 
-            if (! $rencana->detail_rencana_pembelian()->exists()) {
+            if (! $rencana->detail_rencana_pembelian()->lanjut()->exists()) {
                 throw ValidationException::withMessages(['jenis' => 'Tambahkan produk sebelum menyetujui perencanaan.']);
             }
             $lib = PajakPembelianLib::where('is_aktif', true)->first();

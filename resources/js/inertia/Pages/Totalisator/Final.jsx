@@ -1,20 +1,20 @@
 import { useForm, usePage } from '@inertiajs/react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaPolos, rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Ubah / Input Final Totalisator.
-// Port 1:1 dari blok totalisator.edit|totalisator.final di custom.js lama:
-// selisih = bagian-bulat(akhir) - bagian-bulat(awal), ditampilkan format id-ID.
+// selisih = stand meter akhir - awal, dihitung langsung saat mengetik.
 // Props: title, breadcrumbs, backUrl, action (PUT), info: [{label,value}],
 //        standMeterAwal (angka), initialAkhir (nullable)
 export default function Final({ title, breadcrumbs = [], backUrl, action, info = [], standMeterAwal, initialAkhir }) {
     const { urls } = usePage().props;
     const { data, setData, put, processing, errors } = useForm({
-        stand_meter_akhir: initialAkhir ?? '',
+        stand_meter_akhir: angkaPolos(initialAkhir),
     });
 
-    // paritas custom.js: clearDot (ambil bagian sebelum titik) + removeComma
-    const intPart = (v) => parseInt(String(v ?? '0').split('.')[0].replaceAll(',', ''), 10) || 0;
-    const selisih = data.stand_meter_akhir === '' ? '' : new Intl.NumberFormat('id-ID').format(intPart(data.stand_meter_akhir) - intPart(standMeterAwal));
+    const num = (v) => parseFloat(String(v ?? '').replaceAll(',', '')) || 0;
+    const selisih = data.stand_meter_akhir === '' ? '' : (num(data.stand_meter_akhir) - num(standMeterAwal)).toFixed(6);
 
     const submit = (e) => {
         e.preventDefault();
@@ -51,7 +51,7 @@ export default function Final({ title, breadcrumbs = [], backUrl, action, info =
                                         <div key={f.label} className="form-group row align-items-center">
                                             <label className="col-md-4 col-form-label text-md-right text-muted">{f.label}</label>
                                             <div className="col-md-7">
-                                                <input type="text" readOnly className="form-control-plaintext font-weight-bold" value={f.value ?? '-'} />
+                                                <input type="text" readOnly className="form-control-plaintext font-weight-bold" value={rapikanTeks(f.value) ?? '-'} />
                                             </div>
                                         </div>
                                     ))}
@@ -61,14 +61,12 @@ export default function Final({ title, breadcrumbs = [], backUrl, action, info =
                                             Stand Meter Akhir
                                         </label>
                                         <div className="col-md-7">
-                                            <input
+                                            <AngkaInput
                                                 id="stand_meter_akhir"
-                                                type="text"
-                                                inputMode="numeric"
                                                 autoFocus
                                                 className={`form-control ${errors.stand_meter_akhir ? 'is-invalid' : ''}`}
                                                 value={data.stand_meter_akhir}
-                                                onChange={(e) => setData('stand_meter_akhir', e.target.value)}
+                                                onChange={(v) => setData('stand_meter_akhir', v)}
                                             />
                                             {errors.stand_meter_akhir && (
                                                 <div className="invalid-feedback d-block">{errors.stand_meter_akhir}</div>
@@ -79,7 +77,7 @@ export default function Final({ title, breadcrumbs = [], backUrl, action, info =
                                     <div className="form-group row align-items-center">
                                         <label className="col-md-4 col-form-label text-md-right">Selisih</label>
                                         <div className="col-md-7">
-                                            <input type="text" readOnly className="form-control" value={selisih} />
+                                            <AngkaInput readOnly className="form-control" value={selisih} />
                                         </div>
                                     </div>
 

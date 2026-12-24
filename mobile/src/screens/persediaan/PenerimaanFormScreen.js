@@ -3,14 +3,18 @@ import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Button, Card, Field, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { Button, Card, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import TimeField from '../../components/TimeField';
+import { Petak } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
 import { useTema, buatGaya } from '../../theme';
+import { hariIni } from '../../utils/tanggal';
+import { rapikanTeks } from '../../utils/angka';
 
 const barisKosong = () => ({ dombak_id: '', tinggi_sebelum: '', tinggi_sesudah: '', jumlah: '', konversi: [] });
 
@@ -24,7 +28,7 @@ export default function PenerimaanFormScreen({ route, navigation }) {
 
     const [lo, setLo] = useState(null);
     const [dombakList, setDombakList] = useState([]);
-    const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+    const [tanggal, setTanggal] = useState(hariIni());
     const [waktu, setWaktu] = useState('08:00');
     const [jamKerjaId, setJamKerjaId] = useState('');
     const [alokasi, setAlokasi] = useState([barisKosong()]);
@@ -91,7 +95,7 @@ export default function PenerimaanFormScreen({ route, navigation }) {
 
             {!!lo && (
                 <Card gradien="hijau">
-                    <Text style={styles.labelTerang}>{lo.judul}</Text>
+                    <Text style={styles.labelTerang}>{rapikanTeks(lo.judul)}</Text>
                     <Text style={styles.angka}>{liter(lo.jumlah)}</Text>
                     <Row terang label="Produk" value={lo.produk} />
                     <Row terang label="No. Faktur" value={lo.no_faktur} />
@@ -100,10 +104,12 @@ export default function PenerimaanFormScreen({ route, navigation }) {
             )}
 
             <Card>
-                <DateField label="Tanggal bongkar *" value={tanggal} onChange={setTanggal} disabled={proses} />
-                <TimeField label="Jam bongkar *" value={waktu} onChange={setWaktu} disabled={proses} />
-                <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
-                    options={ambilOpsi('jam_kerja')} disabled={proses} />
+                <Petak dalamKartu>
+                    <DateField label="Tanggal bongkar *" value={tanggal} onChange={setTanggal} disabled={proses} />
+                    <TimeField label="Jam bongkar *" value={waktu} onChange={setWaktu} disabled={proses} />
+                    <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
+                        options={ambilOpsi('jam_kerja')} disabled={proses} />
+                </Petak>
             </Card>
 
             <SectionTitle
@@ -140,13 +146,15 @@ export default function PenerimaanFormScreen({ route, navigation }) {
                             onChange={(v) => pilihDombak(i, v)} options={dombakList} disabled={proses} />
                         {!!dombak && <Row label="Saldo tercatat" value={liter(dombak.stok)} />}
 
-                        <SelectField label="Tinggi sebelum bongkar *" value={b.tinggi_sebelum}
-                            onChange={(v) => ubah(i, 'tinggi_sebelum', v)} options={b.konversi} disabled={proses} />
-                        <SelectField label="Tinggi setelah bongkar *" value={b.tinggi_sesudah}
-                            onChange={(v) => ubah(i, 'tinggi_sesudah', v)} options={b.konversi} disabled={proses} />
+                        <Petak dalamKartu>
+                            <SelectField label="Tinggi sebelum bongkar *" value={b.tinggi_sebelum}
+                                onChange={(v) => ubah(i, 'tinggi_sebelum', v)} options={b.konversi} disabled={proses} />
+                            <SelectField label="Tinggi setelah bongkar *" value={b.tinggi_sesudah}
+                                onChange={(v) => ubah(i, 'tinggi_sesudah', v)} options={b.konversi} disabled={proses} />
+                        </Petak>
 
-                        <Field label="Jumlah menurut surat jalan (liter) *" value={b.jumlah}
-                            onChangeText={(v) => ubah(i, 'jumlah', v)} keyboardType="numeric" editable={!proses}
+                        <AngkaField label="Jumlah menurut surat jalan (liter) *" value={b.jumlah}
+                            onChangeText={(v) => ubah(i, 'jumlah', v)} editable={!proses}
                             hint="Boleh sampai 6 angka di belakang koma." />
 
                         {terukur !== null && (

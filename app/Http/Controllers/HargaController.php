@@ -147,8 +147,8 @@ class HargaController extends Controller
                 ['name' => 'produk_id', 'label' => 'Produk', 'type' => 'select', 'value' => null, 'options' => $produk->map(fn ($x) => ['value' => $x->produk_id, 'label' => $x->nama_produk])->values()->all(), 'col' => 'col-md-6'],
                 ['name' => 'jam_kerja_id', 'label' => 'Jam Kerja', 'type' => 'select', 'value' => null, 'options' => $jamKerja->map(fn ($x) => ['value' => $x->jam_kerja_id, 'label' => $x->nama_jam_kerja])->values()->all(), 'col' => 'col-md-6'],
                 ['name' => 'tanggal', 'label' => 'Tanggal', 'type' => 'date', 'value' => null],
-                ['name' => 'harga_jual', 'label' => 'Harga Jual', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'harga_beli', 'label' => 'Harga Beli', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'harga_jual', 'label' => 'Harga Jual', 'type' => 'angka', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'harga_beli', 'label' => 'Harga Beli', 'type' => 'angka', 'value' => null, 'col' => 'col-md-6'],
             ],
         ]);
     }
@@ -214,8 +214,8 @@ class HargaController extends Controller
                 ['name' => 'produk_id', 'label' => 'Produk', 'type' => 'select', 'value' => $harga->produk_id, 'options' => $produk->map(fn ($x) => ['value' => $x->produk_id, 'label' => $x->nama_produk])->values()->all(), 'col' => 'col-md-6'],
                 ['name' => 'jam_kerja_id', 'label' => 'Jam Kerja', 'type' => 'select', 'value' => $harga->jam_kerja_id, 'options' => $jamKerja->map(fn ($x) => ['value' => $x->jam_kerja_id, 'label' => $x->nama_jam_kerja])->values()->all(), 'col' => 'col-md-6'],
                 ['name' => 'tanggal', 'label' => 'Tanggal', 'type' => 'date', 'value' => $harga->tanggal],
-                ['name' => 'harga_jual', 'label' => 'Harga Jual', 'type' => 'text', 'value' => $harga->harga_jual, 'col' => 'col-md-6'],
-                ['name' => 'harga_beli', 'label' => 'Harga Beli', 'type' => 'text', 'value' => $harga->harga_beli, 'col' => 'col-md-6'],
+                ['name' => 'harga_jual', 'label' => 'Harga Jual', 'type' => 'angka', 'value' => $harga->harga_jual, 'col' => 'col-md-6'],
+                ['name' => 'harga_beli', 'label' => 'Harga Beli', 'type' => 'angka', 'value' => $harga->harga_beli, 'col' => 'col-md-6'],
             ],
         ]);
     }

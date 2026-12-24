@@ -133,7 +133,7 @@ class PersediaanController extends Controller
             ->get()
             ->map(fn ($k) => [
                 'value' => Uang::of($k->tinggi),
-                'label' => Uang::of($k->tinggi) . ' → ' . Uang::of($k->volume) . ' L',
+                'label' => str_replace('.', ',', rtrim(rtrim(Uang::of($k->tinggi), '0'), '.')) . ' → ' . Uang::of($k->volume) . ' L',
                 'tinggi' => Uang::of($k->tinggi),
                 'volume' => Uang::of($k->volume),
             ])->values()->all();

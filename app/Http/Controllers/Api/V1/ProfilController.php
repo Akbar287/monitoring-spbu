@@ -25,6 +25,7 @@ class ProfilController extends Controller
         $request->validate([
             'no_hp' => ['nullable', 'string', 'max:16'],
             'no_wa' => ['nullable', 'string', 'max:16'],
+            'nama_emergency' => ['nullable', 'string', 'max:255'],
             'no_hp_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'email' => ['required', 'email', 'max:255', 'unique:member,email,' . $member->member_id . ',member_id'],
@@ -33,7 +34,7 @@ class ProfilController extends Controller
             'no_wa_emergency.regex' => 'No. WhatsApp darurat hanya boleh berisi angka dan tanda + di awal.',
         ]);
 
-        $member->update($request->only(['no_hp', 'no_wa', 'no_hp_emergency', 'no_wa_emergency', 'email']));
+        $member->update($request->only(['no_hp', 'no_wa', 'nama_emergency', 'no_hp_emergency', 'no_wa_emergency', 'email']));
 
         return ApiResponse::ok(MobileProfile::for($request->user()->fresh()), 'Profil diperbarui.');
     }

@@ -1,5 +1,7 @@
 import RecordTable from '../../Components/RecordTable';
 import { useForm, usePage } from '@inertiajs/react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaPolos } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 export default function Form({
@@ -17,7 +19,7 @@ export default function Form({
     const { data, setData, post, put, processing, errors } = useForm({
         produk_id: product?.id || products[0]?.value || '',
         dombak_id: dombaks.map((d) => d.id),
-        stok: dombaks.map((d) => String(d.stok ?? '0.00')),
+        stok: dombaks.map((d) => angkaPolos(d.stok ?? 0)),
     });
 
     const submit = (e) => {
@@ -113,11 +115,11 @@ export default function Form({
                                                             <input type="text" className="form-control" value={d.name} readOnly />
                                                         </td>
                                                         <td>
-                                                            <input
-                                                                type="text"
+                                                            <AngkaInput
+                                                                aria-label={`Initial stok ${d.name}`}
                                                                 className={`form-control ${errors[`stok.${idx}`] ? 'is-invalid' : ''}`}
                                                                 value={data.stok[idx] ?? ''}
-                                                                onChange={(e) => setStok(idx, e.target.value)}
+                                                                onChange={(v) => setStok(idx, v)}
                                                             />
                                                             {errors[`stok.${idx}`] && (
                                                                 <div className="invalid-feedback d-block">{errors[`stok.${idx}`]}</div>
@@ -129,7 +131,7 @@ export default function Form({
                                         </RecordTable>
                                     </div>
                                     <span className="text-muted">
-                                        Jangan gunakan koma. Untuk kedetailan gunakan angka desimal, contoh: 24000.00 liter.
+                                        Pemisah ribuan muncul otomatis. Gunakan koma untuk desimal, contoh: 24.000,5 liter.
                                     </span>
                                 </div>
                             </div>

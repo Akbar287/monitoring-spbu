@@ -3,7 +3,10 @@ import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { Badge, Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
+import { angkaRingkas } from '../../utils/angka';
+import { DuaPanel } from '../../components/Tata';
 import { Totalisator } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, tanggalPanjang } from '../../utils/format';
@@ -28,7 +31,7 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
         if (data && !data.belum_diisi_akhir) setAkhir(String(data.stand_meter_akhir));
     }, [data]);
 
-    const bungkus = (isi) => <Halaman judul="Detail Totalisator" warna="pink">{isi}</Halaman>;
+    const bungkus = (isi) => <Halaman judul="Detail Totalisator" warna="pink" lebar>{isi}</Halaman>;
     if (memuat && !data) return bungkus(<Loading />);
     if (error && !data) return bungkus(<ErrorState pesan={error.message} onCoba={muatUlang} />);
 
@@ -76,69 +79,73 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
         <>
             {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
-            <Card gradien="pink">
-                <View style={styles.baris}>
-                    <Text style={styles.labelTerang}>{data.nozzle} · {data.dombak}</Text>
-                    <Badge
-                        label={data.is_confirmation ? 'Dikonfirmasi' : data.belum_diisi_akhir ? 'Perlu diisi' : 'Siap'}
-                        tone={data.is_confirmation ? 'hijau' : data.belum_diisi_akhir ? 'merah' : 'oranye'}
-                    />
-                </View>
-                <Text style={styles.angka}>{liter(data.belum_diisi_akhir ? literPratinjau : data.liter)}</Text>
-                <Row terang label="Produk" value={data.produk} />
-                <Row terang label="Tanggal" value={tanggalPanjang(data.tanggal)} />
-                <Row terang label="Shift" value={data.jam_kerja} />
-            </Card>
-
-            <Card>
-                <Row label="Angka meter awal" value={data.stand_meter_awal} />
-                <Row label="Angka meter akhir" value={data.belum_diisi_akhir ? 'belum diisi' : data.stand_meter_akhir} />
-                <Row label="Saldo dombak kini" value={data.stok_dombak_sekarang ? liter(data.stok_dombak_sekarang) : '-'} />
-                {data.dipakai_setoran && <Notice tone="warning">Data ini sudah dipakai pada setoran penjualan.</Notice>}
-            </Card>
-
-            {bolehUbah && (
-                <>
-                    <SectionTitle>Tutup shift</SectionTitle>
-                    <Card tone="pink">
-                        <Field
-                            label="Angka meter akhir"
-                            value={akhir}
-                            onChangeText={setAkhir}
-                            keyboardType="numeric"
-                            editable={!proses}
-                            placeholder={data.stand_meter_awal}
-                            hint="Harus ≥ angka awal. Boleh sampai 6 angka di belakang koma."
-                        />
-                        {akhir !== '' && (
-                            <Row label="Liter terjual (pratinjau)" value={liter(literPratinjau)} />
-                        )}
-                        <Button label="Simpan Angka Akhir" warna="pink" loading={proses}
-                            disabled={akhir === ''} onPress={simpanAkhir} />
+            <DuaPanel
+                kiri={<>
+                    <Card gradien="pink">
+                        <View style={styles.baris}>
+                            <Text style={styles.labelTerang}>{data.nozzle} · {data.dombak}</Text>
+                            <Badge
+                                label={data.is_confirmation ? 'Dikonfirmasi' : data.belum_diisi_akhir ? 'Perlu diisi' : 'Siap'}
+                                tone={data.is_confirmation ? 'hijau' : data.belum_diisi_akhir ? 'merah' : 'oranye'}
+                            />
+                        </View>
+                        <Text style={styles.angka}>{liter(data.belum_diisi_akhir ? literPratinjau : data.liter)}</Text>
+                        <Row terang label="Produk" value={data.produk} />
+                        <Row terang label="Tanggal" value={tanggalPanjang(data.tanggal)} />
+                        <Row terang label="Shift" value={data.jam_kerja} />
                     </Card>
-                </>
-            )}
 
-            {!!data.dokumen_stok && (
-                <Card tone="teal">
-                    <Text style={typography.heading}>Dokumen stok</Text>
-                    <Row label="Jenis" value={data.dokumen_stok.jenis} />
-                    <Row label="Stok awal" value={liter(data.dokumen_stok.stok_awal)} />
-                    <Row label="Stok akhir" value={liter(data.dokumen_stok.stok_akhir)} />
-                </Card>
-            )}
+                    <Card>
+                        <Row label="Angka meter awal" value={angkaRingkas(data.stand_meter_awal)} />
+                        <Row label="Angka meter akhir" value={data.belum_diisi_akhir ? 'belum diisi' : angkaRingkas(data.stand_meter_akhir)} />
+                        <Row label="Saldo dombak kini" value={data.stok_dombak_sekarang ? liter(data.stok_dombak_sekarang) : '-'} />
+                        {data.dipakai_setoran && <Notice tone="warning">Data ini sudah dipakai pada setoran penjualan.</Notice>}
+                    </Card>
+                </>}
+                kanan={<>
+                    {bolehUbah && (
+                        <>
+                            <SectionTitle>Tutup shift</SectionTitle>
+                            <Card tone="pink">
+                                <AngkaField
+                                    label="Angka meter akhir"
+                                    value={akhir}
+                                    onChangeText={setAkhir}
+                                    editable={!proses}
+                                    placeholder={angkaRingkas(data.stand_meter_awal)}
+                                    hint="Harus ≥ angka awal. Pakai koma untuk desimal."
+                                />
+                                {akhir !== '' && (
+                                    <Row label="Liter terjual (pratinjau)" value={liter(literPratinjau)} />
+                                )}
+                                <Button label="Simpan Angka Akhir" warna="pink" loading={proses}
+                                    disabled={akhir === ''} onPress={simpanAkhir} />
+                            </Card>
+                        </>
+                    )}
 
-            {bolehUbah && (
-                <View style={styles.aksi}>
-                    <Button
-                        label="Konfirmasi & Potong Stok"
-                        variant="success"
-                        disabled={data.belum_diisi_akhir || proses}
-                        onPress={konfirmasi}
-                    />
-                    <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />
-                </View>
-            )}
+                    {!!data.dokumen_stok && (
+                        <Card tone="teal">
+                            <Text style={typography.heading}>Dokumen stok</Text>
+                            <Row label="Jenis" value={data.dokumen_stok.jenis} />
+                            <Row label="Stok awal" value={liter(data.dokumen_stok.stok_awal)} />
+                            <Row label="Stok akhir" value={liter(data.dokumen_stok.stok_akhir)} />
+                        </Card>
+                    )}
+
+                    {bolehUbah && (
+                        <View style={styles.aksi}>
+                            <Button
+                                label="Konfirmasi & Potong Stok"
+                                variant="success"
+                                disabled={data.belum_diisi_akhir || proses}
+                                onPress={konfirmasi}
+                            />
+                            <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />
+                        </View>
+                    )}
+                </>}
+            />
         </>
     );
 }

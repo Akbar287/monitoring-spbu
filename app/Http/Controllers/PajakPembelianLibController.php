@@ -64,9 +64,9 @@ class PajakPembelianLibController extends Controller
             'method' => 'post',
             'action' => route('pajak_pembelian_lib.store'),
             'fields' => [
-                ['name' => 'ppn', 'label' => 'PPN', 'type' => 'text', 'value' => null, 'col' => 'col-md-4'],
-                ['name' => 'pph', 'label' => 'PPH', 'type' => 'text', 'value' => null, 'col' => 'col-md-4'],
-                ['name' => 'ppbkb', 'label' => 'PPBKB', 'type' => 'text', 'value' => null, 'col' => 'col-md-4'],
+                ['name' => 'ppn', 'label' => 'PPN', 'type' => 'angka', 'presisi' => true, 'value' => null, 'col' => 'col-md-4'],
+                ['name' => 'pph', 'label' => 'PPH', 'type' => 'angka', 'presisi' => true, 'value' => null, 'col' => 'col-md-4'],
+                ['name' => 'ppbkb', 'label' => 'PPBKB', 'type' => 'angka', 'presisi' => true, 'value' => null, 'col' => 'col-md-4'],
                 ['name' => 'is_aktif', 'label' => 'Status', 'type' => 'select', 'value' => null, 'options' => [['value' => 'true', 'label' => 'Aktifkan'], ['value' => 'false', 'label' => 'Jangan Aktifkan']]],
             ],
         ]);
@@ -118,9 +118,9 @@ class PajakPembelianLibController extends Controller
             'method' => 'put',
             'action' => route('pajak_pembelian_lib.update', $pajak),
             'fields' => [
-                ['name' => 'ppn', 'label' => 'PPN', 'type' => 'text', 'value' => $pajak->ppn, 'col' => 'col-md-4'],
-                ['name' => 'pph', 'label' => 'PPH', 'type' => 'text', 'value' => $pajak->pph, 'col' => 'col-md-4'],
-                ['name' => 'ppbkb', 'label' => 'PPBKB', 'type' => 'text', 'value' => $pajak->ppbkb, 'col' => 'col-md-4'],
+                ['name' => 'ppn', 'label' => 'PPN', 'type' => 'angka', 'presisi' => true, 'value' => $pajak->ppn, 'col' => 'col-md-4'],
+                ['name' => 'pph', 'label' => 'PPH', 'type' => 'angka', 'presisi' => true, 'value' => $pajak->pph, 'col' => 'col-md-4'],
+                ['name' => 'ppbkb', 'label' => 'PPBKB', 'type' => 'angka', 'presisi' => true, 'value' => $pajak->ppbkb, 'col' => 'col-md-4'],
                 ['name' => 'is_aktif', 'label' => 'Status', 'type' => 'select', 'value' => filter_var($pajak->is_aktif, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false', 'options' => [['value' => 'true', 'label' => 'Aktifkan'], ['value' => 'false', 'label' => 'Jangan Aktifkan']]],
             ],
         ]);

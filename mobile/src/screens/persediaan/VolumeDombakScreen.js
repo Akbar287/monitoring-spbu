@@ -4,6 +4,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Persediaan } from '../../api/endpoints';
 import { Miniatur } from '../../components/Dimensi';
 import { Card, ErrorState, Halaman, Loading, Notice, SectionTitle } from '../../components/ui';
+import { Petak, useTata } from '../../components/Tata';
 import { useMuat } from '../../hooks/useMuat';
 import { buatGaya, ditekan, radius, spacing, useTema } from '../../theme';
 import { liter, tanggalPendek } from '../../utils/format';
@@ -30,6 +31,7 @@ function waktu(ts) {
 function Riwayat({ history, ukuran, aksen }) {
     const { styles, typography, colors } = useTema(gaya);
     const [kunci, label, unit] = ukuran;
+    const { tablet } = useTata();
     const [pilihan, pilih] = useState(null);
     const titik = history.filter(p => Number.isFinite(p[kunci]));
     if (!titik.length) return <Text style={typography.muted}>Belum ada riwayat untuk {label.toLowerCase()}.</Text>;
@@ -46,7 +48,7 @@ function Riwayat({ history, ukuran, aksen }) {
         <View style={styles.grafik}>
             <Text style={typography.caption}>{label} · {waktu(aktif.ts)} WIB</Text>
             <Text style={[typography.title, { color: aksen.teks }]}>{nilai(aktif[kunci], unit)}</Text>
-            <Svg width="100%" height={110} viewBox="0 0 300 110">
+            <Svg width="100%" height={tablet ? undefined : 110} style={tablet && { aspectRatio: 300 / 110 }} viewBox="0 0 300 110">
                 {[10, 55, 100].map(h => <Line key={h} x1="8" x2="292" y1={h} y2={h} stroke={colors.border} strokeDasharray="4 4" />)}
                 {angka.length > 1 && <>
                     <Path d={garis + ' L292,108 L8,108 Z'} fill={aksen.garis} fillOpacity={0.1} />
@@ -114,7 +116,7 @@ export default function VolumeDombakScreen() {
     const buka = pilihan === undefined ? tangki.find(t => t.latest)?.tank : pilihan;
 
     return (
-        <Halaman judul="Volume Dombak" subjudul="Pembacaan ATG · WIB" warna="biru"
+        <Halaman judul="Volume Dombak" subjudul="Pembacaan ATG · WIB" warna="biru" lebar
             onRefresh={segarkan} refreshing={menyegarkan}>
             {memuat && !data ? <Loading /> : error ? <ErrorState pesan={error.message} onCoba={muatUlang} /> : <>
                 {!data?.synced && <Notice tone="oranye">Sinkronisasi ATG belum lengkap. Periksa waktu pembacaan terakhir setiap tangki.</Notice>}
@@ -130,8 +132,10 @@ export default function VolumeDombakScreen() {
                 </Card>
                 <SectionTitle>Volume per tangki</SectionTitle>
                 <Text style={typography.muted}>Pilih tangki dan parameter untuk melihat grafik hingga 24 pembacaan terakhir.</Text>
-                {tangki.map(t => <Tangki key={t.tank} item={t} terbuka={buka === t.tank}
-                    ubah={() => pilih(buka === t.tank ? null : t.tank)} />)}
+                <Petak rapat>
+                    {tangki.map(t => <Tangki key={t.tank} item={t} terbuka={buka === t.tank}
+                        ubah={() => pilih(buka === t.tank ? null : t.tank)} />)}
+                </Petak>
             </>}
         </Halaman>
     );

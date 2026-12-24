@@ -4,6 +4,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Card, EmptyState, ErrorState, Loading } from '../../components/ui';
 import { radius, spacing, useTema, buatGaya } from '../../theme';
+import { rapikanTeks } from '../../utils/angka';
 
 /** Pemilih segmen (mis. Belum dikonfirmasi / Riwayat). */
 export function Segmen({ nilai, onGanti, pilihan }) {
@@ -73,8 +74,8 @@ export function Daftar({ ambil, onTekan, kosong, tone }) {
                     <Card tone={tone}>
                         <View style={styles.baris}>
                             <View style={styles.isi}>
-                                <Text style={typography.heading} numberOfLines={1}>{item.judul}</Text>
-                                {!!item.subjudul && <Text style={typography.muted} numberOfLines={1}>{item.subjudul}</Text>}
+                                <Text style={typography.heading} numberOfLines={1}>{rapikanTeks(item.judul)}</Text>
+                                {!!item.subjudul && <Text style={typography.muted} numberOfLines={1}>{rapikanTeks(item.subjudul)}</Text>}
                             </View>
                             {typeof item.is_confirmation === 'boolean' && (
                                 <Badge

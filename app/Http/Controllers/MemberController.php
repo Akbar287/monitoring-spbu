@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\MemberExport;
 use App\Http\Requests\MemberRequest;
 use App\Imports\MemberImport;
 use App\Models\Jabatan;
 use App\Models\Ktp;
 use App\Models\Member;
 use App\Models\StatusMember;
+use App\Support\MenuAccess;
+use App\Support\Peran;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\DataTables;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +50,7 @@ class MemberController extends Controller
             'cardTitle' => 'List Pegawai',
             'breadcrumbs' => [['label' => 'Master Data', 'url' => route('menu.master')]],
             'createUrl' => route('member.create'),
+            'headerActions' => self::bolehEkspor() ? [['label' => 'Unduh Excel', 'url' => route('member.export'), 'color' => 'light', 'icon' => 'file-download']] : [],
             'memberImport' => [
                 'url' => route('member.import.store'),
                 'template' => route('member.import.template'),
@@ -71,6 +76,19 @@ class MemberController extends Controller
     public function create()
     {
         return $this->form(null);
+    }
+
+    public function export()
+    {
+        abort_unless(self::bolehEkspor(), 403);
+
+        return Excel::download(new MemberExport, 'Data-Pegawai-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    /** Berisi NIK dan kontak semua pegawai. Sebelum matriks izin aktif, hanya untuk manajemen. */
+    private static function bolehEkspor(): bool
+    {
+        return app(MenuAccess::class)->active() || Peran::manajemen();
     }
 
     /**
@@ -108,6 +126,7 @@ class MemberController extends Controller
                 ['label' => 'Email', 'value' => $member->email],
                 ['label' => 'Nomor HP', 'value' => $member->no_hp],
                 ['label' => 'Nomor Whatsapp', 'value' => $member->no_wa],
+                ['label' => 'Nama Kontak Darurat', 'value' => $member->nama_emergency],
                 ['label' => 'Nomor HP Darurat', 'value' => $member->no_hp_emergency],
                 ['label' => 'Nomor Whatsapp Darurat', 'value' => $member->no_wa_emergency],
                 ['label' => 'Bergabung Sejak', 'value' => $member->bergabung_sejak],
@@ -159,6 +178,7 @@ class MemberController extends Controller
                 'email' => $member?->email,
                 'no_hp' => $member?->no_hp,
                 'no_wa' => $member?->no_wa,
+                'nama_emergency' => $member?->nama_emergency,
                 'no_hp_emergency' => $member?->no_hp_emergency,
                 'no_wa_emergency' => $member?->no_wa_emergency,
                 'bergabung_sejak' => $member ? $member->bergabung_sejak : now()->format('Y-m-d'),
@@ -223,6 +243,7 @@ class MemberController extends Controller
             'email' => request('email'),
             'no_hp' => request('no_hp'),
             'no_wa' => request('no_wa'),
+            'nama_emergency' => request('nama_emergency'),
             'no_hp_emergency' => request('no_hp_emergency'),
             'no_wa_emergency' => request('no_wa_emergency'),
             'bergabung_sejak' => request('bergabung_sejak')

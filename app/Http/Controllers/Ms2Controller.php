@@ -75,7 +75,7 @@ class Ms2Controller extends Controller
                 'title' => 'Produk Pembelian',
                 'columns' => ['Produk', 'Jumlah (liter)'],
                 'rows' => $rencana->detail_rencana_pembelian()->with('produk')->get()
-                    ->map(fn ($item) => [$item->produk?->nama_produk, $item->jumlah]),
+                    ->map(fn ($item) => [$item->labelProduk(), $item->jumlah]),
             ]],
         ]);
     }
@@ -85,16 +85,16 @@ class Ms2Controller extends Controller
         $rencana = RencanaPembelian::findOrFail($ms2->rencana_pembelian_id);
         abort_if($ms2->is_done || $rencana->status_purchase?->nama_status !== 'MS2', 409);
         $shifts = ProsesMs2::shifts($rencana);
-        $selected = $ms2->detail_rencana_pembelian_ms2()->pluck('jam_kerja_id', 'detail_rencana_pembelian_id');
+        $terpilih = ProsesMs2::shiftTerpilih($ms2, $shifts);
 
         return Inertia::render('Form/Index', [
             'title' => 'Buat Kode SMS MS2',
             'backUrl' => route('ms2.show', $ms2),
             'action' => route('ms2.kode.update', $ms2),
             'method' => 'put',
-            'fields' => $rencana->detail_rencana_pembelian()->with('produk')->get()->map(fn ($item) => [
+            'fields' => $rencana->detail_rencana_pembelian()->lanjut()->with('produk')->get()->map(fn ($item) => [
                 'name' => 'shift_' . $item->getKey(), 'label' => ($item->produk?->nama_produk ?? '') . ' — ' . $item->jumlah . ' liter',
-                'type' => 'select', 'value' => $selected[$item->getKey()] ?? null,
+                'type' => 'select', 'value' => $terpilih($item),
                 'options' => $shifts->values()->map(fn ($shift) => ['value' => $shift->getKey(), 'label' => 'Shift ' . $shift->urutan]),
             ]),
         ]);

@@ -1,5 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Tambah Open Penjualan — port blok `setoran.open.create` custom.js.
@@ -196,13 +197,13 @@ export default function OpenCreate({ title, breadcrumbs = [], backUrl, action, s
                                         <div className="form-group row align-items-center justify-content-center">
                                             <label className="col-md-4 col-form-label text-md-right">Stand Meter Awal</label>
                                             <div className="col-md-6">
-                                                <input type="text" readOnly className="form-control" value={row.awal} />
+                                                <AngkaInput readOnly className="form-control" value={row.awal} />
                                             </div>
                                         </div>
                                         <div className="form-group row align-items-center justify-content-center">
                                             <label className="col-md-4 col-form-label text-md-right">Stand Meter Akhir</label>
                                             <div className="col-md-6">
-                                                <input type="text" readOnly className="form-control" value={row.akhir} />
+                                                <AngkaInput readOnly className="form-control" value={row.akhir} />
                                             </div>
                                         </div>
                                     </div>

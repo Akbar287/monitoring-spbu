@@ -120,7 +120,7 @@ class PerencanaanController extends ProcurementController
         $products = Produk::where('spbu_id', $rencana->spbu_id)->where('is_aktif', true)->orderBy('nama_produk')->get();
         $detail = $request->filled('detail') ? $rencana->detail_rencana_pembelian()->findOrFail($request->detail) : null;
         $kitir = KitirProduk::with('kitir')->whereIn('produk_id', $products->where('is_subsidi', true)->modelKeys())->get();
-        $used = DetailRencanaPembelian::whereIn('kitir_produk_id', $kitir->modelKeys())
+        $used = DetailRencanaPembelian::lanjut()->whereIn('kitir_produk_id', $kitir->modelKeys())
             ->when($detail, fn ($q) => $q->whereKeyNot($detail->getKey()))
             ->selectRaw('kitir_produk_id, SUM(jumlah) as ordered')->groupBy('kitir_produk_id')->pluck('ordered', 'kitir_produk_id');
 

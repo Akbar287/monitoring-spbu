@@ -1,14 +1,17 @@
 import { router, useForm } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
 import AppLayout from '../../Layouts/AppLayout';
 import { PageHeader, fmt } from './common';
 
 const receiptKeys = ['waktu_penerimaan', 'nomor_mobil_tangki', 'nomor_pnbp', 'truk_berwenang', 'density_15_pnbp', 'density_penerimaan', 'suhu_penerimaan', 'volume_pnbp', 'volume_diterima', 'catatan_penerimaan'];
 const inputTime = v => v ? v.replace(' ', 'T').slice(0, 16) : '';
 
-function Field({ name, label, value, change, error, type = 'text', required = false, hint, ...props }) {
+function Field({ name, label, value, change, error, type = 'text', required = false, hint, angka = false, ...props }) {
     return <div className="form-group col-md-4"><label htmlFor={name}>{label}{required ? ' *' : ''}</label>
-        <input id={name} name={name} className={`form-control ${error ? 'is-invalid' : ''}`} type={type} value={value ?? ''} onChange={e => change(e.target.value)} required={required} {...props} />
+        {angka
+            ? <AngkaInput id={name} name={name} className={`form-control ${error ? 'is-invalid' : ''}`} value={value ?? ''} onChange={change} required={required} {...props} />
+            : <input id={name} name={name} className={`form-control ${error ? 'is-invalid' : ''}`} type={type} value={value ?? ''} onChange={e => change(e.target.value)} required={required} {...props} />}
         {error && <div className="invalid-feedback">{error}</div>}{hint && <small className="form-text text-muted">{hint}</small>}
     </div>;
 }
@@ -60,7 +63,7 @@ export default function Form({ title, record, pemeriksaan, tahap = 'pagi', actio
     const selected = dombak.find(d => d.id === data.dombak_id);
     const changeIdentity = (key, value) => { setReady(false); setData(key, value); };
     const input = (key, label, props = {}) => <Field key={key} name={key} label={label} value={data[key]} change={v => setData(key, v)} error={errors[key]} {...props} />;
-    const numeric = { inputMode: 'decimal', placeholder: 'Contoh: 0,726' };
+    const numeric = { angka: true, presisi: true, placeholder: 'Contoh: 0,726' };
     const noteKey = isPagi ? 'catatan' : `catatan_${tahap}`;
     const submit = e => {
         e.preventDefault();
@@ -95,8 +98,8 @@ export default function Form({ title, record, pemeriksaan, tahap = 'pagi', actio
                     {isPagi ? <><div className="row mt-3">
                         {input('jam_awal', 'Jam', { type: 'time', required: true })}
                         {input('density_awal', 'Density observed (hidrometer)', { ...numeric, required: true })}
-                        {input('suhu_awal', 'Suhu observed (°C)', { inputMode: 'decimal', required: true, placeholder: 'Contoh: 31,5' })}
-                        {input('tinggi_air', 'Tinggi air tangki pendam (pasta air) · cm', { inputMode: 'decimal', required: true, placeholder: '0' })}
+                        {input('suhu_awal', 'Suhu observed (°C)', { angka: true, presisi: true, required: true, placeholder: 'Contoh: 31,5' })}
+                        {input('tinggi_air', 'Tinggi air tangki pendam (pasta air) · cm', { angka: true, presisi: true, required: true, placeholder: '0' })}
                     </div><Conversion density={data.density_awal} suhu={data.suhu_awal} baseUrl={baseUrl} /></>
                     : tahap === 'penerimaan' ? <>
                         <div className="row mt-3">
@@ -105,21 +108,21 @@ export default function Form({ title, record, pemeriksaan, tahap = 'pagi', actio
                             {input('nomor_pnbp', 'No. PNBP', { required: true, maxLength: 64 })}
                             {input('density_15_pnbp', 'a · Density std 15 °C pada PNBP', { ...numeric, required: true, placeholder: 'Contoh: 0,7393' })}
                             {input('density_penerimaan', 'Density observed penerimaan (hidrometer)', { ...numeric, required: true })}
-                            {input('suhu_penerimaan', 'Suhu observed penerimaan (°C)', { inputMode: 'decimal', required: true })}
+                            {input('suhu_penerimaan', 'Suhu observed penerimaan (°C)', { angka: true, presisi: true, required: true })}
                         </div>
                         <Conversion density={data.density_penerimaan} suhu={data.suhu_penerimaan} pnbp={data.density_15_pnbp} baseUrl={baseUrl} />
                         <div className="form-group"><div className="custom-control custom-checkbox"><input className="custom-control-input" id="truk_berwenang" type="checkbox" checked={data.truk_berwenang} onChange={e => setData('truk_berwenang', e.target.checked)} />
                             <label className="custom-control-label" htmlFor="truk_berwenang">Truk berwenang untuk mengirim BBM</label></div></div>
                         <div className="row">
-                            {input('volume_pnbp', 'Volume PNBP (liter) · opsional', { inputMode: 'decimal', hint: 'Isi bersama volume diterima untuk memeriksa batas selisih 0,15%.' })}
-                            {input('volume_diterima', 'Volume diterima (liter) · opsional', { inputMode: 'decimal' })}
+                            {input('volume_pnbp', 'Volume PNBP (liter) · opsional', { angka: true, hint: 'Isi bersama volume diterima untuk memeriksa batas selisih 0,15%.' })}
+                            {input('volume_diterima', 'Volume diterima (liter) · opsional', { angka: true })}
                         </div>
                     </> : <>
                         <p>Penerimaan terkait: <b>{pemeriksaan?.nomor_mobil_tangki}</b> · PNBP <b>{pemeriksaan?.nomor_pnbp}</b> · {pemeriksaan?.waktu_penerimaan?.replace('T', ' ').slice(0,16)}. Persetujuan Penerimaan tidak mengunci pengisian Akhir.</p>
                         <div className="row">
                             {input('waktu_akhir', 'Tanggal dan Jam Pemeriksaan Akhir', { type: 'datetime-local', required: true })}
                             {input('density_akhir', 'Density observed pasca penerimaan', { ...numeric, required: true })}
-                            {input('suhu_akhir', 'Suhu observed pasca penerimaan (°C)', { inputMode: 'decimal', required: true })}
+                            {input('suhu_akhir', 'Suhu observed pasca penerimaan (°C)', { angka: true, presisi: true, required: true })}
                         </div><Conversion density={data.density_akhir} suhu={data.suhu_akhir} baseUrl={baseUrl} />
                     </>}
                     <div className="form-group"><label htmlFor={noteKey}>Catatan / tindak lanjut · {isPagi ? 'Pagi' : tahap}</label>

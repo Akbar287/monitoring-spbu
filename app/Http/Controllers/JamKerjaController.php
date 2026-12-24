@@ -66,7 +66,7 @@ class JamKerjaController extends Controller
                 ['name' => 'jam_istirahat', 'label' => 'Jam Istirahat', 'type' => 'time', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'masuk_istirahat', 'label' => 'Masuk Istirahat', 'type' => 'time', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'batas_telat', 'label' => 'Batas Telat', 'type' => 'time', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'value' => null],
+                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'angka', 'desimal' => 0, 'value' => null],
             ],
         ]);
     }
@@ -136,7 +136,7 @@ class JamKerjaController extends Controller
                 ['name' => 'jam_istirahat', 'label' => 'Jam Istirahat', 'type' => 'time', 'value' => $jamKerja->jam_istirahat, 'col' => 'col-md-6'],
                 ['name' => 'masuk_istirahat', 'label' => 'Masuk Istirahat', 'type' => 'time', 'value' => $jamKerja->masuk_istirahat, 'col' => 'col-md-6'],
                 ['name' => 'batas_telat', 'label' => 'Batas Telat', 'type' => 'time', 'value' => $jamKerja->batas_telat, 'col' => 'col-md-6'],
-                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'value' => $jamKerja->urutan],
+                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'angka', 'desimal' => 0, 'value' => $jamKerja->urutan],
             ],
         ]);
     }

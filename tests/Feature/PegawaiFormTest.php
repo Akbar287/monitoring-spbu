@@ -36,7 +36,7 @@ class PegawaiFormTest extends TestCase
         $this->isian = [
             'nik' => '0123456789012345', 'nama' => 'Nama Contoh', 'tempat_lahir' => 'Surabaya', 'tanggal_lahir' => '1994-07-11',
             'jenis_kelamin' => 'wanita', 'verified' => true, 'email' => 'contoh@example.test', 'no_hp' => '081234567890', 'no_wa' => '',
-            'no_hp_emergency' => '081111111111', 'no_wa_emergency' => '+62822222222', 'bergabung_sejak' => '2024-08-12',
+            'nama_emergency' => 'Ibu Contoh', 'no_hp_emergency' => '081111111111', 'no_wa_emergency' => '+62822222222', 'bergabung_sejak' => '2024-08-12',
             'status_member_id' => StatusMember::create(['nama_status' => 'Aktif'])->getKey(),
             'username' => 'pegawai1', 'password' => 'Sandi-Uji-012', 'is_aktif' => true,
         ];
@@ -48,23 +48,25 @@ class PegawaiFormTest extends TestCase
             ->assertJsonPath('props.values.bergabung_sejak', now()->format('Y-m-d'));
         $this->post(self::URL, $this->isian)->assertSessionHasNoErrors();
         $member = Member::sole();
+        $this->assertSame('Ibu Contoh', $member->nama_emergency);
         $this->assertSame(['081111111111', '+62822222222', null, 'default.png'], [$member->no_hp_emergency, $member->no_wa_emergency, $member->no_wa, $member->avatar]);
         $this->assertTrue(Hash::check('Sandi-Uji-012', $member->user_login->password));
 
         $member->update(['avatar' => 'foto.png']);
         $url = self::URL.'/'.$member->getKey();
-        $this->get($url.'/edit', $this->inertia)->assertOk()->assertJsonPath('props.values.no_hp_emergency', '081111111111')
+        $this->get($url.'/edit', $this->inertia)->assertOk()->assertJsonPath('props.values.no_hp_emergency', '081111111111')->assertJsonPath('props.values.nama_emergency', 'Ibu Contoh')
             ->assertJsonPath('props.values.password', '')->assertJsonPath('props.values.is_aktif', true);
-        $this->put($url, ['nama' => 'Nama Baru', 'no_hp' => '', 'no_hp_emergency' => '', 'password' => '', 'is_aktif' => false] + $this->isian)
+        $this->put($url, ['nama' => 'Nama Baru', 'no_hp' => '', 'nama_emergency' => '', 'no_hp_emergency' => '', 'password' => '', 'is_aktif' => false] + $this->isian)
             ->assertRedirect($url)->assertSessionHasNoErrors();
         $member = Member::sole();
+        $this->assertNull($member->nama_emergency);
         $this->assertSame(['foto.png', null, null, 'Nama Baru', 'wanita'], [$member->avatar, $member->no_hp, $member->no_hp_emergency, $member->ktp->nama, $member->ktp->jenis_kelamin]);
         $this->assertTrue(Hash::check('Sandi-Uji-012', $member->user_login->password));
         $this->assertFalse((bool) $member->user_login->is_aktif);
 
         $this->put($url, ['password' => 'Sandi-Baru-345'] + $this->isian)->assertSessionHasNoErrors();
         $this->assertTrue(Hash::check('Sandi-Baru-345', UserLogin::sole()->password));
-        $this->get($url, $this->inertia)->assertOk()->assertJsonFragment(['label' => 'Nomor HP Darurat', 'value' => '081111111111']);
+        $this->get($url, $this->inertia)->assertOk()->assertJsonFragment(['label' => 'Nomor HP Darurat', 'value' => '081111111111'])->assertJsonFragment(['label' => 'Nama Kontak Darurat', 'value' => 'Ibu Contoh']);
     }
 
     public function test_isian_salah_ditolak_saat_tambah_dan_ubah(): void
@@ -75,8 +77,8 @@ class PegawaiFormTest extends TestCase
         $lain = ['nik' => '9876543210987654', 'email' => 'dua@example.test', 'username' => 'pegawai2'] + $this->isian;
         $this->post(self::URL, $lain)->assertSessionHasNoErrors();
         $dua = Member::where('email', 'dua@example.test')->sole();
-        $this->putJson(self::URL.'/'.$dua->getKey(), ['email' => 'contoh@example.test', 'nik' => '123', 'no_wa_emergency' => '08-12', 'bergabung_sejak' => '1990-01-01'] + $lain)
-            ->assertJsonValidationErrors(['email', 'nik', 'no_wa_emergency', 'bergabung_sejak']);
+        $this->putJson(self::URL.'/'.$dua->getKey(), ['email' => 'contoh@example.test', 'nik' => '123', 'nama_emergency' => str_repeat('a', 256), 'no_wa_emergency' => '08-12', 'bergabung_sejak' => '1990-01-01'] + $lain)
+            ->assertJsonValidationErrors(['email', 'nik', 'nama_emergency', 'no_wa_emergency', 'bergabung_sejak']);
         $this->assertSame('dua@example.test', $dua->fresh()->email);
     }
 

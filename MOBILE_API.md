@@ -154,7 +154,7 @@ persetujuan, dan stok berjalan). Untuk level lain nilainya `[]`.
 | Method | Path | Keterangan |
 |---|---|---|
 | GET | `/profil` | Sama dengan `/auth/me` |
-| PUT | `/profil` | Ubah `email`, `no_hp`, `no_wa`, `no_hp_emergency`, `no_wa_emergency`. Field yang tidak dikirim tidak berubah |
+| PUT | `/profil` | Ubah `email`, `no_hp`, `no_wa`, `nama_emergency`, `no_hp_emergency`, `no_wa_emergency`. Field yang tidak dikirim tidak berubah |
 | POST | `/profil/password` | `password_lama`, `password`, `password_confirmation`. Mencabut semua token lalu **mengembalikan token baru** untuk perangkat ini |
 | POST | `/profil/avatar` | multipart, field `avatar` (image) |
 
@@ -227,10 +227,19 @@ sudah terpakai…`, `QR code tidak cocok dengan jadwal ini.`
 **Kitir untuk subsidi → Perencanaan → MS2 → Pembayaran → Pengiriman → Validasi Penerimaan → Penerimaan Minyak**.
 
 Sesudah aktivasi matriks, izin Mobile diterapkan per layanan. Akses Lihat
-membuka daftar dan detail. Aksi perubahan memerlukan Kelola. Konfirmasi
-pembayaran Admin khusus Administrasi, konfirmasi pengiriman Admin untuk
-pengelola, dan konfirmasi Top untuk divisi Top Manajemen. Rilis API dan
+membuka daftar dan detail. Aksi perubahan memerlukan Kelola. Rilis API dan
 aplikasi mobile bersama agar klien mengikuti urutan baru.
+
+Konfirmasi pembayaran, pengiriman, dan persetujuan setoran (memberi maupun membatalkan) dibatasi
+menurut level jabatan di `App\Support\Peran`. Level lain menerima 403:
+
+| `peran` | Level yang berwenang |
+|---|---|
+| `admin` | Administrasi, Direktur, Manajer / Penanggung Jawab Operasional SPBU/ Pengawas, Supervisor, Super Admin |
+| `top` | Komisaris, Direktur Utama, Super Admin |
+
+Sebelum matriks izin aktif, Supervisor belum dapat membuka Procurement dan Setoran di
+mobile (`akses.penuh`) sehingga konfirmasinya hanya lewat web.
 
 **Kitir**
 
@@ -292,7 +301,7 @@ tetap menyimpannya lalu mengembalikan `data.selisih_total` sebagai peringatan.
 
 | Metode | Jalur | Keterangan |
 |---|---|---|
-| GET | `/procurement/ms2` · `/{id}` | Daftar dan detail MS2 yang dibentuk oleh persetujuan |
+| GET | `/procurement/ms2` · `/{id}` | Daftar dan detail MS2 yang dibentuk oleh persetujuan. `items[].shift` berisi shift 3 bila belum pernah dipilih |
 | PUT | `/procurement/ms2/{id}/kode` | Kirim satu `shift_{detail_id}` per produk untuk membuat kode SMS |
 | PUT | `/procurement/ms2/{id}/pembayaran` | Teruskan ke Pembayaran |
 
@@ -300,7 +309,8 @@ tetap menyimpannya lalu mengembalikan `data.selisih_total` sebagai peringatan.
 
 | Method | Path | Keterangan |
 |---|---|---|
-| GET | `/procurement/pembayaran` · `/{id}` | Daftar & detail + `rekap_pembayaran` |
+| GET | `/procurement/pembayaran` · `/{id}` | Daftar & detail + `rekap_pembayaran`. `detail[].is_lanjut_bayar` = false berarti produk dibatalkan dan tidak dihitung |
+| PUT | `/procurement/pembayaran/{id}/produk/{detail}` | `lanjut` (bool). False membatalkan produk; pajak dan kode SMS MS2 dihitung ulang. Hanya pengelola, tahap Pembayaran, sebelum ada konfirmasi (`pilihan_produk` pada detail) |
 | POST | `/procurement/pembayaran/{id}` | `tanggal`, `no_cek_bg`, `no_rekening`, `nama_rekening`, `total_setoran` |
 | PUT / DELETE | `/procurement/pembayaran/{id}/{bayar}` | Hanya selama belum dikonfirmasi |
 | PUT | `/procurement/pembayaran/{id}/{bayar}/konfirmasi` | `peran` (`admin\|top`), `setuju` (bool) |
@@ -317,7 +327,7 @@ semuanya string 6 desimal.
 | Metode | Jalur | Keterangan |
 |---|---|---|
 | GET | `/procurement/delivery/antrian` | Pembayaran dengan dua konfirmasi dan muatan tersisa. Filter `rencana?` |
-| POST | `/procurement/delivery/antrian/{pembayaran}` | `tanggal`, `no_pol`, `no_do?`, `catatan?`, `items[]` berisi ID detail rencana |
+| POST | `/procurement/delivery/antrian/{pembayaran}` | `tanggal`, `no_pol`, `supir[]?` (nama supir, boleh lebih dari satu), `no_do?`, `catatan?`, `items[]` berisi ID detail rencana |
 | GET | `/procurement/delivery` · `/{id}` | Daftar dan detail truk beserta draf LO |
 | PUT / DELETE | `/procurement/delivery/{id}` | Ubah keterangan truk atau batalkan alokasi sebelum ada dokumen |
 | GET / POST | `/procurement/delivery/{id}/lo` | Daftar atau unggah `gambar`, `file_lo_id`, `no_lo`, `no_faktur` |
@@ -449,8 +459,9 @@ dan penghalang penghapusan.
 - **Harga baru otomatis menjadi harga berlaku**; harga lama diturunkan menjadi
   riwayat dan **tidak** dihapus karena `detail_penjualan.harga_id` merujuknya
   sebagai dasar HPP perpetual ([docs/keuangan.md](docs/keuangan.md)).
-- **Nomor darurat pegawai** (`no_hp_emergency`, `no_wa_emergency`) opsional, maksimal
-  16 karakter: angka dengan `+` di awal bila perlu. Saat PUT, field yang tidak
+- **Kontak darurat pegawai** opsional: `nama_emergency` maksimal 255 karakter,
+  `no_hp_emergency` dan `no_wa_emergency` maksimal 16 karakter berupa angka
+  dengan `+` di awal bila perlu. Saat PUT, field yang tidak
   dikirim tidak berubah; kirim `null` untuk mengosongkan.
 - **Password pegawai tidak pernah dikembalikan** dan hanya diubah bila field
   `password` dikirim terisi.
@@ -594,7 +605,7 @@ tahap `status_setoran`:
 | POST | `/setoran` | Buka setoran: `spbu_id`, `jam_kerja_id`, `tanggal`, `stand_meter_id[]` |
 | GET / DELETE | `/setoran/{id}` | Detail / hapus |
 | POST | `/setoran/{id}/maju` · `/mundur` · `/selesai` | Pindah tahap |
-| POST | `/setoran/{id}/persetujuan` | `peran` = `admin\|top`, `setuju` = boolean |
+| POST | `/setoran/{id}/persetujuan` | `peran` = `admin\|top`, `setuju` = boolean. Level yang berwenang sama dengan tabel konfirmasi Procurement; level lain 403. Detail memuat `boleh_admin` dan `boleh_top` |
 | POST | `/setoran/{id}/detail/{detail}/konfirmasi` | Konfirmasi satu baris stand meter |
 | GET | `/setoran/stand-meter-tersedia?tanggal=&jam_kerja_id=` | Stand meter yang belum dipakai setoran |
 | POST / DELETE | `/setoran/{id}/stand-meter` · `/{detail}` | Tambah / hapus baris |
@@ -607,7 +618,7 @@ tahap `status_setoran`:
 |---|---|
 | GET / POST | `/setoran/{id}/bank` |
 | GET / PUT / DELETE | `/setoran/{id}/bank/{bank}` |
-| POST | `/setoran/{id}/bank/{bank}/konfirmasi` — body `setuju` |
+| POST | `/setoran/{id}/bank/{bank}/konfirmasi` — body `setuju`. Hanya level `admin` pada tabel konfirmasi Procurement; detail memuat `boleh_konfirmasi` |
 | GET / POST | `/setoran/{id}/bank/{bank}/lampiran` — bukti setor (multipart `berkas`) |
 | DELETE | `/setoran/{id}/bank/{bank}/lampiran/{file}` |
 
@@ -635,6 +646,8 @@ tahap `status_setoran`:
   bernilai true → terbentuk jurnal `penjualan` (kas) dan `penjualan_hpp`;
   mencabut salah satunya membatalkan keduanya. Konfirmasi penarikan memicu
   jurnal Bank/Kas. Bila periode akuntansi sudah ditutup, aksinya ditolak 422.
+- **Selesai dijaga**: `/selesai`, dan `/maju` dari tahap bank, hanya untuk level
+  konfirmasi `admin` (lainnya 403) setelah Admin dan Top setuju (jika belum, 422).
 - **Penghapusan dijaga**: setoran yang sudah disetujui atau masih punya catatan
   bank tidak bisa dihapus; penarikan yang sudah dikonfirmasi juga tidak.
 - Semua nilai uang STRING 6 desimal.

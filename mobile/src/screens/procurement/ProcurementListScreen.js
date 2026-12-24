@@ -8,6 +8,7 @@ import DaftarData from '../../components/DaftarData';
 import { Fab } from '../persediaan/bagian';
 import { TAHAP } from '../../procurement/tahap';
 import { radius, spacing, useTema, buatGaya } from '../../theme';
+import { rapikanTeks } from '../../utils/angka';
 
 /** Daftar dokumen untuk satu tahap procurement (konfigurasi di tahap.js). */
 export default function ProcurementListScreen({ route, navigation }) {
@@ -52,8 +53,8 @@ export default function ProcurementListScreen({ route, navigation }) {
                         <Card tone={konf.warna}>
                             <View style={styles.baris}>
                                 <View style={styles.isiBaris}>
-                                    <Text style={typography.heading} numberOfLines={1}>{item.judul}</Text>
-                                    <Text style={typography.muted} numberOfLines={2}>{item.subjudul}</Text>
+                                    <Text style={typography.heading} numberOfLines={1}>{rapikanTeks(item.judul)}</Text>
+                                    <Text style={typography.muted} numberOfLines={2}>{rapikanTeks(item.subjudul)}</Text>
                                 </View>
                                 <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                             </View>

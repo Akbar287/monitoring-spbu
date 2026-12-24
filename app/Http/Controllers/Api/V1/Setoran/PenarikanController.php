@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Penarikan;
 use App\Models\Penjualan;
 use App\Support\ApiResponse;
+use App\Support\Peran;
 use App\Support\Uang;
 use App\Support\Upload;
 use Illuminate\Http\Request;
@@ -115,6 +116,7 @@ class PenarikanController extends Controller
             return $gagal;
         }
 
+        Peran::wajibAdmin('konfirmasi transaksi bank');
         $request->validate(['setuju' => ['required', 'boolean']]);
 
         try {
@@ -300,6 +302,7 @@ class PenarikanController extends Controller
     {
         return array_merge($this->ringkas($t), [
             'penjualan_id' => $t->penjualan_id,
+            'boleh_konfirmasi' => Peran::konfirmasiAdmin(),
             'lampiran' => $this->berkas($t),
         ]);
     }

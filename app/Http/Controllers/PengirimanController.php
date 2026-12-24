@@ -64,7 +64,8 @@ class PengirimanController extends Controller
             'action' => route('pengiriman.store', $pembayaran),
             'fields' => [
                 ['name' => 'tanggal', 'label' => 'Tanggal Kirim', 'type' => 'date', 'value' => today()->toDateString()],
-                ['name' => 'no_pol', 'label' => 'Nomor Polisi', 'type' => 'text', 'value' => null],
+                ['name' => 'no_pol', 'label' => 'Nomor Polisi', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'supir', 'label' => 'Nama Supir', 'type' => 'list', 'value' => [''], 'addLabel' => 'Tambah supir', 'max' => 10, 'col' => 'col-md-6'],
                 ['name' => 'no_do', 'label' => 'Nomor DO', 'type' => 'text', 'value' => null],
                 ['name' => 'items', 'label' => 'Produk dalam Truk Ini', 'type' => 'multiselect', 'value' => [],
                     'options' => $items->map(fn ($item) => ['value' => $item->getKey(), 'label' => $item->produk?->nama_produk . ' — ' . $item->jumlah . ' liter'])],
@@ -173,12 +174,12 @@ class PengirimanController extends Controller
                 $actions[] = ['label' => 'Tambah File LO', 'url' => route('pengiriman.file_lo_create', $pengiriman->pengiriman_id), 'color' => 'success', 'icon' => 'plus'];
             }
         } else {
-            if ($isPJ && ! $pengiriman->is_done) {
+            if (! $pengiriman->is_done && Peran::konfirmasiAdmin()) {
                 $actions[] = $pengiriman->is_confirmation_admin
                     ? ['label' => 'Batalkan Konfirmasi Admin', 'method' => 'put', 'url' => route('pengiriman.admin_down', $pengiriman->pengiriman_id), 'color' => 'danger', 'icon' => 'times', 'confirm' => 'Konfirmasi akan dibatalkan?']
                     : ['label' => 'Konfirmasi Admin', 'method' => 'put', 'url' => route('pengiriman.admin_top', $pengiriman->pengiriman_id), 'color' => 'success', 'icon' => 'check', 'confirm' => 'Pengiriman akan dikonfirmasi?'];
             }
-            if (! $pengiriman->is_done && Peran::topManajemen()) {
+            if (! $pengiriman->is_done && Peran::konfirmasiTop()) {
                 $actions[] = $pengiriman->is_confirmation_top
                     ? ['label' => 'Batalkan Konfirmasi Top', 'method' => 'put', 'url' => route('pengiriman.top_down', $pengiriman->pengiriman_id), 'color' => 'danger', 'icon' => 'times', 'confirm' => 'Konfirmasi akan dibatalkan ?']
                     : ['label' => 'Konfirmasi Top Manajemen', 'method' => 'put', 'url' => route('pengiriman.top_top', $pengiriman->pengiriman_id), 'color' => 'success', 'icon' => 'check', 'confirm' => 'Pengiriman akan dikonfirmasi ?'];
@@ -198,6 +199,7 @@ class PengirimanController extends Controller
                 ['label' => 'Tanggal', 'value' => $pengiriman->tanggal],
                 ['label' => 'No DO', 'value' => $pengiriman->no_do],
                 ['label' => 'No Pol', 'value' => $pengiriman->no_pol],
+                ['label' => 'Nama Supir', 'value' => $pengiriman->supir()->pluck('nama_supir')->implode(', ') ?: null],
                 ['label' => 'Catatan', 'value' => $pengiriman->catatan],
                 ['label' => 'Konfirmasi Admin', 'value' => $pengiriman->is_confirmation_admin ? 'Terkonfirmasi' : 'Belum Terkonfirmasi'],
                 ['label' => 'Konfirmasi Top Manajemen', 'value' => $pengiriman->is_confirmation_top ? 'Terkonfirmasi' : 'Belum Terkonfirmasi'],

@@ -25,14 +25,17 @@ class Ms2Controller extends ProcurementController
     public function show(Ms2 $ms2)
     {
         $order = $ms2->rencana_pembelian;
-        $selected = $ms2->detail_rencana_pembelian_ms2()->pluck('jam_kerja_id', 'detail_rencana_pembelian_id');
+        $aktif = ! $ms2->is_done && $order->status_purchase?->nama_status === 'MS2';
+        $shifts = ProsesMs2::shifts($order);
+        // Arsip hanya menampilkan shift yang benar-benar tersimpan.
+        $terpilih = ProsesMs2::shiftTerpilih($ms2, $aktif ? $shifts : collect());
 
         return ApiResponse::ok([
             'kode' => $order->kode_pembelian, 'spbu' => $order->spbu?->nama_spbu, 'kode_sms' => $ms2->kode_sms,
-            'aktif' => ! $ms2->is_done && $order->status_purchase?->nama_status === 'MS2',
-            'shifts' => ProsesMs2::shifts($order)->values()->map(fn ($s) => ['value' => $s->getKey(), 'label' => 'Shift '.$s->urutan]),
-            'items' => $order->detail_rencana_pembelian()->with('produk')->get()->map(fn ($d) => [
-                'id' => $d->getKey(), 'produk' => $d->produk?->nama_produk, 'jumlah' => $d->jumlah, 'shift' => $selected[$d->getKey()] ?? null,
+            'aktif' => $aktif,
+            'shifts' => $shifts->values()->map(fn ($s) => ['value' => $s->getKey(), 'label' => 'Shift '.$s->urutan]),
+            'items' => $order->detail_rencana_pembelian()->when($aktif, fn ($q) => $q->lanjut())->with('produk')->get()->map(fn ($d) => [
+                'id' => $d->getKey(), 'produk' => $d->labelProduk(), 'jumlah' => $d->jumlah, 'shift' => $terpilih($d),
             ]),
         ]);
     }

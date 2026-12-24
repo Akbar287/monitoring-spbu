@@ -2,17 +2,19 @@ import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, Card, EmptyState, ErrorState, Halaman, Loading, Row } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import Paginasi from '../../components/Paginasi';
+import { DaftarPetak, DuaPanel, Petak, useTata } from '../../components/Tata';
 import { Fab } from '../persediaan/bagian';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah, tanggalPendek } from '../../utils/format';
 import { radius, spacing, useTema, buatGaya } from '../../theme';
+import { akhirBulan, awalBulan } from '../../utils/tanggal';
 
 const TAHAP = [
     { key: 'semua', label: 'Semua' },
@@ -23,9 +25,6 @@ const TAHAP = [
     { key: 'selesai', label: 'Selesai' },
 ];
 
-const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
-const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
-
 /**
  * Daftar setoran: search bar, saringan tahap, filter lanjutan, dan paginasi
  * bernomor — menyamai halaman web.
@@ -34,6 +33,7 @@ export default function SetoranScreen({ navigation }) {
     const { colors, typography, styles } = useTema(gaya);
     const { user } = useAuth();
     const { ambil } = useOpsi();
+    const { tablet } = useTata(true);
 
     const [cariInput, setCariInput] = useState('');
     const [cari, setCari] = useState('');
@@ -87,12 +87,18 @@ export default function SetoranScreen({ navigation }) {
         <Halaman judul="Setoran" subjudul={ringkas?.spbu} warna="hijau" kembali={false} scroll={false}>
             {!!ringkas && (
                 <Card gradien="hijau">
-                    <Text style={styles.labelTerang}>Penjualan bulan ini</Text>
-                    <Text style={styles.angka}>{rupiah(ringkas.bulan_ini.total_penjualan)}</Text>
-                    <View style={styles.pemisah} />
-                    <Row terang label="Uang kotak" value={rupiah(ringkas.bulan_ini.total_uang_kotak)} />
-                    <Row terang label="Selisih" value={rupiah(ringkas.bulan_ini.selisih)} />
-                    <Row terang label="Menunggu persetujuan" value={`${ringkas.menunggu_persetujuan} shift`} />
+                    <DuaPanel
+                        kiri={<>
+                            <Text style={styles.labelTerang}>Penjualan bulan ini</Text>
+                            <Text style={styles.angka}>{rupiah(ringkas.bulan_ini.total_penjualan)}</Text>
+                            {!tablet && <View style={styles.pemisah} />}
+                        </>}
+                        kanan={<>
+                            <Row terang label="Uang kotak" value={rupiah(ringkas.bulan_ini.total_uang_kotak)} />
+                            <Row terang label="Selisih" value={rupiah(ringkas.bulan_ini.selisih)} />
+                            <Row terang label="Menunggu persetujuan" value={`${ringkas.menunggu_persetujuan} shift`} />
+                        </>}
+                    />
                 </Card>
             )}
 
@@ -116,7 +122,7 @@ export default function SetoranScreen({ navigation }) {
                 </Pressable>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBaris}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipBaris, tablet && styles.chipTetap]}>
                 {TAHAP.map((t) => (
                     <Pressable key={t.key} onPress={() => setTahap(t.key)}
                         style={[styles.chip, tahap === t.key && styles.chipAktif]}>
@@ -131,12 +137,14 @@ export default function SetoranScreen({ navigation }) {
             {bukaFilter && (
                 <Card tone="abu">
                     <Text style={typography.heading}>Filter</Text>
-                    <DateField label="Dari tanggal" value={filter.dari} onChange={(v) => setFilter((f) => ({ ...f, dari: v }))} />
-                    <DateField label="Sampai tanggal" value={filter.sampai} onChange={(v) => setFilter((f) => ({ ...f, sampai: v }))} />
-                    <SelectField label="Jam kerja" value={filter.jam_kerja_id}
-                        onChange={(v) => setFilter((f) => ({ ...f, jam_kerja_id: v }))} options={ambil('jam_kerja')} />
-                    <SelectField label="SPBU" value={filter.spbu_id}
-                        onChange={(v) => setFilter((f) => ({ ...f, spbu_id: v }))} options={ambil('spbu')} />
+                    <Petak dalamKartu maks={3}>
+                        <DateField label="Dari tanggal" value={filter.dari} onChange={(v) => setFilter((f) => ({ ...f, dari: v }))} />
+                        <DateField label="Sampai tanggal" value={filter.sampai} onChange={(v) => setFilter((f) => ({ ...f, sampai: v }))} />
+                        <SelectField label="Jam kerja" value={filter.jam_kerja_id}
+                            onChange={(v) => setFilter((f) => ({ ...f, jam_kerja_id: v }))} options={ambil('jam_kerja')} />
+                        <SelectField label="SPBU" value={filter.spbu_id}
+                            onChange={(v) => setFilter((f) => ({ ...f, spbu_id: v }))} options={ambil('spbu')} />
+                    </Petak>
                     <Button label="Bersihkan filter" variant="ghost"
                         onPress={() => setFilter({ dari: awalBulan(), sampai: akhirBulan(), jam_kerja_id: '', spbu_id: '', nama_bank: '', no_referensi: '', metode_transfer: '' })} />
                 </Card>
@@ -145,7 +153,7 @@ export default function SetoranScreen({ navigation }) {
             {memuat && !data ? <Loading />
                 : error && !data ? <ErrorState pesan={error.message} onCoba={() => muat(halaman)} />
                 : (
-                    <FlatList
+                    <DaftarPetak
                         data={data?.items ?? []}
                         keyExtractor={(i) => String(i.id)}
                         contentContainerStyle={styles.list}
@@ -196,6 +204,7 @@ const gaya = buatGaya(({ colors }) => ({
     },
     cariInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
     chipBaris: { flexGrow: 0, marginVertical: spacing.xs },
+    chipTetap: { flexShrink: 0 }, // daftar di bawahnya jangan sampai menjepit baris chip
     chip: {
         paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginRight: spacing.sm,

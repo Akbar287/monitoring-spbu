@@ -5,6 +5,7 @@ import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Button, Card, EmptyState, ErrorState, Loading, Notice } from '../../components/ui';
+import { Petak } from '../../components/Tata';
 import { Kelola } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { tanggalPendek } from '../../utils/format';
@@ -81,15 +82,15 @@ export default function LampiranScreen({ route, navigation }) {
         ]);
     };
 
-    if (memuat && !data) return <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu"><Loading /></Halaman>;
+    if (memuat && !data) return <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu" lebar><Loading /></Halaman>;
     if (error && !data) {
-        return <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu"><ErrorState pesan={error.message} onCoba={muatUlang} /></Halaman>;
+        return <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu" lebar><ErrorState pesan={error.message} onCoba={muatUlang} /></Halaman>;
     }
 
     const items = data?.items || [];
 
     return (
-        <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu">
+        <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu" lebar>
                 {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
                 {kelola && <View style={styles.tombolBaris}>
@@ -102,7 +103,7 @@ export default function LampiranScreen({ route, navigation }) {
                         <EmptyState judul="Belum ada lampiran" pesan="Ambil foto atau pilih dari galeri untuk menambah." />
                     </Card>
                 ) : (
-                    items.map((item) => (
+                    <Petak maks={3}>{items.map((item) => (
                         <Card key={item.id}>
                             <View style={styles.baris}>
                                 {item.is_gambar ? (
@@ -123,7 +124,7 @@ export default function LampiranScreen({ route, navigation }) {
                                 </Pressable>}
                             </View>
                         </Card>
-                    ))
+                    ))}</Petak>
                 )}
             </Halaman>
     );

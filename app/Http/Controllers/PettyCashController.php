@@ -67,7 +67,7 @@ class PettyCashController extends Controller
                 ['name' => 'jenis', 'label' => 'Jenis', 'type' => 'select', 'value' => null, 'options' => [['value' => 'debit', 'label' => 'Debit'], ['value' => 'kredit', 'label' => 'Kredit']], 'col' => 'col-md-6'],
                 ['name' => 'no_kode', 'label' => 'No. Kode', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'no_bukti', 'label' => 'No. Bukti', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => null],
+                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'angka', 'value' => null],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => null],
             ],
         ]);
@@ -133,7 +133,7 @@ class PettyCashController extends Controller
                 ['name' => 'jenis', 'label' => 'Jenis', 'type' => 'select', 'value' => $pettyCash->jenis, 'options' => [['value' => 'debit', 'label' => 'Debit'], ['value' => 'kredit', 'label' => 'Kredit']], 'col' => 'col-md-6'],
                 ['name' => 'no_kode', 'label' => 'No. Kode', 'type' => 'text', 'value' => $pettyCash->no_kode, 'col' => 'col-md-6'],
                 ['name' => 'no_bukti', 'label' => 'No. Bukti', 'type' => 'text', 'value' => $pettyCash->no_bukti, 'col' => 'col-md-6'],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => $pettyCash->jumlah],
+                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'angka', 'value' => $pettyCash->jumlah],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => $pettyCash->keterangan],
             ],
         ]);

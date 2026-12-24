@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { radius, spacing, useTema, buatGaya } from '../theme';
+import { rapikanTeks } from '../utils/angka';
 
 /**
  * Pilihan ganda berbentuk chip. Cocok untuk daftar pendek seperti hari;
@@ -30,7 +31,7 @@ export default function MultiSelectField({ label, value = [], options = [], onCh
                                 onPress={() => !disabled && alih(o.value)}
                                 style={[styles.chip, aktif && styles.chipAktif, disabled && styles.chipMati]}
                             >
-                                <Text style={[styles.chipTeks, aktif && styles.chipTeksAktif]}>{o.label}</Text>
+                                <Text style={[styles.chipTeks, aktif && styles.chipTeksAktif]}>{rapikanTeks(o.label)}</Text>
                             </Pressable>
                         );
                     })}

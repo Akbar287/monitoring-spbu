@@ -56,7 +56,7 @@ class KitirController extends Controller
                 'title' => 'Produk Kitir',
                 'columns' => ['Produk', 'Alokasi (L)', 'Dipesan (L)', 'Sisa (L)', 'Keterangan', 'Aksi'],
                 'rows' => $kitir->kitir_produk()->get()->map(function ($item) use ($kitir) {
-                    $ordered = DetailRencanaPembelian::where('kitir_produk_id', $item->getKey())->sum('jumlah');
+                    $ordered = DetailRencanaPembelian::lanjut()->where('kitir_produk_id', $item->getKey())->sum('jumlah');
                     return [
                         Produk::find($item->produk_id)?->nama_produk, $item->stok_lo, $ordered,
                         $item->stok_lo - $ordered, $item->keterangan,
@@ -121,7 +121,7 @@ class KitirController extends Controller
             'fields' => [
                 ['name' => 'produk_id', 'label' => 'Produk Subsidi', 'type' => 'select', 'value' => $item?->produk_id,
                     'options' => Produk::where('is_subsidi', true)->orderBy('nama_produk')->get()->map(fn ($p) => ['value' => $p->getKey(), 'label' => $p->nama_produk])],
-                ['name' => 'stok_lo', 'label' => 'Alokasi (liter)', 'type' => 'text', 'value' => $item?->stok_lo],
+                ['name' => 'stok_lo', 'label' => 'Alokasi (liter)', 'type' => 'angka', 'value' => $item?->stok_lo],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => $item?->keterangan],
             ],
         ]);

@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
-import { Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { Button, Card, ErrorState, Halaman, Loading, Notice } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { Procurement } from '../../api/endpoints';
 import { useProses } from '../../hooks/useProses';
 import { useMuat } from '../../hooks/useMuat';
-import { liter } from '../../utils/format';
+import { angkaPolos } from '../../utils/angka';
 import { useTema } from '../../theme';
 import SelectField from '../../components/SelectField';
-
-const nilai = v => String(v ?? '').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+import { Petak } from '../../components/Tata';
 
 export default function BarisFormScreen({ route, navigation }) {
     const { typography } = useTema();
@@ -23,12 +23,12 @@ export default function BarisFormScreen({ route, navigation }) {
     const [tanggal, setTanggal] = useState(detail?.tanggal_kitir);
     const [kitir, setKitir] = useState(detail?.kitir_produk_id);
     const [produk, setProduk] = useState(detail?.produk_id);
-    const [jumlah, setJumlah] = useState(nilai(detail?.jumlah));
-    const [harga, setHarga] = useState(nilai(detail?.harga));
-    const [rit, setRit] = useState(nilai(detail?.rit));
+    const [jumlah, setJumlah] = useState(angkaPolos(detail?.jumlah));
+    const [harga, setHarga] = useState(angkaPolos(detail?.harga));
+    const [rit, setRit] = useState(angkaPolos(detail?.rit));
     const dates = [...new Set(data?.kitir?.map(k => k.tanggal))].sort().reverse();
     const simpan = () => jalankan(async () => {
-        const payload = { jumlah: jumlah.replace(',', '.'), harga: harga.replace(',', '.') || undefined, rit: rit.replace(',', '.') || undefined };
+        const payload = { jumlah, harga: harga || undefined, rit: rit || undefined };
         if (lama) await Procurement.pembelian.ubahHarga(id, detail.id, payload);
         else {
             const baris = { ...payload, jenis, produk_id: produk, kitir_produk_id: kitir, tanggal_kitir: tanggal };
@@ -49,10 +49,12 @@ export default function BarisFormScreen({ route, navigation }) {
                         <SelectField label="Produk Kitir" options={data.kitir.filter(k => k.tanggal === tanggal)} value={kitir} onChange={setKitir} />
                     </> : <SelectField label="Produk nonsubsidi" value={produk} options={data.produk} onChange={setProduk} />}
                 </>}
-                <Field label="Jumlah (liter)" value={jumlah} keyboardType="decimal-pad" onChangeText={setJumlah} />
-                <Field label="Harga beli per liter" value={harga} keyboardType="decimal-pad" onChangeText={setHarga}
-                    hint={lama ? undefined : 'Kosongkan untuk memakai harga beli bawaan.'} />
-                <Field label="Rit" value={rit} keyboardType="decimal-pad" onChangeText={setRit} hint="Kosongkan untuk perhitungan otomatis." />
+                <Petak dalamKartu>
+                    <AngkaField label="Jumlah (liter)" value={jumlah} onChangeText={setJumlah} />
+                    <AngkaField label="Harga beli per liter" value={harga} onChangeText={setHarga}
+                        hint={lama ? undefined : 'Kosongkan untuk memakai harga beli bawaan.'} />
+                    <AngkaField label="Rit" value={rit} desimal={2} presisi onChangeText={setRit} hint="Kosongkan untuk perhitungan otomatis." />
+                </Petak>
             </Card>
             <Button label="Simpan produk" loading={sibuk} onPress={simpan} />
         </>}

@@ -9,6 +9,7 @@ import {
     Badge, Button, Card, EmptyState, ErrorState, Halaman, Loading, Notice, SectionTitle, Statistik,
 } from '../components/ui';
 import { Grafik, formatNilai } from '../components/Grafik';
+import { DuaPanel, Petak } from '../components/Tata';
 import { Dashboard } from '../api/endpoints';
 import { useMuat } from '../hooks/useMuat';
 import { useAuth } from '../auth/AuthContext';
@@ -54,7 +55,7 @@ export default function BerandaScreen({ navigation }) {
     const subjudul = [user?.jabatan, user?.level].filter(Boolean).join(' · ');
 
     const bungkus = (isi) => (
-        <Halaman judul={judul} subjudul={subjudul} warna="indigo" kembali={false}
+        <Halaman judul={judul} subjudul={subjudul} warna="indigo" kembali={false} lebar
             onRefresh={() => { segarkan(); muatAnalitik(); }} refreshing={menyegarkan}>
             {isi}
         </Halaman>
@@ -68,80 +69,85 @@ export default function BerandaScreen({ navigation }) {
 
     return bungkus(
         <>
-            {dashboard && (
-                <Card gradien="indigo" style={styles.sampul}>
-                    <View style={styles.identitas}>
-                        <View style={styles.titikHidup}>
-                            <Ionicons name="sunny" size={15} color="#FFDD79" />
-                            <Text style={styles.labelTerang}>{tanggalPanjang(data?.tanggal).split(',')[0]}</Text>
-                        </View>
-                        <Text style={styles.shiftNama}>{user?.spbu?.[0]?.nama_spbu || Constants.expoConfig?.name || 'SPBU'}</Text>
-                        <Text style={styles.shiftInfo}>{tanggalPendek(data?.tanggal)}</Text>
-                    </View>
-                    <Miniatur jenis="stasiun" style={styles.stasiun} />
-                </Card>
-            )}
-
-            {punyaJadwal && boleh(user, 'kehadiran', true) && !!shift && (
-                <Card gradien="hijau">
-                    <View style={styles.barisAtas}>
-                        <Text style={styles.labelTerang}>Shift sedang berjalan</Text>
-                        <View style={styles.titikHidup}>
-                            <Ionicons name="ellipse" size={8} color="#fff" />
-                            <Text style={styles.labelTerang}>Bertugas</Text>
-                        </View>
-                    </View>
-                    <Text style={styles.shiftNama}>{shift.jam_kerja?.nama || 'Shift'}</Text>
-                    <Text style={styles.shiftInfo}>Mulai {jam(shift.start_time)} · {tanggalPanjang(shift.tanggal)}</Text>
-                    <Button label="Absen Pulang" variant="ghost"
-                        onPress={() => navigation.navigate('JadwalTab', {
-                            screen: 'JadwalDetail', params: { id: shift.penjadwalan_id }, initial: false,
-                        })} />
-                </Card>
-            )}
-
-            <View style={styles.statistik}>
-                {punyaJadwal && (
-                    <>
-                        <Statistik label="Jadwal hari ini" nilai={jadwal?.total ?? 0} warna="indigo" ikon="calendar-outline" />
-                        <Statistik label="Belum absen" nilai={jadwal?.belum_absen ?? 0}
-                            warna={jadwal?.belum_absen ? 'oranye' : 'teal'} ikon="alarm-outline" />
-                    </>
-                )}
-                {boleh(user, 'notifikasi') && <Statistik label="Notifikasi" nilai={dashboard ? data?.notifikasi_belum_dibaca ?? 0 : 'Buka'}
-                    warna={data?.notifikasi_belum_dibaca ? 'merah' : 'biru'} ikon="notifications-outline"
-                    onPress={() => navigation.navigate('Notifikasi')} />}
-            </View>
-
-            {punyaJadwal && (
-                <>
-                    <SectionTitle
-                        aksi={<Text style={styles.tautan} onPress={() => navigation.navigate('JadwalTab')}>Lihat semua</Text>}
-                    >
-                        Jadwal hari ini
-                    </SectionTitle>
-
-                    {(jadwal?.items || []).length === 0 ? (
-                        <Card><EmptyState judul="Tidak ada jadwal" pesan="Anda tidak dijadwalkan bertugas hari ini." /></Card>
-                    ) : jadwal.items.map((item) => (
-                        <Pressable style={({ pressed }) => pressed && ditekan} key={item.penjadwalan_id}
-                            onPress={() => navigation.navigate('JadwalTab', {
-                                screen: 'JadwalDetail', params: { id: item.penjadwalan_id }, initial: false,
-                            })}>
-                            <Card tone={item.mode === 'done' ? 'abu' : item.mode === 'out' ? 'hijau' : 'oranye'}>
-                                <View style={styles.barisAtas}>
-                                    <Text style={typography.heading}>{item.jam_kerja?.nama || 'Shift'}</Text>
-                                    <BadgeMode mode={item.mode} />
+            <DuaPanel
+                kiri={<>
+                    {dashboard && (
+                        <Card gradien="indigo" style={styles.sampul}>
+                            <View style={styles.identitas}>
+                                <View style={styles.titikHidup}>
+                                    <Ionicons name="sunny" size={15} color="#FFDD79" />
+                                    <Text style={styles.labelTerang}>{tanggalPanjang(data?.tanggal).split(',')[0]}</Text>
                                 </View>
-                                <Text style={typography.muted}>
-                                    {jamSingkat(item.jam_kerja?.jam_datang)} – {jamSingkat(item.jam_kerja?.jam_pulang)}
-                                    {item.nozzles?.length ? ` · ${item.nozzles.join(', ')}` : ''}
-                                </Text>
-                            </Card>
-                        </Pressable>
-                    ))}
-                </>
-            )}
+                                <Text style={styles.shiftNama}>{user?.spbu?.[0]?.nama_spbu || Constants.expoConfig?.name || 'SPBU'}</Text>
+                                <Text style={styles.shiftInfo}>{tanggalPendek(data?.tanggal)}</Text>
+                            </View>
+                            <Miniatur jenis="stasiun" style={styles.stasiun} />
+                        </Card>
+                    )}
+
+                    {punyaJadwal && boleh(user, 'kehadiran', true) && !!shift && (
+                        <Card gradien="hijau">
+                            <View style={styles.barisAtas}>
+                                <Text style={styles.labelTerang}>Shift sedang berjalan</Text>
+                                <View style={styles.titikHidup}>
+                                    <Ionicons name="ellipse" size={8} color="#fff" />
+                                    <Text style={styles.labelTerang}>Bertugas</Text>
+                                </View>
+                            </View>
+                            <Text style={styles.shiftNama}>{shift.jam_kerja?.nama || 'Shift'}</Text>
+                            <Text style={styles.shiftInfo}>Mulai {jam(shift.start_time)} · {tanggalPanjang(shift.tanggal)}</Text>
+                            <Button label="Absen Pulang" variant="ghost"
+                                onPress={() => navigation.navigate('JadwalTab', {
+                                    screen: 'JadwalDetail', params: { id: shift.penjadwalan_id }, initial: false,
+                                })} />
+                        </Card>
+                    )}
+                </>}
+                kanan={<>
+                    <View style={styles.statistik}>
+                        {punyaJadwal && (
+                            <>
+                                <Statistik label="Jadwal hari ini" nilai={jadwal?.total ?? 0} warna="indigo" ikon="calendar-outline" />
+                                <Statistik label="Belum absen" nilai={jadwal?.belum_absen ?? 0}
+                                    warna={jadwal?.belum_absen ? 'oranye' : 'teal'} ikon="alarm-outline" />
+                            </>
+                        )}
+                        {boleh(user, 'notifikasi') && <Statistik label="Notifikasi" nilai={dashboard ? data?.notifikasi_belum_dibaca ?? 0 : 'Buka'}
+                            warna={data?.notifikasi_belum_dibaca ? 'merah' : 'biru'} ikon="notifications-outline"
+                            onPress={() => navigation.navigate('Notifikasi')} />}
+                    </View>
+
+                    {punyaJadwal && (
+                        <>
+                            <SectionTitle
+                                aksi={<Text style={styles.tautan} onPress={() => navigation.navigate('JadwalTab')}>Lihat semua</Text>}
+                            >
+                                Jadwal hari ini
+                            </SectionTitle>
+
+                            {(jadwal?.items || []).length === 0 ? (
+                                <Card><EmptyState judul="Tidak ada jadwal" pesan="Anda tidak dijadwalkan bertugas hari ini." /></Card>
+                            ) : jadwal.items.map((item) => (
+                                <Pressable style={({ pressed }) => pressed && ditekan} key={item.penjadwalan_id}
+                                    onPress={() => navigation.navigate('JadwalTab', {
+                                        screen: 'JadwalDetail', params: { id: item.penjadwalan_id }, initial: false,
+                                    })}>
+                                    <Card tone={item.mode === 'done' ? 'abu' : item.mode === 'out' ? 'hijau' : 'oranye'}>
+                                        <View style={styles.barisAtas}>
+                                            <Text style={typography.heading}>{item.jam_kerja?.nama || 'Shift'}</Text>
+                                            <BadgeMode mode={item.mode} />
+                                        </View>
+                                        <Text style={typography.muted}>
+                                            {jamSingkat(item.jam_kerja?.jam_datang)} – {jamSingkat(item.jam_kerja?.jam_pulang)}
+                                            {item.nozzles?.length ? ` · ${item.nozzles.join(', ')}` : ''}
+                                        </Text>
+                                    </Card>
+                                </Pressable>
+                            ))}
+                        </>
+                    )}
+                </>}
+            />
 
             {stakeholder && (
                 <PanelAnalitik data={analitik} gagal={gagalAnalitik} onCoba={muatAnalitik} navigation={navigation} />
@@ -177,9 +183,11 @@ function PanelAnalitik({ data, gagal, onCoba, navigation }) {
                 Periode berjalan {data.periode.awal_bulan} s/d {data.periode.akhir_bulan}
             </Text>
 
-            {data.domain.map((d) => (
-                <DomainBlok key={d.kunci} domain={d} navigation={navigation} />
-            ))}
+            <Petak rapat>
+                {data.domain.map((d) => (
+                    <DomainBlok key={d.kunci} domain={d} navigation={navigation} />
+                ))}
+            </Petak>
 
             <Text style={[typography.caption, styles.kaki]}>
                 Angka keuangan diturunkan dari buku besar — sumber yang sama dengan menu Financial.

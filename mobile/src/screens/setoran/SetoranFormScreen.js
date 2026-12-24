@@ -4,10 +4,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Button, Card, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
+import { Petak } from '../../components/Tata';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah } from '../../utils/format';
 import { spacing, useTema } from '../../theme';
+import { rapikanTeks } from '../../utils/angka';
+import { hariIni } from '../../utils/tanggal';
 
 /** Buka setoran baru: pilih shift lalu centang stand meter yang ikut. */
 export default function SetoranFormScreen({ navigation }) {
@@ -16,7 +19,7 @@ export default function SetoranFormScreen({ navigation }) {
 
     const [spbuId, setSpbuId] = useState('');
     const [jamKerjaId, setJamKerjaId] = useState('');
-    const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+    const [tanggal, setTanggal] = useState(hariIni());
     const [tersedia, setTersedia] = useState(null);
     const [dipilih, setDipilih] = useState([]);
     const [proses, setProses] = useState(false);
@@ -69,10 +72,12 @@ export default function SetoranFormScreen({ navigation }) {
             {!!error && <Notice tone="danger">{error.message}</Notice>}
 
             <Card>
-                <SelectField label="SPBU *" value={spbuId} onChange={setSpbuId} options={ambil('spbu')} disabled={proses} />
-                <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
-                <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
-                    options={ambil('jam_kerja')} disabled={proses} />
+                <Petak dalamKartu>
+                    <SelectField label="SPBU *" value={spbuId} onChange={setSpbuId} options={ambil('spbu')} disabled={proses} />
+                    <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
+                    <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
+                        options={ambil('jam_kerja')} disabled={proses} />
+                </Petak>
             </Card>
 
             {tersedia === undefined && <Card><Loading label="Mencari stand meter…" /></Card>}
@@ -89,7 +94,7 @@ export default function SetoranFormScreen({ navigation }) {
                             </Notice>
                         </Card>
                     ) : (
-                        tersedia.map((s) => {
+                        <Petak>{tersedia.map((s) => {
                             const aktif = dipilih.includes(s.value);
                             return (
                                 <Pressable key={s.value} onPress={() => !proses && alih(s.value)}>
@@ -103,7 +108,7 @@ export default function SetoranFormScreen({ navigation }) {
                                             <View style={styles.isi}>
                                                 <Text style={typography.heading}>{s.nozzle} · {s.produk}</Text>
                                                 <Text style={typography.caption}>
-                                                    {s.stand_meter_awal} → {s.stand_meter_akhir}
+                                                    {rapikanTeks(`${s.stand_meter_awal} → ${s.stand_meter_akhir}`)}
                                                 </Text>
                                             </View>
                                         </View>
@@ -119,7 +124,7 @@ export default function SetoranFormScreen({ navigation }) {
                                     </Card>
                                 </Pressable>
                             );
-                        })
+                        })}</Petak>
                     )}
 
                     {dipilih.length > 0 && (

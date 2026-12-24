@@ -21,7 +21,7 @@ class DeliveryController extends ProcurementController
             ->whereHas('ms2', fn ($m) => $m->where('is_done', true)
                 ->whereHas('rencana_pembelian', fn ($q) => $q
                     ->whereHas('status_purchase', fn ($s) => $s->whereIn('nama_status', ['Pembayaran', 'Pengiriman']))
-                    ->whereHas('detail_rencana_pembelian', fn ($d) => $d->where('delivery', false)->whereDoesntHave('file_lo'))
+                    ->whereHas('detail_rencana_pembelian', fn ($d) => $d->lanjut()->where('delivery', false)->whereDoesntHave('file_lo'))
                     ->when($request->filled('rencana'), fn ($q) => $q->whereKey($request->rencana))
                     ->when($request->filled('cari'), fn ($q) => $q->whereRaw('LOWER(kode_pembelian) LIKE ?', ['%'.mb_strtolower($request->cari).'%']))))
             ->orderByDesc('tanggal')->orderBy('pembayaran_id')->paginate(25);
@@ -71,9 +71,9 @@ class DeliveryController extends ProcurementController
             && (Peran::pengelola() || auth()->user()->member_id === $p->member_id);
 
         return ApiResponse::ok([
-            'id' => $p->getKey(), 'no_do' => $p->no_do, 'no_pol' => $p->no_pol, 'tanggal' => $p->tanggal, 'catatan' => $p->catatan,
+            'id' => $p->getKey(), 'no_do' => $p->no_do, 'no_pol' => $p->no_pol, 'supir' => $p->supir()->pluck('nama_supir'), 'tanggal' => $p->tanggal, 'catatan' => $p->catatan,
             'admin' => (bool) $p->is_confirmation_admin, 'top' => (bool) $p->is_confirmation_top, 'selesai' => (bool) $p->is_done,
-            'editor' => $editor, 'boleh_admin' => Peran::pengelola(), 'boleh_top' => Peran::topManajemen(),
+            'editor' => $editor, 'boleh_admin' => Peran::konfirmasiAdmin(), 'boleh_top' => Peran::konfirmasiTop(),
             'items' => $items->map(fn ($lo) => [
                 'id' => $lo->getKey(), 'produk' => $lo->produk?->nama_produk, 'jumlah' => $lo->jumlah,
                 'no_lo' => $lo->no_lo, 'no_faktur' => $lo->no_faktur, 'diunggah' => ! empty($lo->nama_file),

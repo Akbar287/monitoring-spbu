@@ -52,7 +52,7 @@ final class AlokasiKitir
                 $item = $kitir->kitir_produk()->lockForUpdate()->findOrFail($item->getKey());
             }
             $orders = $item ? DetailRencanaPembelian::where('kitir_produk_id', $item->getKey()) : null;
-            $ordered = $orders?->sum('jumlah') ?? 0;
+            $ordered = $orders?->clone()->lanjut()->sum('jumlah') ?? 0;
             if ($item && $orders->exists() && $item->produk_id !== $data['produk_id']) {
                 throw ValidationException::withMessages(['produk_id' => 'Produk sudah dipakai dalam rencana pembelian.']);
             }

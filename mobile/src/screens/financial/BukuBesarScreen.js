@@ -3,12 +3,11 @@ import { Text, View } from 'react-native';
 import { Card, EmptyState, ErrorState, Halaman, Loading, Row, SectionTitle } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
+import { Petak } from '../../components/Tata';
 import { Financial } from '../../api/endpoints';
 import { akuntansi, tanggalPendek } from '../../utils/format';
 import { useTema, buatGaya } from '../../theme';
-
-const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
-const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
+import { akhirBulan, awalBulan } from '../../utils/tanggal';
 
 /** Buku besar satu akun: saldo awal, mutasi per jurnal, saldo berjalan. */
 export default function BukuBesarScreen() {
@@ -33,12 +32,14 @@ export default function BukuBesarScreen() {
     }, [coaId, dari, sampai]);
 
     return (
-        <Halaman judul="Buku Besar" subjudul={data?.periode} warna="biru">
+        <Halaman judul="Buku Besar" subjudul={data?.periode} warna="biru" lebar>
             <Card tone="abu">
-                <SelectField label="Kode akun *" value={coaId} onChange={setCoaId} options={akun}
-                    hint="Ketik kode atau nama akun di kotak cari." />
-                <DateField label="Dari tanggal" value={dari} onChange={setDari} />
-                <DateField label="Sampai tanggal" value={sampai} onChange={setSampai} />
+                <Petak dalamKartu maks={3}>
+                    <SelectField label="Kode akun *" value={coaId} onChange={setCoaId} options={akun}
+                        hint="Ketik kode atau nama akun di kotak cari." />
+                    <DateField label="Dari tanggal" value={dari} onChange={setDari} />
+                    <DateField label="Sampai tanggal" value={sampai} onChange={setSampai} />
+                </Petak>
             </Card>
 
             {!coaId && <Card><EmptyState judul="Pilih akun" pesan="Buku besar ditampilkan per kode akun." /></Card>}
@@ -59,7 +60,7 @@ export default function BukuBesarScreen() {
                     <SectionTitle>Mutasi ({data.baris.length})</SectionTitle>
                     {data.baris.length === 0 ? (
                         <Card><Text style={typography.muted}>Tidak ada mutasi pada periode ini.</Text></Card>
-                    ) : data.baris.map((b, i) => (
+                    ) : <Petak maks={3}>{data.baris.map((b, i) => (
                         <Card key={`${b.nomor_jurnal}-${i}`}>
                             <View style={styles.baris}>
                                 <Text style={styles.nomor}>{b.nomor_jurnal}</Text>
@@ -70,7 +71,7 @@ export default function BukuBesarScreen() {
                             <Row label="Kredit" value={akuntansi(b.kredit)} />
                             <Row label="Saldo" value={akuntansi(b.saldo)} />
                         </Card>
-                    ))}
+                    ))}</Petak>}
 
                     <Card tone="teal">
                         <Row label="Total debit" value={akuntansi(data.total_debit)} />

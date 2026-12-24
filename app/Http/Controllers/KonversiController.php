@@ -77,9 +77,9 @@ class KonversiController extends Controller
             'method' => 'post',
             'action' => route('konversi.store', $dombak),
             'fields' => [
-                ['name' => 'tinggi', 'label' => 'Tinggi', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'tinggi', 'label' => 'Tinggi', 'type' => 'angka', 'presisi' => true, 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'satuan_ukur_tinggi_id', 'label' => 'Satuan Tinggi', 'type' => 'select', 'value' => null, 'col' => 'col-md-6', 'options' => $satuanUkurTinggi->map(fn ($x) => ['value' => $x->satuan_ukur_tinggi_id, 'label' => $x->nama_satuan . ' (' . $x->singkatan . ')'])->values()->all()],
-                ['name' => 'volume', 'label' => 'Volume', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'volume', 'label' => 'Volume', 'type' => 'angka', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'satuan_ukur_volume_id', 'label' => 'Satuan Volume', 'type' => 'select', 'value' => null, 'col' => 'col-md-6', 'options' => $satuanUkurVolume->map(fn ($x) => ['value' => $x->satuan_ukur_volume_id, 'label' => $x->nama_satuan . ' (' . $x->singkatan . ')'])->values()->all()],
             ],
         ]);
@@ -134,9 +134,9 @@ class KonversiController extends Controller
             'method' => 'put',
             'action' => route('konversi.update', [$dombak, $konversi]),
             'fields' => [
-                ['name' => 'tinggi', 'label' => 'Tinggi', 'type' => 'text', 'value' => $konversi->tinggi, 'col' => 'col-md-6'],
+                ['name' => 'tinggi', 'label' => 'Tinggi', 'type' => 'angka', 'presisi' => true, 'value' => $konversi->tinggi, 'col' => 'col-md-6'],
                 ['name' => 'satuan_ukur_tinggi_id', 'label' => 'Satuan Tinggi', 'type' => 'select', 'value' => $konversi->satuan_ukur_tinggi_id, 'col' => 'col-md-6', 'options' => $satuanUkurTinggi->map(fn ($x) => ['value' => $x->satuan_ukur_tinggi_id, 'label' => $x->nama_satuan . ' (' . $x->singkatan . ')'])->values()->all()],
-                ['name' => 'volume', 'label' => 'Volume', 'type' => 'text', 'value' => $konversi->volume, 'col' => 'col-md-6'],
+                ['name' => 'volume', 'label' => 'Volume', 'type' => 'angka', 'value' => $konversi->volume, 'col' => 'col-md-6'],
                 ['name' => 'satuan_ukur_volume_id', 'label' => 'Satuan Volume', 'type' => 'select', 'value' => $konversi->satuan_ukur_volume_id, 'col' => 'col-md-6', 'options' => $satuanUkurVolume->map(fn ($x) => ['value' => $x->satuan_ukur_volume_id, 'label' => $x->nama_satuan . ' (' . $x->singkatan . ')'])->values()->all()],
             ],
         ]);

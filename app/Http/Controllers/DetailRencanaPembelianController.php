@@ -26,7 +26,7 @@ class DetailRencanaPembelianController extends Controller
             $data = $rencana->detail_rencana_pembelian()->with(['produk', 'kitir_produk.kitir'])->get();
             return DataTables::of($data)
                 ->addIndexColumn()
-                ->addColumn('nama_produk', fn ($row) => $row->produk?->nama_produk)
+                ->addColumn('nama_produk', fn ($row) => $row->labelProduk())
                 ->addColumn('tanggal_kitir', fn ($row) => $row->kitir_produk?->kitir?->tanggal ?? '—')
                 ->addColumn('jumlah', function ($row) {
                     $actionBtn = number_format($row->jumlah, 6, ".", ",");
@@ -78,7 +78,7 @@ class DetailRencanaPembelianController extends Controller
             'breadcrumbs' => [['label' => 'Procurement', 'url' => route('menu.procurement')], ['label' => 'Perencanaan', 'url' => route('perencanaan.index')], ['label' => $rencana->kode_pembelian, 'url' => route('perencanaan.show', $rencana->rencana_pembelian_id)]],
             'backUrl' => route('perencanaan.detail.index', $rencana->rencana_pembelian_id),
             'fields' => [
-                ['label' => 'Produk', 'value' => optional($detail->produk()->first())->nama_produk],
+                ['label' => 'Produk', 'value' => $detail->labelProduk()],
                 ['label' => 'Tanggal Kitir', 'value' => $detail->kitir_produk?->kitir?->tanggal ?? '—'],
                 ['label' => 'Jumlah', 'value' => $detail->jumlah],
                 ['label' => 'Satuan Jumlah', 'value' => $detail->satuan_jumlah],
@@ -106,7 +106,7 @@ class DetailRencanaPembelianController extends Controller
         abort_if($rencana->is_confirmation, 409);
         $products = Produk::where('spbu_id', $rencana->spbu_id)->where('is_aktif', true)->orderBy('nama_produk')->get();
         $kitirProducts = KitirProduk::with('kitir')->whereIn('produk_id', $products->where('is_subsidi', true)->modelKeys())->get();
-        $ordered = DetailRencanaPembelian::whereIn('kitir_produk_id', $kitirProducts->modelKeys())
+        $ordered = DetailRencanaPembelian::lanjut()->whereIn('kitir_produk_id', $kitirProducts->modelKeys())
             ->when($detail, fn ($query) => $query->whereKeyNot($detail->getKey()))
             ->groupBy('kitir_produk_id')->selectRaw('kitir_produk_id, SUM(jumlah) AS ordered')->pluck('ordered', 'kitir_produk_id');
         $kind = $detail?->produk?->is_subsidi ? 'subsidi' : 'nonsubsidi';
@@ -129,10 +129,10 @@ class DetailRencanaPembelianController extends Controller
                 ['name' => 'produk_id', 'label' => 'Produk Nonsubsidi', 'type' => 'select', 'value' => $kind === 'nonsubsidi' ? $detail?->produk_id : null,
                     'when' => ['jenis' => 'nonsubsidi'], 'options' => $products->filter(fn ($p) => ! $p->is_subsidi)
                         ->values()->map(fn ($p) => ['value' => $p->getKey(), 'label' => $p->nama_produk])],
-                ['name' => 'jumlah', 'label' => 'Jumlah (liter)', 'type' => 'text', 'value' => $detail?->jumlah],
-                ['name' => 'harga', 'label' => 'Harga beli per liter', 'type' => 'text', 'value' => $detail?->harga,
-                    'hint' => 'Kosongkan untuk memakai harga beli default produk. Gunakan titik untuk desimal.'],
-                ['name' => 'rit', 'label' => 'Rit', 'type' => 'text', 'value' => $detail?->rit,
+                ['name' => 'jumlah', 'label' => 'Jumlah (liter)', 'type' => 'angka', 'value' => $detail?->jumlah],
+                ['name' => 'harga', 'label' => 'Harga beli per liter', 'type' => 'angka', 'value' => $detail?->harga,
+                    'hint' => 'Kosongkan untuk memakai harga beli default produk. Gunakan koma untuk desimal.'],
+                ['name' => 'rit', 'label' => 'Rit', 'type' => 'angka', 'presisi' => true, 'desimal' => 2, 'value' => $detail?->rit,
                     'hint' => 'Kosongkan untuk menghitung rit dari jumlah liter.'],
             ],
         ];

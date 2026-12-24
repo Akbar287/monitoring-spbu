@@ -1,6 +1,7 @@
 import RecordTable from '../../Components/RecordTable';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
 import AppLayout from '../../Layouts/AppLayout';
 import { PageHeader, Pagination, fmt } from './common';
 
@@ -12,8 +13,8 @@ export default function Astm({ title, filters, rows, manifest, baseUrl }) {
         <div className="alert alert-info">Density reduction to 15 °C · Sumber: {manifest.sumber}. Nilai sesuai sel PDF, tanpa interpolasi. Density dalam g/cm³; suhu dalam °C.</div>
         <div className="card"><div className="card-body">
             <form data-no-inertia className="form-inline mb-3" style={{ gap: 12 }} onSubmit={e => { e.preventDefault(); router.get(`${baseUrl}/astm`, { ...(density !== '' ? { density } : {}), ...(suhu !== '' ? { suhu } : {}) }); }}>
-                <label htmlFor="density">Density observed</label><input id="density" className="form-control" type="number" min="0.690" max="0.899" step="0.001" value={density} onChange={e => setDensity(e.target.value)} />
-                <label htmlFor="suhu">Suhu</label><input id="suhu" className="form-control" type="number" min="0" max="50" step="0.5" value={suhu} onChange={e => setSuhu(e.target.value)} />
+                <label htmlFor="density">Density observed</label><AngkaInput id="density" className="form-control" presisi desimal={3} min="0.690" max="0.899" value={density} onChange={setDensity} />
+                <label htmlFor="suhu">Suhu</label><AngkaInput id="suhu" className="form-control" presisi desimal={1} min="0" max="50" value={suhu} onChange={setSuhu} />
                 <button className="btn btn-primary">Cari</button><a className="btn btn-light" href={`${baseUrl}/astm`}>Reset</a>
             </form>
             {Object.values(errors).map((e,i) => <p role="alert" className="text-danger" key={i}>{e}</p>)}

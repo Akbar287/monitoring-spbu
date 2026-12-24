@@ -41,7 +41,7 @@ final class ProdukRencana
                 throw ValidationException::withMessages([($kitirId ? 'kitir_produk_id' : 'produk_id') => 'Produk ini tidak tersedia untuk SPBU dan jenis yang dipilih.']);
             }
             if ($item) {
-                $used = DetailRencanaPembelian::where('kitir_produk_id', $kitirId)
+                $used = DetailRencanaPembelian::lanjut()->where('kitir_produk_id', $kitirId)
                     ->when($detail, fn ($query) => $query->whereKeyNot($detail->getKey()))->sum('jumlah');
                 if ($data['jumlah'] > round($item->stok_lo - $used, 6)) {
                     throw ValidationException::withMessages(['jumlah' => 'Jumlah melebihi sisa alokasi produk Kitir.']);
@@ -87,9 +87,9 @@ final class ProdukRencana
 
     public static function recalculate(RencanaPembelian $rencana, $items): void
     {
-        $rencana->update(['grand_total' => $rencana->detail_rencana_pembelian()->sum('total_harga')]);
+        $rencana->update(['grand_total' => $rencana->detail_rencana_pembelian()->lanjut()->sum('total_harga')]);
         foreach ($items as $item) {
-            $used = DetailRencanaPembelian::where('kitir_produk_id', $item->getKey())->sum('jumlah');
+            $used = DetailRencanaPembelian::lanjut()->where('kitir_produk_id', $item->getKey())->sum('jumlah');
             $item->update(['stok_rencana' => $used, 'stok_sisa' => round($item->stok_lo - $used, 6)]);
         }
     }

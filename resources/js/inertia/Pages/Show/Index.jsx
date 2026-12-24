@@ -1,10 +1,12 @@
 import RecordTable from '../../Components/RecordTable';
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction, confirmNavigation } from '../../../confirmation';
+import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { actionAllowed } from '../../lib/inertiaRoutes';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
+import TeksAngka from '../../Components/TeksAngka';
 
 // Halaman detail (show) generik.
 // Props dari controller:
@@ -18,6 +20,8 @@ import DataTable from '../../Components/DataTable';
 //   notice?: {text, color}  // alert peringatan di atas tombol (mis. sebelum konfirmasi)
 //   image?: url             // preview gambar (halaman file/lampiran)
 //   tables?: [{title?, columns: [..], rows: [[..]]}]  // tabel statis embedded
+//     - sel {url, label} menjadi tautan; sel {toggle, name, checked, disabled?, label} menjadi centang simpan otomatis (PUT)
+//     - hint?: keterangan di atas tabel
 //   table?: {title?, url, columns}  // DataTable server-side (Yajra) embedded
 export default function Index({
     title,
@@ -35,6 +39,37 @@ export default function Index({
     const { props } = usePage();
     const { errors = {} } = props;
     const actions = allActions.filter(action => actionAllowed(props, action));
+
+    // Kunci semua centang selama menyimpan supaya angka di halaman selalu dari server.
+    const [saving, setSaving] = useState(null);
+    const toggle = (cell) => {
+        setSaving({ url: cell.toggle, checked: !cell.checked });
+        router.put(cell.toggle, { [cell.name]: !cell.checked }, {
+            preserveScroll: true,
+            preserveState: true,
+            onFinish: () => setSaving(null),
+        });
+    };
+
+    const renderCell = (cell, label) => {
+        if (cell?.toggle) {
+            const busy = saving?.url === cell.toggle;
+            return (
+                <span className="d-inline-flex align-items-center">
+                    <input
+                        type="checkbox"
+                        aria-label={cell.label}
+                        style={{ width: 20, height: 20 }}
+                        checked={busy ? saving.checked : cell.checked}
+                        disabled={cell.disabled || saving !== null || !actionAllowed(props, { url: cell.toggle, method: 'put' })}
+                        onChange={() => toggle(cell)}
+                    />
+                    {busy && <small className="text-muted ml-2" role="status">Menyimpan…</small>}
+                </span>
+            );
+        }
+        return cell?.url ? <a href={cell.url}>{cell.label}</a> : <TeksAngka nilai={cell} label={label} />;
+    };
 
     const onDelete = async () => {
         if (await confirmAction(deleteConfirm || 'Data ini akan dihapus secara permanen.', true)) {
@@ -101,7 +136,7 @@ export default function Index({
                                     <div key={f.label} className="row py-2" style={{ borderBottom: '1px solid rgba(31,36,64,.05)' }}>
                                         <div className="col-md-4 text-muted">{f.label}</div>
                                         <div className="col-md-8" style={{ fontWeight: 600, overflowWrap: 'break-word' }}>
-                                            {f.value === null || f.value === '' || f.value === undefined ? '-' : String(f.value)}
+                                            {f.value === null || f.value === '' || f.value === undefined ? '-' : <TeksAngka nilai={String(f.value)} label={f.label} />}
                                         </div>
                                     </div>
                                 ))}
@@ -109,6 +144,7 @@ export default function Index({
                                 {tables.map((t, ti) => (
                                     <div key={ti} className="mt-4">
                                         {t.title && <h6 className="text-primary border-bottom pb-2">{t.title}</h6>}
+                                        {t.hint && <p className="text-muted small mb-2">{t.hint}</p>}
                                         <div className="table-responsive">
                                             <RecordTable name={t.title || title} className="table table-hover table-striped">
                                                 <thead>
@@ -129,7 +165,7 @@ export default function Index({
                                                         t.rows.map((r, ri) => (
                                                             <tr key={ri}>
                                                                 {r.map((cell, ci) => (
-                                                                    <td key={ci}>{cell?.url ? <a href={cell.url}>{cell.label}</a> : cell}</td>
+                                                                    <td key={ci}>{renderCell(cell, ci === 1 ? `${t.columns[ci]} ${r[0]}` : t.columns[ci])}</td>
                                                                 ))}
                                                             </tr>
                                                         ))

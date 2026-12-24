@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PenyelesaianSetoran;
 use App\Support\Peran;
 use App\Models\Member;
 use App\Models\Penarikan;
@@ -9,6 +10,7 @@ use App\Models\Penjualan;
 use App\Models\StatusSetoran;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Yajra\DataTables\DataTables;
 
@@ -95,7 +97,7 @@ class SetoranUangOperatorController extends Controller
         ];
 
         if (! $selesai) {
-            if (Peran::topManajemen()) {
+            if (Peran::konfirmasiTop()) {
                 $actions[] = $penjualan->is_accepted_top
                     ? ['label' => 'Konfirmasi Top', 'color' => 'danger', 'icon' => 'times', 'method' => 'put',
                         'url' => route('setoran.setoran_bank.update_status_top_0x002', $penjualan->penjualan_id),
@@ -109,7 +111,9 @@ class SetoranUangOperatorController extends Controller
                 $actions[] = ['label' => 'Kembali ke Closing', 'color' => 'info', 'icon' => 'arrow-left', 'method' => 'put',
                     'url' => route('setoran.closing.confirm.confirmed_from', $penjualan->penjualan_id),
                     'confirm' => "Setoran Bank akan di kembalikan ke Closing Setoran!\n Lanjutkan?"];
+            }
 
+            if (Peran::konfirmasiAdmin()) {
                 $actions[] = $penjualan->is_accepted_admin
                     ? ['label' => 'Konfirmasi Admin', 'color' => 'danger', 'icon' => 'times', 'method' => 'put',
                         'url' => route('setoran.setoran_bank.update_status_admin_0x002', $penjualan->penjualan_id),
@@ -118,7 +122,7 @@ class SetoranUangOperatorController extends Controller
                         'url' => route('setoran.setoran_bank.update_status_admin_0x003', $penjualan->penjualan_id),
                         'confirm' => "Penjualan akan dikonfirmasi!\n Lanjutkan?"];
 
-                if ($penjualan->is_accepted_admin && $penjualan->is_accepted_top) {
+                if (PenyelesaianSetoran::disetujui($penjualan)) {
                     $actions[] = ['label' => 'Selesai', 'color' => 'success', 'icon' => 'check', 'method' => 'put',
                         'url' => route('setoran.setoran_bank.check', $penjualan->penjualan_id),
                         'confirm' => "Setoran Ke bank akan ditandai sebagai Selesai!\n Lanjutkan?"];
@@ -218,7 +222,7 @@ class SetoranUangOperatorController extends Controller
             'action' => route('setoran.setoran_bank.bank.store', $penjualan->penjualan_id),
             'method' => 'post',
             'fields' => [
-                ['name' => 'total_setoran', 'label' => 'Total Setoran', 'type' => 'text', 'value' => $penjualan->total_penjualan, 'readonly' => true],
+                ['name' => 'total_setoran', 'label' => 'Total Setoran', 'type' => 'angka', 'value' => $penjualan->total_penjualan, 'readonly' => true],
                 [
                     'name' => 'member_id',
                     'label' => 'Dititipkan Oleh',
@@ -229,7 +233,7 @@ class SetoranUangOperatorController extends Controller
                 ['name' => 'nama_bank', 'label' => 'Nama Bank', 'type' => 'text'],
                 ['name' => 'no_referensi', 'label' => 'No. Referensi', 'type' => 'text'],
                 ['name' => 'metode_transfer', 'label' => 'Metode Transfer', 'type' => 'text'],
-                ['name' => 'total_uang', 'label' => 'Total Uang', 'type' => 'text'],
+                ['name' => 'total_uang', 'label' => 'Total Uang', 'type' => 'angka'],
             ],
         ]);
     }
@@ -267,7 +271,10 @@ class SetoranUangOperatorController extends Controller
             ['label' => 'File', 'url' => route('setoran.setoran_bank.file.index', [$penjualan->penjualan_id, $penitipan->penarikan_id]), 'color' => 'primary', 'icon' => 'folder-open'],
         ];
 
-        if ($isAdmin) {
+        if ($isAdmin && ! $penitipan->is_accepted) {
+            $actions[] = ['label' => 'Ubah', 'url' => route('setoran.setoran_bank.bank.edit', [$penjualan->penjualan_id, $penitipan->penarikan_id]), 'color' => 'success', 'icon' => 'pen'];
+        }
+        if (Peran::konfirmasiAdmin()) {
             if ($penitipan->is_accepted) {
                 $actions[] = [
                     'label' => 'Batalkan Konfirmasi',
@@ -278,7 +285,6 @@ class SetoranUangOperatorController extends Controller
                     'confirm' => "Bank akan di batalkan konfirmasi!\n Lanjutkan?",
                 ];
             } else {
-                $actions[] = ['label' => 'Ubah', 'url' => route('setoran.setoran_bank.bank.edit', [$penjualan->penjualan_id, $penitipan->penarikan_id]), 'color' => 'success', 'icon' => 'pen'];
                 $actions[] = [
                     'label' => 'Konfirmasi',
                     'url' => route('setoran.setoran_bank.bank.update_confirmation_0x003', [$penjualan->penjualan_id, $penitipan->penarikan_id]),
@@ -344,7 +350,7 @@ class SetoranUangOperatorController extends Controller
                 ['name' => 'nama_bank', 'label' => 'Nama Bank', 'type' => 'text', 'value' => $penitipan->nama_bank],
                 ['name' => 'no_referensi', 'label' => 'No. Referensi', 'type' => 'text', 'value' => $penitipan->no_referensi],
                 ['name' => 'metode_transfer', 'label' => 'Metode Transfer', 'type' => 'text', 'value' => $penitipan->metode_transfer],
-                ['name' => 'total_uang', 'label' => 'Total Uang', 'type' => 'text', 'value' => $penitipan->total_uang],
+                ['name' => 'total_uang', 'label' => 'Total Uang', 'type' => 'angka', 'value' => $penitipan->total_uang],
             ],
         ]);
     }
@@ -363,6 +369,7 @@ class SetoranUangOperatorController extends Controller
             'metode_transfer' => ['required'],
         ]);
 
+        $this->tolakBilaTerkonfirmasi($penitipan);
         $penitipan->update($this->penitipanData());
 
         return redirect('/setoran/setoran-bank/' . $penjualan->penjualan_id . '/bank/' . $penitipan->penarikan_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Penitipan Setoran Sudah diubah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
@@ -373,6 +380,7 @@ class SetoranUangOperatorController extends Controller
      */
     public function destroy(Penjualan $penjualan, Penarikan $penitipan)
     {
+        $this->tolakBilaTerkonfirmasi($penitipan);
         $penitipan->delete();
 
         return redirect('/setoran/setoran-bank/' . $penjualan->penjualan_id . '/bank')->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Penitipan Setoran Sudah dihapus.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
@@ -380,6 +388,7 @@ class SetoranUangOperatorController extends Controller
 
     public function update_status_top_0x002(Penjualan $penjualan)
     {
+        Peran::wajibKonfirmasi('is_accepted_top');
         $penjualan->update([
             'is_accepted_top' =>  0
         ]);
@@ -388,6 +397,7 @@ class SetoranUangOperatorController extends Controller
     }
     public function update_status_top_0x003(Penjualan $penjualan)
     {
+        Peran::wajibKonfirmasi('is_accepted_top');
         $penjualan->update([
             'is_accepted_top' => 1
         ]);
@@ -395,6 +405,7 @@ class SetoranUangOperatorController extends Controller
     }
     public function update_status_admin_0x002(Penjualan $penjualan)
     {
+        Peran::wajibKonfirmasi('is_accepted_admin');
         $penjualan->update([
             'is_accepted_admin' =>  0
         ]);
@@ -403,6 +414,7 @@ class SetoranUangOperatorController extends Controller
     }
     public function update_status_admin_0x003(Penjualan $penjualan)
     {
+        Peran::wajibKonfirmasi('is_accepted_admin');
         $penjualan->update([
             'is_accepted_admin' =>  1
         ]);
@@ -412,6 +424,7 @@ class SetoranUangOperatorController extends Controller
 
     public function check(Penjualan $penjualan)
     {
+        PenyelesaianSetoran::periksa($penjualan);
         $status_setoran = StatusSetoran::where('nama_status', 'Selesai')->first();
 
         $penjualan->update([
@@ -419,6 +432,14 @@ class SetoranUangOperatorController extends Controller
         ]);
 
         return redirect('/setoran/setoran-bank/' . $penjualan->penjualan_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Status Selesai.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+    }
+
+    /** Mengubah atau menghapus akan ikut membatalkan jurnalnya, jadi konfirmasi harus dibatalkan dulu. */
+    private function tolakBilaTerkonfirmasi(Penarikan $penitipan): void
+    {
+        if ($penitipan->is_accepted) {
+            throw ValidationException::withMessages(['total_uang' => 'Transaksi bank sudah dikonfirmasi. Batalkan konfirmasinya terlebih dahulu.']);
+        }
     }
 
     public function penitipanData()
@@ -436,12 +457,14 @@ class SetoranUangOperatorController extends Controller
 
     public function update_confirmation_0x002(Request $request, Penjualan $penjualan, Penarikan $penitipan)
     {
+        Peran::wajibAdmin('konfirmasi transaksi bank');
         $penitipan->update(['is_accepted' => 0]);
         return redirect('/setoran/setoran-bank/' . $penjualan->penjualan_id . '/bank/' . $penitipan->penarikan_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Konfirmasi Data Bank Sudah dibatalkan.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }
 
     public function update_confirmation_0x003(Request $request, Penjualan $penjualan, Penarikan $penitipan)
     {
+        Peran::wajibAdmin('konfirmasi transaksi bank');
         $penitipan->update(['is_accepted' => 1]);
         return redirect('/setoran/setoran-bank/' . $penjualan->penjualan_id . '/bank/' . $penitipan->penarikan_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Bank Sudah di Konfirmasi.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
     }

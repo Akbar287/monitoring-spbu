@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('no_hp', 16)->nullable();
             $table->string('no_wa', 16)->nullable();
+            $table->string('nama_emergency')->nullable();
             $table->string('no_hp_emergency', 16)->nullable();
             $table->string('no_wa_emergency', 16)->nullable();
             $table->string('avatar', 128);

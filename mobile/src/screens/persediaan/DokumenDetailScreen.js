@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { DuaPanel } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, tanggalPanjang } from '../../utils/format';
@@ -23,7 +24,7 @@ export default function DokumenDetailScreen({ route, navigation }) {
 
     useFocusEffect(useCallback(() => { muatUlang({ segarkan: true }); }, [muatUlang]));
 
-    const bungkus = (isi) => <Halaman judul="Detail Stok Taking" warna="oranye">{isi}</Halaman>;
+    const bungkus = (isi) => <Halaman judul="Detail Stok Taking" warna="oranye" lebar>{isi}</Halaman>;
     if (memuat && !data) return bungkus(<Loading />);
     if (error && !data) return bungkus(<ErrorState pesan={error.message} onCoba={muatUlang} />);
 
@@ -62,43 +63,48 @@ export default function DokumenDetailScreen({ route, navigation }) {
         <>
             {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
-            <Card tone={data.is_confirmation ? 'hijau' : 'oranye'}>
-                <View style={styles.baris}>
-                    <Text style={typography.heading}>{data.dombak} · {data.produk}</Text>
-                    <Badge label={data.is_confirmation ? 'Dikonfirmasi' : 'Menunggu'}
-                        tone={data.is_confirmation ? 'hijau' : 'oranye'} />
-                </View>
-                <Text style={typography.muted}>{tanggalPanjang(data.tanggal)} · {data.jam_kerja}</Text>
-            </Card>
+            <DuaPanel
+                kiri={<>
+                    <Card tone={data.is_confirmation ? 'hijau' : 'oranye'}>
+                        <View style={styles.baris}>
+                            <Text style={typography.heading}>{data.dombak} · {data.produk}</Text>
+                            <Badge label={data.is_confirmation ? 'Dikonfirmasi' : 'Menunggu'}
+                                tone={data.is_confirmation ? 'hijau' : 'oranye'} />
+                        </View>
+                        <Text style={typography.muted}>{tanggalPanjang(data.tanggal)} · {data.jam_kerja}</Text>
+                    </Card>
 
-            <Card>
-                <Row label="Stok awal" value={liter(data.stok_awal)} />
-                <Row label="Stok akhir (terukur)" value={liter(data.stok_akhir)} />
-                <Row label="Selisih" value={liter(data.selisih)} />
-                {!!data.losses && (
-                    <Row
-                        label={`Losses (${data.losses.jenis})`}
-                        value={`${data.losses.simbol === 'kurang' ? '−' : '+'} ${liter(data.losses.jumlah)}`}
-                    />
-                )}
-                <Row label="Petugas" value={data.petugas} />
-            </Card>
+                    <Card>
+                        <Row label="Stok awal" value={liter(data.stok_awal)} />
+                        <Row label="Stok akhir (terukur)" value={liter(data.stok_akhir)} />
+                        <Row label="Selisih" value={liter(data.selisih)} />
+                        {!!data.losses && (
+                            <Row
+                                label={`Losses (${data.losses.jenis})`}
+                                value={`${data.losses.simbol === 'kurang' ? '−' : '+'} ${liter(data.losses.jumlah)}`}
+                            />
+                        )}
+                        <Row label="Petugas" value={data.petugas} />
+                    </Card>
+                </>}
+                kanan={<>
+                    {(data.tinggi || []).length > 0 && (
+                        <Card tone="biru">
+                            <Text style={typography.heading}>Tinggi terukur</Text>
+                            {data.tinggi.map((t, i) => (
+                                <Row key={i} label={`${t.tinggi} cm`} value={liter(t.volume)} />
+                            ))}
+                        </Card>
+                    )}
 
-            {(data.tinggi || []).length > 0 && (
-                <Card tone="biru">
-                    <Text style={typography.heading}>Tinggi terukur</Text>
-                    {data.tinggi.map((t, i) => (
-                        <Row key={i} label={`${t.tinggi} cm`} value={liter(t.volume)} />
-                    ))}
-                </Card>
-            )}
-
-            {kelola && !data.is_confirmation && (
-                <View style={styles.aksi}>
-                    <Button label="Konfirmasi & Perbarui Saldo" variant="success" loading={proses} onPress={konfirmasi} />
-                    <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />
-                </View>
-            )}
+                    {kelola && !data.is_confirmation && (
+                        <View style={styles.aksi}>
+                            <Button label="Konfirmasi & Perbarui Saldo" variant="success" loading={proses} onPress={konfirmasi} />
+                            <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />
+                        </View>
+                    )}
+                </>}
+            />
         </>
     );
 }

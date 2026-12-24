@@ -2,13 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Badge, Button, Card, Field, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { Badge, Button, Card, Field, Halaman, Loading, Notice, SectionTitle } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
+import { Petak } from '../../components/Tata';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
-import { rupiah } from '../../utils/format';
 import { radius, spacing, useTema, buatGaya } from '../../theme';
+import { hariIni } from '../../utils/tanggal';
 
 const METODE = [
     { value: 'Setor Tunai', label: 'Setor Tunai' },
@@ -25,7 +27,7 @@ export default function PenarikanFormScreen({ route, navigation }) {
     const { ambil } = useOpsi();
 
     const [form, setForm] = useState({
-        tanggal: new Date().toISOString().slice(0, 10),
+        tanggal: hariIni(),
         member_id: '', nama_bank: '', no_referensi: '', metode_transfer: '', total_uang: '',
     });
     const [petugas, setPetugas] = useState([]);
@@ -122,20 +124,20 @@ export default function PenarikanFormScreen({ route, navigation }) {
             {terkunci && <Notice tone="warning">Setoran sudah dikonfirmasi — cabut konfirmasi dulu untuk mengubah.</Notice>}
 
             <Card>
-                <DateField label="Tanggal setor *" value={form.tanggal} onChange={(v) => set('tanggal', v)} disabled={proses || terkunci} />
-                <SelectField label="Petugas penyetor *" value={form.member_id} onChange={(v) => set('member_id', v)}
-                    options={petugas} disabled={proses || terkunci} />
-                <Field label="Nama bank *" value={form.nama_bank} onChangeText={(v) => set('nama_bank', v)}
-                    maxLength={16} editable={!proses && !terkunci} placeholder="mis. BRI" />
-                <Field label="No. referensi *" value={form.no_referensi} onChangeText={(v) => set('no_referensi', v)}
-                    maxLength={16} editable={!proses && !terkunci} />
-                <SelectField label="Metode transfer *" value={form.metode_transfer}
-                    onChange={(v) => set('metode_transfer', v)} options={METODE} disabled={proses || terkunci} />
-                <Field label="Total uang *" value={String(form.total_uang)} onChangeText={(v) => set('total_uang', v)}
-                    keyboardType="numeric" editable={!proses && !terkunci}
-                    hint="Boleh sampai 6 angka di belakang koma." />
-                {form.total_uang !== '' && <Row label="Pratinjau" value={rupiah(form.total_uang)} />}
-            </Card>
+                <Petak dalamKartu>
+                    <DateField label="Tanggal setor *" value={form.tanggal} onChange={(v) => set('tanggal', v)} disabled={proses || terkunci} />
+                    <SelectField label="Petugas penyetor *" value={form.member_id} onChange={(v) => set('member_id', v)}
+                        options={petugas} disabled={proses || terkunci} />
+                    <Field label="Nama bank *" value={form.nama_bank} onChangeText={(v) => set('nama_bank', v)}
+                        maxLength={16} editable={!proses && !terkunci} placeholder="mis. BRI" />
+                    <Field label="No. referensi *" value={form.no_referensi} onChangeText={(v) => set('no_referensi', v)}
+                        maxLength={16} editable={!proses && !terkunci} />
+                    <SelectField label="Metode transfer *" value={form.metode_transfer}
+                        onChange={(v) => set('metode_transfer', v)} options={METODE} disabled={proses || terkunci} />
+                    <AngkaField label="Total uang *" value={String(form.total_uang)} onChangeText={(v) => set('total_uang', v)}
+                        editable={!proses && !terkunci} />
+                </Petak>
+                            </Card>
 
             {!terkunci && (
                 <Button label={ubah ? 'Simpan Perubahan' : 'Simpan Setoran'} variant="success"
@@ -182,7 +184,7 @@ export default function PenarikanFormScreen({ route, navigation }) {
                         <Text style={typography.caption}>
                             Konfirmasi memposting jurnal Bank (debit) / Kas Operator (kredit).
                         </Text>
-                        <Button
+                        {data.boleh_konfirmasi && <Button
                             label={data.is_accepted ? 'Cabut Konfirmasi' : 'Konfirmasi Setoran'}
                             variant={data.is_accepted ? 'ghost' : 'success'}
                             disabled={proses}
@@ -190,7 +192,7 @@ export default function PenarikanFormScreen({ route, navigation }) {
                                 () => Setoran.bank.konfirmasi(penjualanId, bankId, !data.is_accepted),
                                 data.is_accepted ? 'Konfirmasi dicabut.' : 'Setoran dikonfirmasi.'
                             )}
-                        />
+                        />}
                     </Card>
 
                     {!data.is_accepted && (

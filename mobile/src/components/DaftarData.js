@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Card, EmptyState, ErrorState, Loading } from './ui';
 import Paginasi from './Paginasi';
+import { DaftarPetak, Petak } from './Tata';
 import { ditekan, radius, spacing, useTema, buatGaya } from '../theme';
+import { rapikanTeks } from '../utils/angka';
 
 /**
  * Komponen daftar tunggal untuk SELURUH layar list aplikasi.
@@ -73,7 +75,7 @@ export default function DaftarData({
         if (error && !data) return <ErrorState pesan={error.message} onCoba={() => muat(halaman)} />;
 
         return (
-            <FlatList
+            <DaftarPetak
                 data={data?.items ?? []}
                 keyExtractor={(it, i) => String(it.id ?? i)}
                 contentContainerStyle={styles.list}
@@ -95,9 +97,9 @@ export default function DaftarData({
                             <Card tone={tone}>
                                 <View style={styles.baris}>
                                     <View style={styles.isiBaris}>
-                                        <Text style={typography.heading} numberOfLines={1}>{item.judul}</Text>
+                                        <Text style={typography.heading} numberOfLines={1}>{rapikanTeks(item.judul)}</Text>
                                         {!!item.subjudul && (
-                                            <Text style={typography.muted} numberOfLines={1}>{item.subjudul}</Text>
+                                            <Text style={typography.muted} numberOfLines={1}>{rapikanTeks(item.subjudul)}</Text>
                                         )}
                                     </View>
                                     <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -143,7 +145,7 @@ export default function DaftarData({
                 </View>
             )}
 
-            {!!filter && bukaFilter && <Card tone="abu">{filter}</Card>}
+            {!!filter && bukaFilter && <Card tone="abu"><Petak dalamKartu maks={3}>{filter}</Petak></Card>}
 
             {isi()}
         </>

@@ -4,10 +4,12 @@ import { Button, Card, Halaman, Loading, Notice, Row, SectionTitle } from '../..
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import TimeField from '../../components/TimeField';
+import { DuaPanel, Petak } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
 import { useTema } from '../../theme';
+import { hariIni } from '../../utils/tanggal';
 
 /** Pindahkan BBM antar dombak berproduk sama. */
 export default function StokTransferFormScreen({ navigation }) {
@@ -16,7 +18,7 @@ export default function StokTransferFormScreen({ navigation }) {
 
     const [dombakList, setDombakList] = useState(null);
     const [form, setForm] = useState({
-        tanggal: new Date().toISOString().slice(0, 10),
+        tanggal: hariIni(),
         waktu: '08:00',
         jam_kerja_id: '',
         dombak_asal_id: '',
@@ -86,36 +88,43 @@ export default function StokTransferFormScreen({ navigation }) {
             {bedaProduk && <Notice tone="danger">Kedua dombak harus berisi produk yang sama.</Notice>}
 
             <Card>
-                <DateField label="Tanggal *" value={form.tanggal} onChange={(v) => set('tanggal', v)} disabled={proses} />
-                <TimeField label="Jam transfer *" value={form.waktu} onChange={(v) => set('waktu', v)} disabled={proses} />
-                <SelectField label="Jam Kerja *" value={form.jam_kerja_id} onChange={(v) => set('jam_kerja_id', v)}
-                    options={ambilOpsi('jam_kerja')} disabled={proses} />
+                <Petak dalamKartu>
+                    <DateField label="Tanggal *" value={form.tanggal} onChange={(v) => set('tanggal', v)} disabled={proses} />
+                    <TimeField label="Jam transfer *" value={form.waktu} onChange={(v) => set('waktu', v)} disabled={proses} />
+                    <SelectField label="Jam Kerja *" value={form.jam_kerja_id} onChange={(v) => set('jam_kerja_id', v)}
+                        options={ambilOpsi('jam_kerja')} disabled={proses} />
+                </Petak>
             </Card>
 
-            <SectionTitle>Dombak asal</SectionTitle>
-            <Card tone="merah">
-                <SelectField label="Dombak asal *" value={form.dombak_asal_id}
-                    onChange={(v) => pilihDombak('asal', v)} options={dombakList} disabled={proses} />
-                {!!asal && <Row label="Saldo tercatat" value={liter(asal.stok)} />}
-                <SelectField label="Tinggi sebelum *" value={form.tinggi_asal_sebelum}
-                    onChange={(v) => set('tinggi_asal_sebelum', v)} options={kAsal} disabled={proses} />
-                <SelectField label="Tinggi sesudah *" value={form.tinggi_asal_sesudah}
-                    onChange={(v) => set('tinggi_asal_sesudah', v)} options={kAsal} disabled={proses} />
-                {dikirim !== null && <Row label="Dikirim" value={liter(dikirim)} />}
-            </Card>
-
-            <SectionTitle>Dombak tujuan</SectionTitle>
-            <Card tone="hijau">
-                <SelectField label="Dombak tujuan *" value={form.dombak_tujuan_id}
-                    onChange={(v) => pilihDombak('tujuan', v)}
-                    options={dombakList.filter((d) => d.value !== form.dombak_asal_id)} disabled={proses} />
-                {!!tujuan && <Row label="Saldo tercatat" value={liter(tujuan.stok)} />}
-                <SelectField label="Tinggi sebelum *" value={form.tinggi_tujuan_sebelum}
-                    onChange={(v) => set('tinggi_tujuan_sebelum', v)} options={kTujuan} disabled={proses} />
-                <SelectField label="Tinggi sesudah *" value={form.tinggi_tujuan_sesudah}
-                    onChange={(v) => set('tinggi_tujuan_sesudah', v)} options={kTujuan} disabled={proses} />
-                {diterima !== null && <Row label="Diterima" value={liter(diterima)} />}
-            </Card>
+            <DuaPanel
+                kiri={<>
+                    <SectionTitle>Dombak asal</SectionTitle>
+                    <Card tone="merah">
+                        <SelectField label="Dombak asal *" value={form.dombak_asal_id}
+                            onChange={(v) => pilihDombak('asal', v)} options={dombakList} disabled={proses} />
+                        {!!asal && <Row label="Saldo tercatat" value={liter(asal.stok)} />}
+                        <SelectField label="Tinggi sebelum *" value={form.tinggi_asal_sebelum}
+                            onChange={(v) => set('tinggi_asal_sebelum', v)} options={kAsal} disabled={proses} />
+                        <SelectField label="Tinggi sesudah *" value={form.tinggi_asal_sesudah}
+                            onChange={(v) => set('tinggi_asal_sesudah', v)} options={kAsal} disabled={proses} />
+                        {dikirim !== null && <Row label="Dikirim" value={liter(dikirim)} />}
+                    </Card>
+                </>}
+                kanan={<>
+                    <SectionTitle>Dombak tujuan</SectionTitle>
+                    <Card tone="hijau">
+                        <SelectField label="Dombak tujuan *" value={form.dombak_tujuan_id}
+                            onChange={(v) => pilihDombak('tujuan', v)}
+                            options={dombakList.filter((d) => d.value !== form.dombak_asal_id)} disabled={proses} />
+                        {!!tujuan && <Row label="Saldo tercatat" value={liter(tujuan.stok)} />}
+                        <SelectField label="Tinggi sebelum *" value={form.tinggi_tujuan_sebelum}
+                            onChange={(v) => set('tinggi_tujuan_sebelum', v)} options={kTujuan} disabled={proses} />
+                        <SelectField label="Tinggi sesudah *" value={form.tinggi_tujuan_sesudah}
+                            onChange={(v) => set('tinggi_tujuan_sesudah', v)} options={kTujuan} disabled={proses} />
+                        {diterima !== null && <Row label="Diterima" value={liter(diterima)} />}
+                    </Card>
+                </>}
+            />
 
             {selisih !== null && (
                 <Notice tone={Number(selisih) === 0 ? 'success' : 'warning'}>

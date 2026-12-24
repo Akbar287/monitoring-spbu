@@ -1,5 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
+import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Proses Penerimaan BBM dari File LO (port stok/penerimaan/show.blade +
@@ -73,9 +75,7 @@ export default function Process({ title, breadcrumbs = [], backUrl, action, info
             </div>
         </div>
     );
-    const ro = (label, value) => row(label, <input type="text" readOnly className="form-control" value={value ?? ''} />);
-
-    const fmt = (n) => n.toLocaleString('en');
+    const ro = (label, value) => row(label, <AngkaInput readOnly className="form-control" value={value ?? ''} />);
 
     return (
         <AppLayout title={title}>
@@ -108,7 +108,7 @@ export default function Process({ title, breadcrumbs = [], backUrl, action, info
                                         <div key={f.label} className="row py-1" style={{ fontSize: 14 }}>
                                             <div className="col-md-4 text-md-right text-muted">{f.label}</div>
                                             <div className="col-md-7" style={{ fontWeight: 600 }}>
-                                                {f.value ?? '-'}
+                                                {rapikanTeks(f.value) ?? '-'}
                                             </div>
                                         </div>
                                     ))}
@@ -118,38 +118,36 @@ export default function Process({ title, breadcrumbs = [], backUrl, action, info
                                             <h6 className="text-primary border-bottom pb-2 mt-4">Dombak: {r.nama}</h6>
                                             {row(
                                                 'Tinggi Dombak (cm) Sebelumnya',
-                                                <input
-                                                    type="number"
-                                                    step=".1"
+                                                <AngkaInput
+                                                    presisi
+                                                    desimal={1}
                                                     min={r.min}
                                                     max={r.max}
                                                     className="form-control"
                                                     value={r.tinggiSebelum}
-                                                    onChange={(e) => setRow(i, 'tinggiSebelum', e.target.value)}
+                                                    onChange={(v) => setRow(i, 'tinggiSebelum', v)}
                                                     onBlur={() => onTinggiBlur(i, 'tinggiSebelum')}
                                                 />
                                             )}
                                             {row(
                                                 'Tinggi Dombak (cm) Setelahnya',
-                                                <input
-                                                    type="number"
-                                                    step=".1"
+                                                <AngkaInput
+                                                    presisi
+                                                    desimal={1}
                                                     min={r.min}
                                                     max={r.max}
                                                     className="form-control"
                                                     value={r.tinggiSetelah}
-                                                    onChange={(e) => setRow(i, 'tinggiSetelah', e.target.value)}
+                                                    onChange={(v) => setRow(i, 'tinggiSetelah', v)}
                                                     onBlur={() => onTinggiBlur(i, 'tinggiSetelah')}
                                                 />
                                             )}
                                             {row(
                                                 'Alokasi Dombak (liter)',
-                                                <input
-                                                    type="number"
-                                                    step=".1"
+                                                <AngkaInput
                                                     className="form-control"
                                                     value={r.alokasi}
-                                                    onChange={(e) => setRow(i, 'alokasi', e.target.value)}
+                                                    onChange={(v) => setRow(i, 'alokasi', v)}
                                                 />
                                             )}
                                             {ro('Volume (liter) Sebelumnya', r.volSebelum)}
@@ -181,8 +179,8 @@ export default function Process({ title, breadcrumbs = [], backUrl, action, info
                                         errors.jam_penerimaan
                                     )}
                                     {ro('Volume (liter) Dibeli', volumeDibeli)}
-                                    {ro('Volume (liter) Aktual', fmt(totalAktual))}
-                                    {ro('Volume (liter) (Loss/Profit)', fmt(selisih))}
+                                    {ro('Volume (liter) Aktual', totalAktual.toFixed(6))}
+                                    {ro('Volume (liter) (Loss/Profit)', selisih.toFixed(6))}
 
                                     <div className="form-group row">
                                         <div className="col-md-7 offset-md-4 d-flex" style={{ gap: 10 }}>

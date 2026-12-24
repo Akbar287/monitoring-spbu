@@ -59,7 +59,7 @@ class FasilitasController extends Controller
             'fields' => [
                 ['name' => 'spbu_id', 'label' => 'SPBU', 'type' => 'select', 'value' => null, 'options' => $spbu->map(fn ($x) => ['value' => $x->spbu_id, 'label' => $x->nama_spbu . ' - ' . $x->nomor_spbu])->values()->all()],
                 ['name' => 'nama_fasilitas', 'label' => 'Nama Fasilitas', 'type' => 'text', 'value' => null],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => null, 'col' => 'col-md-6'],
+                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'angka', 'desimal' => 0, 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'tanggal_digunakan', 'label' => 'Tanggal Digunakan', 'type' => 'date', 'value' => null, 'col' => 'col-md-6'],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => null],
             ],
@@ -116,7 +116,7 @@ class FasilitasController extends Controller
             'fields' => [
                 ['name' => 'spbu_id', 'label' => 'SPBU', 'type' => 'select', 'value' => $fasilitas->spbu_id, 'options' => $spbu->map(fn ($x) => ['value' => $x->spbu_id, 'label' => $x->nama_spbu . ' - ' . $x->nomor_spbu])->values()->all()],
                 ['name' => 'nama_fasilitas', 'label' => 'Nama Fasilitas', 'type' => 'text', 'value' => $fasilitas->nama_fasilitas],
-                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'text', 'value' => $fasilitas->jumlah, 'col' => 'col-md-6'],
+                ['name' => 'jumlah', 'label' => 'Jumlah', 'type' => 'angka', 'desimal' => 0, 'value' => $fasilitas->jumlah, 'col' => 'col-md-6'],
                 ['name' => 'tanggal_digunakan', 'label' => 'Tanggal Digunakan', 'type' => 'date', 'value' => $fasilitas->tanggal_digunakan, 'col' => 'col-md-6'],
                 ['name' => 'keterangan', 'label' => 'Keterangan', 'type' => 'textarea', 'value' => $fasilitas->keterangan],
             ],

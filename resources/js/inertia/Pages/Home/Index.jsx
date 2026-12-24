@@ -5,6 +5,7 @@ import Station from '../../Components/Station';
 import { useColorTheme } from '../../lib/theme';
 import MenuTile from '../../Components/MenuTile';
 import { buildChart, isEmptyData } from '../../lib/charts';
+import TeksAngka from '../../Components/TeksAngka';
 
 // Dashboard /home.
 // Manajemen: kartu statistik + 4 chart (data dari endpoint lama /api/chart)
@@ -275,7 +276,7 @@ export default function Index({ isManagement, nama, level, stats, menus = [], pe
                                                     <tr key={pe.url}>
                                                         <td>{pe.tanggal}</td>
                                                         <td className="font-weight-600">{pe.produk}</td>
-                                                        <td>Rp. {pe.total}</td>
+                                                        <td>Rp. <TeksAngka nilai={pe.total} /></td>
                                                         <td>
                                                             <div className={`badge badge-${pe.approved ? 'success' : 'warning'}`}>{pe.status}</div>
                                                         </td>

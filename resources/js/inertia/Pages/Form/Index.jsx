@@ -1,6 +1,8 @@
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction } from '../../../confirmation';
 import { router, useForm } from '@inertiajs/react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaPolos, rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 import FileDropzone from '../../Components/FileDropzone';
 
@@ -8,12 +10,13 @@ import FileDropzone from '../../Components/FileDropzone';
 // Props dari controller:
 //   title, breadcrumbs: [{label,url?}], backUrl,
 //   method: 'post' | 'put', action: url tujuan submit,
-//   fields: [{name, label, type: text|number|date|time|textarea|select,
+//   fields: [{name, label, type: text|angka|number|date|time|textarea|select|list,
+//             (angka: desimal?, presisi?, negatif? — lihat AngkaInput)
 //             value, options?: [{value,label}], placeholder?, hint?, rows?}]
 // Error validasi Laravel otomatis tampil per-field lewat shared prop `errors`.
 export default function Index({ title, breadcrumbs = [], backUrl, method = 'post', action, fields = [], downloads = [], deleteUrl }) {
     const { data, setData, post, put, processing, errors, transform } = useForm(
-        Object.fromEntries(fields.map((f) => [f.name, f.value ?? '']))
+        Object.fromEntries(fields.map((f) => [f.name, f.type === 'angka' ? angkaPolos(f.value) : f.value ?? '']))
     );
 
     const hasFile = fields.some((f) => f.type === 'file');
@@ -34,14 +37,15 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
 
     const renderField = (f) => {
         const value = data[f.name] ?? '';
-        const onChange = (e) => {
+        const ubah = (nilai) => {
             const dependentFields = fields.filter((field) => field.filterBy === f.name || field.when?.[f.name] !== undefined);
             setData({
                 ...data,
                 ...Object.fromEntries(dependentFields.map((field) => [field.name, ''])),
-                [f.name]: e.target.value,
+                [f.name]: nilai,
             });
         };
+        const onChange = (e) => ubah(e.target.value);
 
         if (f.type === 'textarea') {
             return (
@@ -72,6 +76,51 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
             );
         }
 
+        if (f.type === 'list') {
+            // beberapa isian teks untuk satu nama; terkirim sebagai array
+            const items = Array.isArray(value) && value.length ? value : [''];
+            return (
+                <>
+                    {items.map((item, i) => (
+                        <div className="mb-2" key={i}>
+                            <div className="input-group">
+                                <input
+                                    id={i ? `${f.name}_${i}` : f.name}
+                                    aria-label={`${f.label} ${i + 1}`}
+                                    type="text"
+                                    maxLength={255}
+                                    className={`form-control ${errors[`${f.name}.${i}`] ? 'is-invalid' : ''}`}
+                                    value={item ?? ''}
+                                    placeholder={f.placeholder || ''}
+                                    onChange={(e) => setData(f.name, items.map((v, n) => (n === i ? e.target.value : v)))}
+                                />
+                                {items.length > 1 && (
+                                    <div className="input-group-append">
+                                        <button
+                                            type="button"
+                                            className="btn btn-outline-danger"
+                                            aria-label={`Hapus ${f.label} ${i + 1}`}
+                                            onClick={() => setData(f.name, items.filter((_, n) => n !== i))}
+                                        >
+                                            <i className="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            {errors[`${f.name}.${i}`] && (
+                                <div className="invalid-feedback d-block">{errors[`${f.name}.${i}`]}</div>
+                            )}
+                        </div>
+                    ))}
+                    {items.length < (f.max || Infinity) && (
+                        <button type="button" className="btn btn-light btn-sm" onClick={() => setData(f.name, [...items, ''])}>
+                            <i className="fas fa-plus mr-1"></i> {f.addLabel || 'Tambah'}
+                        </button>
+                    )}
+                </>
+            );
+        }
+
         if (f.type === 'multiselect') {
             const selected = Array.isArray(value) ? value.map(String) : [];
             return (
@@ -86,7 +135,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                     >
                         {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
                             <option key={String(o.value)} value={String(o.value)}>
-                                {o.label}
+                                {rapikanTeks(o.label)}
                             </option>
                         ))}
                     </select>
@@ -106,10 +155,26 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                     <option value="">— Silakan Pilih —</option>
                     {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
                         <option key={String(o.value)} value={String(o.value)}>
-                            {o.label}
+                            {rapikanTeks(o.label)}
                         </option>
                     ))}
                 </select>
+            );
+        }
+
+        if (f.type === 'angka') {
+            return (
+                <AngkaInput
+                    id={f.name}
+                    className={inputClass(f.name)}
+                    value={value}
+                    placeholder={f.placeholder || ''}
+                    readOnly={!!f.readonly}
+                    desimal={f.desimal}
+                    presisi={f.presisi}
+                    negatif={f.negatif}
+                    onChange={ubah}
+                />
             );
         }
 
@@ -149,7 +214,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                                     </div>
                                 )}
                                 <form onSubmit={submit}>
-                                    {Object.entries(errors).filter(([key]) => !fields.some((field) => key === field.name)).map(([key, message]) => (
+                                    {Object.entries(errors).filter(([key]) => !fields.some((field) => key === field.name || (field.type === 'list' && key.startsWith(`${field.name}.`)))).map(([key, message]) => (
                                         <div className="alert alert-danger" key={key}>{message}</div>
                                     ))}
                                     <div className="row">

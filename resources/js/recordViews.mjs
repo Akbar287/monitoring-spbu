@@ -70,8 +70,8 @@ export function columnLabels(head) {
 }
 
 function statusTone(value) {
-    if (/^(aktif|ya|selesai|disetujui|diterima|lunas|berhasil|valid|digunakan|hadir|approved)$/i.test(value)) return 'good';
-    if (/^(tidak aktif|nonaktif|tidak|ditolak|gagal|batal|rejected)$/i.test(value)) return 'bad';
+    if (/^(aktif|ya|selesai|disetujui|diterima|lunas|berhasil|valid|digunakan|hadir|approved|lanjut)$/i.test(value)) return 'good';
+    if (/^(tidak aktif|nonaktif|tidak|ditolak|gagal|batal|dibatalkan|rejected)$/i.test(value)) return 'bad';
     if (/^(menunggu|proses|belum|pending|draf)/i.test(value)) return 'pending';
     return '';
 }

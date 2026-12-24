@@ -87,7 +87,7 @@ export default function Form({ title, breadcrumbs, backUrl, method, action, avat
                         <div><dt>NIK</dt><dd>{data.nik || '-'}</dd></div>
                         <div><dt>Bergabung</dt><dd>{tanggal(data.bergabung_sejak) || '-'}</dd></div>
                         <div><dt>Status</dt><dd>{status?.label || '-'}</dd></div>
-                        <div><dt>Darurat</dt><dd>{data.no_hp_emergency || data.no_wa_emergency || '-'}</dd></div>
+                        <div><dt>Darurat</dt><dd>{[data.nama_emergency, data.no_hp_emergency || data.no_wa_emergency].filter(Boolean).join(' · ') || '-'}</dd></div>
                     </dl>
                 </aside>
 
@@ -118,6 +118,7 @@ export default function Form({ title, breadcrumbs, backUrl, method, action, avat
                     </Bagian>
 
                     <Bagian icon="heartbeat" judul="Kontak darurat" keterangan="Keluarga atau orang terdekat yang dihubungi jika terjadi sesuatu saat bekerja.">
+                        {isian('nama_emergency', 'Nama kontak darurat', { lebar: true, wajib: false, maxLength: 255, autoComplete: 'off' })}
                         {telepon('no_hp_emergency', 'Nomor HP darurat')}
                         {telepon('no_wa_emergency', 'Nomor WhatsApp darurat', 'no_hp_emergency')}
                     </Bagian>

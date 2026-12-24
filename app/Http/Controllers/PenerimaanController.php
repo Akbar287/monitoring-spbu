@@ -556,7 +556,7 @@ class PenerimaanController extends Controller
             ['label' => 'No DO', 'value' => optional($peng)->no_do],
             ['label' => 'No Pol', 'value' => optional($peng)->no_pol],
             ['label' => 'Tanggal Pengiriman', 'value' => optional($peng)->tanggal],
-            ['label' => 'File LO', 'value' => $fl ? optional($fl->produk()->first())->nama_produk . ' (' . number_format($fl->jumlah, 6, ',', '.') . ' ' . $fl->satuan_jumlah . ')' : null],
+            ['label' => 'File LO', 'value' => $fl ? optional($fl->produk()->first())->nama_produk . ' (' . number_format($fl->jumlah, 6, '.', ',') . ' ' . $fl->satuan_jumlah . ')' : null],
             ['label' => 'No. Faktur', 'value' => optional($fl)->no_faktur],
             ['label' => 'No. LO', 'value' => optional($fl)->no_lo],
             ['label' => 'Dombak', 'value' => $ds ? optional($ds->dombak()->first())->nama_dombak : null],

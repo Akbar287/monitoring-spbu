@@ -1,17 +1,18 @@
 import { useForm, usePage } from '@inertiajs/react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaPolos } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Ubah harga detail pembelian — port blok `pembelian.detail.edit` custom.js:
 // ketik Harga -> Total Harga = jumlah x harga (live). Server hanya membaca
 // `harga`; total dihitung ulang di server saat update.
-const num = (v) => parseFloat(String(v ?? '').replace(/,/g, '').split('.')[0]) || 0;
-const fmt = (v) => new Intl.NumberFormat('id-ID', { style: 'decimal', maximumFractionDigits: 6 }).format(v);
+const num = (v) => parseFloat(String(v ?? '').replace(/,/g, '')) || 0;
 
 export default function DetailEdit({ title, breadcrumbs = [], backUrl, action, info }) {
     const { urls } = usePage().props;
-    const { data, setData, put, processing, errors } = useForm({ harga: info.harga ?? '' });
+    const { data, setData, put, processing, errors } = useForm({ harga: angkaPolos(info.harga) });
 
-    const total = fmt(num(info.jumlah) * num(data.harga));
+    const total = (num(info.jumlah) * num(data.harga)).toFixed(6);
 
     const submit = (e) => {
         e.preventDefault();
@@ -25,6 +26,7 @@ export default function DetailEdit({ title, breadcrumbs = [], backUrl, action, i
         </div>
     );
     const ro = (v) => <input type="text" readOnly className="form-control" value={v ?? ''} />;
+    const roAngka = (v, presisi) => <AngkaInput readOnly className="form-control" value={v ?? ''} presisi={presisi} />;
 
     return (
         <AppLayout title={title}>
@@ -53,24 +55,22 @@ export default function DetailEdit({ title, breadcrumbs = [], backUrl, action, i
                             <div className="card-body">
                                 <form onSubmit={submit}>
                                     {row('Produk', ro(info.produk))}
-                                    {row('Rit', ro(info.rit))}
-                                    {row('Quantity', ro(info.jumlah))}
+                                    {row('Rit', roAngka(info.rit, true))}
+                                    {row('Quantity', roAngka(info.jumlah))}
                                     {row('Satuan', ro(info.satuan))}
                                     {row(
                                         'Harga',
                                         <>
-                                            <input
+                                            <AngkaInput
                                                 id="harga"
-                                                type="text"
-                                                inputMode="decimal"
                                                 className={`form-control ${errors.harga ? 'is-invalid' : ''}`}
                                                 value={data.harga}
-                                                onChange={(e) => setData('harga', e.target.value)}
+                                                onChange={(v) => setData('harga', v)}
                                             />
                                             {errors.harga && <div className="invalid-feedback d-block">{errors.harga}</div>}
                                         </>
                                     )}
-                                    {row('Total Harga', ro(total))}
+                                    {row('Total Harga', roAngka(total))}
 
                                     <div className="form-group row">
                                         <div className="col-md-6 offset-md-4 d-flex" style={{ gap: 10 }}>

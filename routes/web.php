@@ -107,6 +107,7 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
     $route->get('/master/member', [App\Http\Controllers\MemberController::class, 'index'])->name('member.index');
     $route->get('/master/member/import/template', [App\Http\Controllers\MemberImportController::class, 'template'])->name('member.import.template');
     $route->post('/master/member/import', [App\Http\Controllers\MemberImportController::class, 'store'])->name('member.import.store');
+    $route->get('/master/member/export', [App\Http\Controllers\MemberController::class, 'export'])->name('member.export');
     $route->get('/master/member/create', [App\Http\Controllers\MemberController::class, 'create'])->name('member.create');
     $route->post('/master/member', [App\Http\Controllers\MemberController::class, 'store'])->name('member.store');
     $route->get('/master/member/{member}', [App\Http\Controllers\MemberController::class, 'show'])->name('member.show');
@@ -223,6 +224,8 @@ Route::middleware(['auth', 'permission', 'cache.header', 'setup.selesai'])->grou
 
     $route->get('/procurement/pembayaran/{rencana}/pajak', [App\Http\Controllers\PembayaranController::class, 'pajak_edit'])->name('pembayaran.pajak_edit');
     $route->put('/procurement/pembayaran/{rencana}/pajak', [App\Http\Controllers\PembayaranController::class, 'pajak_update'])->name('pembayaran.pajak_update');
+
+    $route->put('/procurement/pembayaran/{rencana}/produk/{detail}', [App\Http\Controllers\PembayaranController::class, 'produk_update'])->name('pembayaran.produk');
 
     $route->get('/procurement/pembayaran/{rencana}/tambah', [App\Http\Controllers\PembayaranController::class, 'create'])->name('pembayaran.create');
     $route->post('/procurement/pembayaran/{rencana}', [App\Http\Controllers\PembayaranController::class, 'store'])->name('pembayaran.store');

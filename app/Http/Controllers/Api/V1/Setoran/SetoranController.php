@@ -8,6 +8,8 @@ use App\Models\Penjualan;
 use App\Models\StatusSetoran;
 use App\Support\ApiResponse;
 use App\Support\MobileProfile;
+use App\Support\PenyelesaianSetoran;
+use App\Support\Peran;
 use App\Support\Uang;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -220,6 +222,7 @@ class SetoranController extends Controller
         ]);
 
         $kolom = $request->input('peran') === 'admin' ? 'is_accepted_admin' : 'is_accepted_top';
+        Peran::wajibKonfirmasi($kolom);
         $setuju = $request->boolean('setuju');
 
         try {
@@ -242,6 +245,8 @@ class SetoranController extends Controller
         if (is_null($p)) {
             return ApiResponse::fail('Data setoran tidak ditemukan.', 404);
         }
+
+        PenyelesaianSetoran::periksa($p);
 
         $status = StatusSetoran::where('nama_status', 'Selesai')->first();
         if (is_null($status)) {
@@ -276,6 +281,10 @@ class SetoranController extends Controller
                 $arah > 0 ? 'Sudah berada di tahap terakhir.' : 'Sudah berada di tahap pertama.',
                 422
             );
+        }
+
+        if ($urutan[$tujuan] === self::TAHAP['selesai']) {
+            PenyelesaianSetoran::periksa($p);
         }
 
         $status = StatusSetoran::where('nama_status', $urutan[$tujuan])->first();
@@ -385,6 +394,8 @@ class SetoranController extends Controller
         ])->values()->all();
 
         return array_merge($this->ringkas($p), [
+            'boleh_admin' => Peran::konfirmasiAdmin(),
+            'boleh_top' => Peran::konfirmasiTop(),
             'spbu' => optional($p->spbu()->first())->nama_spbu,
             'spbu_id' => $p->spbu_id,
             'jam_kerja_id' => $p->jam_kerja_id,

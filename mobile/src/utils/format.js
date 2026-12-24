@@ -1,3 +1,5 @@
+import { angkaPenuh, angkaRingkas } from './angka.js';
+
 const BULAN = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
@@ -33,33 +35,21 @@ export function jamSingkat(waktu) {
 }
 
 /**
- * Format desimal 6 angka gaya Indonesia: "156.838.621,000000".
- *
- * Nilai dari API Procurement datang sebagai STRING dan diformat sebagai
- * string juga — sengaja tidak lewat Number() supaya digit ke-6 tidak hilang
- * pada nilai besar (double JS hanya aman ~15 digit signifikan).
+ * Kuantitas tanpa desimal: "8000.000000" -> "8.000". Nilai API berupa string dan
+ * tidak lewat Number(), jadi angka besar tidak berubah.
  */
-export function desimal6(nilai) {
-    const teks = String(nilai ?? '0').trim();
-    if (teks === '' || teks === 'null') return '0,000000';
-
-    const negatif = teks.startsWith('-');
-    const [bulat = '0', pecahan = ''] = teks.replace('-', '').split('.');
-
-    const ribuan = bulat.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    const enam = (pecahan + '000000').slice(0, 6);
-
-    return `${negatif ? '-' : ''}${ribuan},${enam}`;
+export function ringkas(nilai) {
+    return angkaRingkas(nilai || 0);
 }
 
-/** Rupiah dengan presisi penuh 6 desimal. */
-export function rupiah6(nilai) {
-    return 'Rp ' + desimal6(nilai);
+/** Rit dan persen: desimal yang berarti tetap tampil, "0.250000" -> "0,25". */
+export function presisi(nilai) {
+    return angkaPenuh(nilai || 0);
 }
 
-/** Kuantitas dengan presisi penuh 6 desimal. */
-export function liter6(nilai) {
-    return desimal6(nilai) + ' L';
+/** Rupiah tanpa desimal, dipotong (bukan dibulatkan) seperti isian angka. */
+export function rupiahRingkas(nilai) {
+    return 'Rp ' + ringkas(nilai);
 }
 
 export function rupiah(nilai) {

@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { Halaman, Button, Card, Field, Loading, Notice } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
+import { angkaPolos } from '../../utils/angka';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import TimeField from '../../components/TimeField';
 import MultiSelectField from '../../components/MultiSelectField';
+import { Petak } from '../../components/Tata';
 import { Kelola } from '../../api/endpoints';
 import { REGISTRY, fieldUntuk } from '../../master/registry';
 import { useOpsi } from '../../master/OpsiContext';
@@ -44,6 +47,7 @@ export default function MasterFormScreen({ route, navigation }) {
 
                     if (f.type === 'switch') isi[f.name] = Boolean(v);
                     else if (f.type === 'multiselect') isi[f.name] = (Array.isArray(v) ? v : []).map(String);
+                    else if (f.type === 'number' || f.type === 'uang') isi[f.name] = angkaPolos(v);
                     else isi[f.name] = String(v);
                 });
                 setNilai(isi);
@@ -89,7 +93,7 @@ export default function MasterFormScreen({ route, navigation }) {
                     {!!konf?.catatanForm && <Notice tone="warning">{konf.catatanForm}</Notice>}
 
                     <Card>
-                        {fields.map((f) => {
+                        <Petak dalamKartu>{fields.map((f) => {
                             const pesanError = error?.fieldError?.(f.name);
 
                             if (f.type === 'switch') {
@@ -167,6 +171,22 @@ export default function MasterFormScreen({ route, navigation }) {
                                 );
                             }
 
+                            if (f.type === 'number' || f.type === 'uang') {
+                                return (
+                                    <AngkaField
+                                        key={f.name}
+                                        label={f.label + (f.required ? ' *' : '')}
+                                        value={nilai[f.name]}
+                                        onChangeText={(v) => ubah(f.name, v)}
+                                        desimal={f.type === 'number' ? 0 : 6}
+                                        presisi={f.presisi}
+                                        error={pesanError}
+                                        hint={f.hint}
+                                        editable={!proses}
+                                    />
+                                );
+                            }
+
                             return (
                                 <Field
                                     key={f.name}
@@ -182,13 +202,10 @@ export default function MasterFormScreen({ route, navigation }) {
                                     maxLength={f.maxLength}
                                     autoCapitalize={f.autoCapitalize || (f.type === 'password' ? 'none' : 'sentences')}
                                     autoCorrect={false}
-                                    keyboardType={
-                                        f.keyboard
-                                        || (f.type === 'number' || f.type === 'uang' ? 'numeric' : 'default')
-                                    }
+                                    keyboardType={f.keyboard || 'default'}
                                 />
                             );
-                        })}
+                        })}</Petak>
                     </Card>
 
                     <Button
@@ -236,10 +253,8 @@ function bangunPayload(fields, nilai) {
             return;
         }
 
-        if (f.type === 'number') {
-            payload[f.name] = Number(String(v).replace(/[^\d-]/g, ''));
-        } else if (f.type === 'uang') {
-            payload[f.name] = Number(String(v).replace(/[^\d.-]/g, ''));
+        if (f.type === 'number' || f.type === 'uang') {
+            payload[f.name] = Number(v); // AngkaField sudah memberi angka polos
         } else {
             payload[f.name] = v;
         }

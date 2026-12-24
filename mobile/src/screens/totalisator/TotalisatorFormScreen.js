@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import { Button, Card, Field, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { Button, Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import AngkaField from '../../components/AngkaField';
+import { angkaRingkas } from '../../utils/angka';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
+import { Petak } from '../../components/Tata';
 import { Persediaan, Totalisator } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
@@ -96,11 +99,13 @@ export default function TotalisatorFormScreen({ navigation }) {
             )}
 
             <Card>
-                <SelectField label="Dombak *" value={dombakId} onChange={pilihDombak}
-                    options={dombakList} disabled={proses} />
-                <SelectField label="Nozzle *" value={nozzleId} onChange={pilihNozzle}
-                    options={nozzleList} disabled={proses || !dombakId}
-                    hint={dombakId ? `${nozzleList.length} nozzle melayani dombak ini.` : 'Pilih dombak lebih dulu.'} />
+                <Petak dalamKartu>
+                    <SelectField label="Dombak *" value={dombakId} onChange={pilihDombak}
+                        options={dombakList} disabled={proses} />
+                    <SelectField label="Nozzle *" value={nozzleId} onChange={pilihNozzle}
+                        options={nozzleList} disabled={proses || !dombakId}
+                        hint={dombakId ? `${nozzleList.length} nozzle melayani dombak ini.` : 'Pilih dombak lebih dulu.'} />
+                </Petak>
             </Card>
 
             {!!saran && (
@@ -112,25 +117,26 @@ export default function TotalisatorFormScreen({ navigation }) {
                             <Text style={typography.heading}>Shift sebelumnya</Text>
                             <Row label="Tanggal" value={saran.sebelumnya.tanggal} />
                             <Row label="Shift" value={saran.sebelumnya.jam_kerja} />
-                            <Row label="Angka akhir" value={saran.sebelumnya.stand_meter_akhir} />
+                            <Row label="Angka akhir" value={angkaRingkas(saran.sebelumnya.stand_meter_akhir)} />
                         </Card>
                     )}
 
                     <Card tone="pink">
-                        <DateField label="Tanggal *" value={form.tanggal}
-                            onChange={(v) => set('tanggal', v)} disabled={proses} />
-                        <SelectField label="Shift *" value={form.jam_kerja_id}
-                            onChange={(v) => set('jam_kerja_id', v)} options={ambilOpsi('jam_kerja')} disabled={proses} />
-                        <Field
-                            label="Angka meter awal *"
-                            value={String(form.stand_meter_awal)}
-                            onChangeText={(v) => set('stand_meter_awal', v)}
-                            keyboardType="numeric"
-                            editable={!proses && !saran.awal_terkunci}
-                            hint={saran.awal_terkunci
-                                ? 'Terkunci — nilainya harus sama dengan angka akhir shift sebelumnya.'
-                                : 'Isi manual, boleh sampai 6 angka di belakang koma.'}
-                        />
+                        <Petak dalamKartu>
+                            <DateField label="Tanggal *" value={form.tanggal}
+                                onChange={(v) => set('tanggal', v)} disabled={proses} />
+                            <SelectField label="Shift *" value={form.jam_kerja_id}
+                                onChange={(v) => set('jam_kerja_id', v)} options={ambilOpsi('jam_kerja')} disabled={proses} />
+                            <AngkaField
+                                label="Angka meter awal *"
+                                value={String(form.stand_meter_awal)}
+                                onChangeText={(v) => set('stand_meter_awal', v)}
+                                editable={!proses && !saran.awal_terkunci}
+                                hint={saran.awal_terkunci
+                                    ? 'Terkunci — nilainya harus sama dengan angka akhir shift sebelumnya.'
+                                    : 'Isi manual. Pakai koma untuk desimal.'}
+                            />
+                        </Petak>
                     </Card>
                 </>
             )}

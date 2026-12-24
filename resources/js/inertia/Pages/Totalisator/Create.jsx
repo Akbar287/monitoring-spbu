@@ -1,5 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
+import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Totalisator — port 1:1 dari blok `totalisator.create` custom.js:
@@ -146,7 +148,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, domba
                                             <option value="">— Silakan Pilih Dombak —</option>
                                             {dombakOptions.map((o) => (
                                                 <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
+                                                    {rapikanTeks(o.label)}
                                                 </option>
                                             ))}
                                         </select>,
@@ -206,13 +208,11 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, domba
 
                                     {row(
                                         'Stand Meter Awal',
-                                        <input
-                                            type="text"
-                                            inputMode="numeric"
+                                        <AngkaInput
                                             className={`form-control ${errors.stand_meter_awal ? 'is-invalid' : ''}`}
                                             value={data.stand_meter_awal}
                                             readOnly={!awalEditable}
-                                            onChange={(e) => setData('stand_meter_awal', e.target.value)}
+                                            onChange={(v) => setData('stand_meter_awal', v)}
                                         />,
                                         errors.stand_meter_awal
                                     )}

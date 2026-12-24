@@ -2,13 +2,14 @@ import { useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import './Validasi.css';
+import { angkaRingkas } from '../../lib/angka.mjs';
 
 function InfoLO({ lo }) {
     const tanggal = new Date(lo.tanggal + 'T00:00:00').toLocaleDateString('id-ID', { dateStyle: 'medium' });
     return <div className="vp-info">
         <span>{tanggal} · {lo.plat}</span>
         <h2>LO {lo.nomor}</h2>
-        <strong>{lo.produk} · {lo.jumlah.toLocaleString('id-ID', { maximumFractionDigits: 6 })} {lo.satuan}</strong>
+        <strong>{lo.produk} · {angkaRingkas(lo.jumlah)} {lo.satuan}</strong>
         <div>Faktur {lo.faktur}</div>
     </div>;
 }

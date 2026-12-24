@@ -1,5 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaRingkas, rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Stok Transfer — port 1:1 blok `stok-transfer.create` custom.js.
@@ -41,17 +43,8 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
     const [tinggi2Disabled, setTinggi2Disabled] = useState(true);
     const [canSubmit, setCanSubmit] = useState(false);
 
-    const pf = (v) => parseFloat(String(v ?? '').replace(',', '')) || 0;
-    // paritas: Intl id-ID lalu '.'->',' lalu koma-terakhir-sebelum-digit-akhir -> '.'
-    const fmtDot = (calc) =>
-        new Intl.NumberFormat('id-ID', { style: 'decimal', maximumFractionDigits: 6 })
-            .format(calc)
-            .replaceAll('.', ',')
-            .replace(/,(?=\d$)/, '.');
-    const fmtKoma = (calc) =>
-        new Intl.NumberFormat('id-ID', { style: 'decimal', maximumFractionDigits: 6 })
-            .format(calc)
-            .replaceAll('.', ',');
+    const pf = (v) => parseFloat(String(v ?? '').replaceAll(',', '')) || 0;
+    const teks = (calc) => calc.toFixed(6);
 
     const jsonGet = (url, params) =>
         fetch(url + '?' + new URLSearchParams(params), {
@@ -72,7 +65,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                             setDombak2Options(
                                 res.dombak.map((e) => ({
                                     value: e.dombak_id,
-                                    label: e.nama_dombak + ' (' + e.nama_produk + ': ' + e.stok + 'Liter)',
+                                    label: e.nama_dombak + ' (' + e.nama_produk + ': ' + angkaRingkas(e.stok) + ' Liter)',
                                 }))
                             );
                             setDombak2Disabled(false);
@@ -104,7 +97,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                         if (res.data != null) {
                             setData((d) => {
                                 const calc = pf(d.volume_setelah) - pf(res.data.volume);
-                                return { ...d, volume_sebelumnya: res.data.volume, volume: fmtDot(calc) };
+                                return { ...d, volume_sebelumnya: res.data.volume, volume: teks(calc) };
                             });
                         } else {
                             setData((d) => ({ ...d, volume_sebelumnya: 'Tidak ada Data', volume: '0' }));
@@ -123,7 +116,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                         if (res.data != null) {
                             setData((d) => {
                                 const calc = pf(res.data.volume) - pf(d.volume_sebelumnya);
-                                return { ...d, volume_setelah: res.data.volume, volume: fmtDot(calc) };
+                                return { ...d, volume_setelah: res.data.volume, volume: teks(calc) };
                             });
                         } else {
                             setData((d) => ({ ...d, volume_setelah: 'Tidak ada Data', volume: '0' }));
@@ -169,8 +162,8 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                                 return {
                                     ...d,
                                     volume_sebelumnya_kedua: res.data.volume,
-                                    volume_kedua: fmtKoma(calc),
-                                    volume_selisih_kedua: fmtKoma(calc2),
+                                    volume_kedua: teks(calc),
+                                    volume_selisih_kedua: teks(calc2),
                                 };
                             });
                         } else {
@@ -194,8 +187,8 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                                 return {
                                     ...d,
                                     volume_sebelumnya_kedua_setelah: res.data.volume,
-                                    volume_kedua: fmtKoma(calc),
-                                    volume_selisih_kedua: fmtKoma(calc2),
+                                    volume_kedua: teks(calc),
+                                    volume_selisih_kedua: teks(calc2),
                                 };
                             });
                             setCanSubmit(true);
@@ -250,18 +243,18 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
             </div>
         </div>
     );
-    const input = (name, opts = {}) => (
-        <input
-            type={opts.type || 'text'}
-            inputMode={opts.type ? undefined : 'decimal'}
-            readOnly={opts.readOnly}
-            disabled={opts.disabled}
-            className={`form-control ${errors[name] ? 'is-invalid' : ''}`}
-            value={data[name]}
-            onChange={(e) => setData(name, e.target.value)}
-            onBlur={opts.onBlur}
-        />
-    );
+    const input = (name, opts = {}) => {
+        const props = {
+            readOnly: opts.readOnly,
+            disabled: opts.disabled,
+            className: `form-control ${errors[name] ? 'is-invalid' : ''}`,
+            value: data[name],
+            onBlur: opts.onBlur,
+        };
+        return opts.type
+            ? <input {...props} type={opts.type} onChange={(e) => setData(name, e.target.value)} />
+            : <AngkaInput {...props} presisi={!opts.readOnly} onChange={(v) => setData(name, v)} />;
+    };
 
     const sectionTitle = (text) => (
         <div className="row">
@@ -328,7 +321,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
                                             <option value="">— Silakan Pilih Dombak —</option>
                                             {dombakOptions.map((o) => (
                                                 <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
+                                                    {rapikanTeks(o.label)}
                                                 </option>
                                             ))}
                                         </select>,

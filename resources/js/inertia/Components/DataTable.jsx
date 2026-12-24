@@ -1,9 +1,12 @@
 import RecordTable from './RecordTable';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { displayValue, localPage } from '../lib/localPage.mjs';
+import TeksAngka from './TeksAngka';
 
 function Cell({ column, row }) {
-    const value = displayValue(row[column.data], column.format);
+    const isi = row[column.data];
+    const enamDesimal = column.format === 'number' && /\.\d{6}$/.test(isi);
+    const value = <TeksAngka nilai={enamDesimal ? isi : displayValue(isi, column.format)} label={column.label} />;
     if (column.raw) return <td dangerouslySetInnerHTML={{ __html: row[column.data] ?? '' }} />;
     if (column.data === 'detailUrl') return <td><a className="btn btn-success btn-sm" href={row.detailUrl}>Detail</a></td>;
     return <td>{column.link ? <a href={row[column.link]}>{value}</a> : value}</td>;

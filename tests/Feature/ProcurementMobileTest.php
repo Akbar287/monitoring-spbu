@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\PastikanSetupSelesai;
 use App\Models\Divisi;
 use App\Models\FileLo;
 use App\Models\Jabatan;
@@ -18,6 +19,7 @@ use App\Support\MenuAccess;
 use App\Support\Peran;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Schema;
@@ -36,15 +38,18 @@ class ProcurementMobileTest extends TestCase
         DB::purge('sqlite');
         Storage::fake('local');
         Schema::disableForeignKeyConstraints();
-        foreach (['spbu', 'dombak', 'member', 'jam_kerja', 'produk', 'stok_inventory', 'kitir', 'kitir_produk', 'status_purchase', 'rencana_pembelian',
+        foreach (['spbu', 'dombak', 'ktp', 'member', 'jam_kerja', 'produk', 'stok_inventory', 'kitir', 'kitir_produk', 'status_purchase', 'rencana_pembelian',
             'detail_rencana_pembelian', 'pajak_pembelian_lib', 'pajak_pembelian', 'ms2', 'detail_rencana_pembelian_ms2',
             'pembayaran', 'file_pembayaran', 'pengiriman', 'detail_rencana_pembelian_file_lo', 'file_lo', 'penerimaan',
             'validasi_penerimaan_components', 'validasi_penerimaan', 'supir', 'segel'] as $name) {
             (require glob(database_path('migrations/*_create_'.$name.'_table.php'))[0])->up();
         }
+        (require glob(database_path('migrations/*_add_is_lanjut_bayar_*.php'))[0])->up();
         // Isolasi jurnal akuntansi. Event creating untuk UUID tetap berjalan.
         Event::fake(['eloquent.created: '.PajakPembelian::class, 'eloquent.updated: '.Pembayaran::class]);
         $this->memberId = (string) Str::uuid();
+        DB::table('member')->insert(['member_id' => $this->memberId, 'ktp_id' => (string) Str::uuid(),
+            'status_member_id' => (string) Str::uuid(), 'email' => 'uji@example.test', 'avatar' => 'default.png']);
         $this->login();
     }
 
@@ -53,13 +58,56 @@ class ProcurementMobileTest extends TestCase
         $role = new Jabatan(['is_aktif' => true, 'nama_jabatan' => $level]);
         $role->jabatan_id = (string) Str::uuid();
         $role->setRelation('level', (new Level(['nama_level' => $level, 'is_aktif' => true]))
-            ->setRelation('divisi', new Divisi(['nama_divisi' => $level === 'Direktur' ? 'Top Manajemen' : 'Administrasi'])));
+            ->setRelation('divisi', new Divisi(['nama_divisi' => in_array($level, ['Direktur', 'Direktur Utama'], true) ? 'Top Manajemen' : 'Administrasi'])));
         $user = new UserLogin(['member_id' => $this->memberId]);
         $user->user_login_id = (string) Str::uuid();
         $this->actingAs($user->setRelation('member', (new Member)->setRelation('jabatan', new Collection([$role]))));
         $keys = ['procurement/kitir', 'procurement/perencanaan', 'procurement/ms2', 'procurement/pembayaran',
             'procurement/delivery', 'persediaan/validasi-penerimaan', 'persediaan/penerimaan'];
         $this->app->instance(MenuAccess::class, new MenuAccess([$role->getKey() => ['Mobile' => $permissions ?? array_fill_keys($keys, 'Kelola')]]));
+    }
+
+    /** Setiap level mencoba kedua konfirmasi lewat API dan web; tombol harus sama dengan keputusan server. */
+    private function periksaKewenangan(string $api, string $detail, array $flag, string $halaman, string $tabel, string $id, array $web): void
+    {
+        $boleh = [
+            'Super Admin' => ['admin', 'top'], 'Komisaris' => ['top'], 'Direktur Utama' => ['top'], 'Direktur' => ['admin'],
+            Peran::MANAJER => ['admin'], 'Supervisor' => ['admin'], 'Administrasi' => ['admin'],
+            'Operator' => [], 'Keamanan' => [], 'Kebersihan' => [], 'Teknisi' => [],
+        ];
+        $this->withoutMiddleware([PastikanSetupSelesai::class, ThrottleRequests::class]);
+        $tombol = ['admin' => 'Konfirmasi Admin', 'top' => 'Konfirmasi Top Manajemen'];
+        foreach ($boleh as $level => $izin) {
+            foreach (['admin', 'top'] as $peran) {
+                $ya = in_array($peran, $izin, true);
+                $kolom = 'is_confirmation_'.$peran;
+                $nilai = fn () => (bool) DB::table($tabel)->where($tabel.'_id', $id)->value($kolom);
+                $this->login($level);
+                $this->getJson($detail)->assertOk()->assertJsonPath($flag[$peran], $ya);
+
+                // Tombol dan rute web memakai aturan lama, sebelum matriks menu diterapkan.
+                $this->app->instance(MenuAccess::class, new MenuAccess);
+                $aksi = $this->get($halaman)->assertOk()->viewData('page')['props']['actions'];
+                $this->assertSame($ya, in_array($tombol[$peran], array_column($aksi, 'label'), true), "$level tombol $peran");
+                foreach ([0 => true, 1 => false] as $urutan => $setuju) {
+                    DB::table($tabel)->where($tabel.'_id', $id)->update([$kolom => ! $setuju]);
+                    $this->assertSame($ya ? 302 : 403, $this->put($web[$peran][$urutan])->getStatusCode(), "$level web $peran");
+                    $this->assertSame($ya ? $setuju : ! $setuju, $nilai());
+                }
+
+                $this->login($level);
+                foreach ([true, false] as $setuju) {
+                    DB::table($tabel)->where($tabel.'_id', $id)->update([$kolom => ! $setuju]);
+                    $respons = $this->putJson($api, ['peran' => $peran, 'setuju' => $setuju]);
+                    $this->assertSame($ya ? 200 : 403, $respons->getStatusCode(), "$level api $peran");
+                    if (! $ya) {
+                        $this->assertStringContainsString('tidak berwenang', $respons->json('message'));
+                    }
+                    $this->assertSame($ya ? $setuju : ! $setuju, $nilai());
+                }
+                DB::table($tabel)->where($tabel.'_id', $id)->update([$kolom => false]);
+            }
+        }
     }
 
     public function test_alur_kitir_sampai_lo_siap_diterima_dan_izin_per_tahap(): void
@@ -107,22 +155,34 @@ class ProcurementMobileTest extends TestCase
         $this->getJson("$api/delivery/antrian")->assertOk()->assertJsonCount(0, 'data.items');
         $admin = ['peran' => 'admin', 'setuju' => true];
         $top = ['peran' => 'top', 'setuju' => true];
+        $this->periksaKewenangan("$bayar/$p/konfirmasi", $bayar, ['admin' => 'data.admin', 'top' => 'data.top'],
+            route('pembayaran.detail', [$r, $p]), 'pembayaran', $p, [
+                'admin' => [route('pembayaran.update.confirmation_admin_ok', [$r, $p]), route('pembayaran.update.confirmation_admin_no', [$r, $p])],
+                'top' => [route('pembayaran.update.confirmation_top_ok', [$r, $p]), route('pembayaran.update.confirmation_top_no', [$r, $p])],
+            ]);
+        $this->login();
         $this->putJson("$bayar/$p/konfirmasi", $top)->assertForbidden();
         $this->putJson("$bayar/$p/konfirmasi", $admin)->assertOk();
-        $this->login('Direktur');
+        $this->login('Direktur Utama');
         $this->putJson("$bayar/$p/konfirmasi", $top)->assertOk();
         $this->login();
         $this->getJson("$api/delivery/antrian")->assertOk()->assertJsonPath('data.items.0.id', $p);
-        $truk = ['tanggal' => $date, 'no_pol' => 'BE 1234', 'items' => [$item]];
+        $truk = ['tanggal' => $date, 'no_pol' => 'BE 1234', 'supir' => ['Budi', 'Andi'], 'items' => [$item]];
         $kirim = $this->postJson("$api/delivery/antrian/$p", $truk)->assertCreated()->json('data.id');
         $this->postJson("$api/delivery/antrian/$p", $truk)->assertUnprocessable();
         $d = "$api/delivery/$kirim";
-        $lo = $this->getJson($d)->assertOk()->assertJsonPath('data.items.0.diunggah', false)->json('data.items.0.id');
+        $lo = $this->getJson($d)->assertOk()->assertJsonCount(2, 'data.supir')->assertJsonPath('data.items.0.diunggah', false)->json('data.items.0.id');
         $this->putJson("$d/konfirmasi", $admin)->assertConflict();
         $this->postJson("$d/lo", ['file_lo_id' => $lo, 'no_faktur' => 'F01', 'no_lo' => 'LO01', 'gambar' => UploadedFile::fake()->image('lo.jpg')])->assertCreated();
+        $this->periksaKewenangan("$d/konfirmasi", $d, ['admin' => 'data.boleh_admin', 'top' => 'data.boleh_top'],
+            route('pengiriman.show', $kirim), 'pengiriman', $kirim, [
+                'admin' => [route('pengiriman.admin_top', $kirim), route('pengiriman.admin_down', $kirim)],
+                'top' => [route('pengiriman.top_top', $kirim), route('pengiriman.top_down', $kirim)],
+            ]);
+        $this->login();
         $this->putJson("$d/konfirmasi", $admin)->assertOk();
         $this->putJson("$d/selesai")->assertConflict();
-        $this->login('Direktur');
+        $this->login('Komisaris');
         $this->putJson("$d/konfirmasi", $top)->assertOk();
         $this->putJson("$d/selesai")->assertOk();
         $this->assertDatabaseCount('file_lo', 1);

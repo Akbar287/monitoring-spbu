@@ -2,10 +2,12 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
 import './alur-stok.css';
+import { angkaPenuh, angkaRingkas } from '../../lib/angka.mjs';
 
-// Angka dari server berupa string 6 desimal; tampilkan semua desimal yang berarti.
-const liter = (nilai) => Number(nilai).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-const bertanda = (nilai) => (Number(nilai) > 0 ? '+' : Number(nilai) < 0 ? '−' : '') + liter(Math.abs(Number(nilai)));
+// Desimal disembunyikan; angka lengkapnya muncul saat kursor diarahkan.
+const mutlak = (nilai) => (typeof nilai === 'number' ? nilai.toFixed(6) : String(nilai ?? 0)).replace('-', '');
+const liter = (nilai) => <span title={angkaPenuh(nilai)}>{angkaRingkas(nilai)}</span>;
+const bertanda = (nilai) => <>{Number(nilai) > 0 ? '+' : Number(nilai) < 0 ? '−' : ''}{liter(mutlak(nilai))}</>;
 const tanggalPanjang = (iso) =>
     new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const tanggalPendek = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });

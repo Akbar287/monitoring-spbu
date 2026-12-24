@@ -40,7 +40,23 @@ class DetailRencanaPembelian extends Model
         'ms2',
         'delivery',
         'kode_detail',
+        'is_lanjut_bayar',
     ];
+
+    protected $attributes = ['is_lanjut_bayar' => true];
+
+    protected $casts = ['is_lanjut_bayar' => 'boolean'];
+
+    /** Produk yang masih dibeli; yang dibatalkan di tahap Pembayaran tidak ikut proses mana pun. */
+    public function scopeLanjut($query)
+    {
+        return $query->where('is_lanjut_bayar', true);
+    }
+
+    public function labelProduk(): string
+    {
+        return ($this->produk?->nama_produk ?? '-').($this->is_lanjut_bayar ? '' : ' (dibatalkan)');
+    }
 
     public function rencana_pembelian()
     {

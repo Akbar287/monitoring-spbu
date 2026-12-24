@@ -1,5 +1,7 @@
 import { useForm, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import AngkaInput from '../../Components/AngkaInput';
+import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Stok Taking — port 1:1 dari blok `stok-taking.create` custom.js:
@@ -23,10 +25,6 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
     const [canSubmit, setCanSubmit] = useState(false);
 
     const num = (v) => parseFloat(String(v ?? '').replace(/,/g, '')) || 0;
-    const fmtSelisih = (calc) =>
-        new Intl.NumberFormat('id-ID', { style: 'decimal', maximumFractionDigits: 6 })
-            .format(calc)
-            .replaceAll('.', ',');
 
     const jsonGet = (url, params) =>
         fetch(url + '?' + new URLSearchParams(params), {
@@ -43,7 +41,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
                     if (res.status == 200) {
                         if (res.data != null) {
                             setVolumeSebelumnya(res.data.stok);
-                            setVolumeSelisih(String(num(res.data.stok) - num(volumeNow)));
+                            setVolumeSelisih((num(res.data.stok) - num(volumeNow)).toFixed(6));
                             setCanSubmit(true);
                         } else {
                             setVolumeSebelumnya('Tidak ada Data');
@@ -67,7 +65,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
                         if (res.data != null) {
                             const calc = num(res.data.volume) - num(volSebelumnya);
                             setVolume(res.data.volume);
-                            setVolumeSelisih(fmtSelisih(calc));
+                            setVolumeSelisih(calc.toFixed(6));
                             setCanSubmit(true);
                         } else {
                             setVolume('Tidak ada Data');
@@ -86,11 +84,6 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
         setData('dombak_id', v);
         checkKonversiDombak(v, data.tinggi_dombak, volumeSebelumnya);
         checkVolumeDombak(v, volume);
-    };
-
-    const onTinggiChange = (e) => {
-        const v = e.target.value;
-        setData('tinggi_dombak', v);
     };
 
     const onTinggiBlur = () => {
@@ -117,7 +110,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
                     <option value="">— Silakan Pilih —</option>
                     {opts.map((o) => (
                         <option key={String(o.value)} value={String(o.value)}>
-                            {o.label}
+                            {rapikanTeks(o.label)}
                         </option>
                     ))}
                 </select>
@@ -130,7 +123,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
         <div className="form-group row align-items-center">
             <label className="col-md-4 col-form-label text-md-right text-muted">{label}</label>
             <div className="col-md-7">
-                <input type="text" readOnly className="form-control" value={value} />
+                <AngkaInput readOnly className="form-control" value={value} />
             </div>
         </div>
     );
@@ -187,13 +180,12 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
                                             Tinggi Dombak
                                         </label>
                                         <div className="col-md-7">
-                                            <input
+                                            <AngkaInput
                                                 id="tinggi_dombak"
-                                                type="text"
-                                                inputMode="decimal"
+                                                presisi
                                                 className={`form-control ${errors.tinggi_dombak ? 'is-invalid' : ''}`}
                                                 value={data.tinggi_dombak}
-                                                onChange={onTinggiChange}
+                                                onChange={(v) => setData('tinggi_dombak', v)}
                                                 onBlur={onTinggiBlur}
                                             />
                                             {errors.tinggi_dombak && (

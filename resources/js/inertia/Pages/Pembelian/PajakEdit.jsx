@@ -1,26 +1,26 @@
 import { useForm, usePage } from '@inertiajs/react';
+import AngkaInput from '../../Components/AngkaInput';
+import { angkaPolos } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Ubah pajak pembelian — port blok `pembelian.detail.edit_pajak` custom.js:
-// ketik PPN/PPH/PPBKB -> Total Amount = net + ppn + pph + ppbkb (live,
-// parseInt + format id-ID, paritas penuh). Server strip koma/titik sendiri.
-const pInt = (v) => parseInt(String(v ?? '').replaceAll(',', ''), 10) || 0;
-const fmt = (v) => new Intl.NumberFormat('id-ID', { style: 'decimal', maximumFractionDigits: 6 }).format(v);
+// ketik PPN/PPH/PPBKB -> Total Amount = net + ppn + pph + ppbkb (live). Server menghitung totalnya sendiri.
+const angka = (v) => parseFloat(String(v ?? '').replaceAll(',', '')) || 0;
 
 export default function PajakEdit({ title, breadcrumbs = [], backUrl, action, values }) {
     const { urls } = usePage().props;
     const { data, setData, put, processing, errors } = useForm({
-        net_price: values.net_price ?? '',
-        ppn: values.ppn ?? '',
-        pph: values.pph ?? '',
-        ppbkb: values.ppbkb ?? '',
-        total_amount: values.total_amount ?? '',
+        net_price: angkaPolos(values.net_price),
+        ppn: angkaPolos(values.ppn),
+        pph: angkaPolos(values.pph),
+        ppbkb: angkaPolos(values.ppbkb),
+        total_amount: angkaPolos(values.total_amount),
         metode_posting_pajak: values.metode_posting_pajak ?? 'hpp',
     });
 
     const recompute = (patch) => {
         const next = { ...data, ...patch };
-        next.total_amount = fmt(pInt(next.net_price) + pInt(next.ppn) + pInt(next.pph) + pInt(next.ppbkb));
+        next.total_amount = (angka(next.net_price) + angka(next.ppn) + angka(next.pph) + angka(next.ppbkb)).toFixed(6);
         setData(next);
     };
 
@@ -35,14 +35,12 @@ export default function PajakEdit({ title, breadcrumbs = [], backUrl, action, va
                 {label}
             </label>
             <div className="col-md-6">
-                <input
+                <AngkaInput
                     id={name}
-                    type="text"
-                    inputMode="decimal"
                     readOnly={readonly}
                     className={`form-control ${errors[name] ? 'is-invalid' : ''}`}
                     value={data[name]}
-                    onChange={(e) => recompute({ [name]: e.target.value })}
+                    onChange={(v) => recompute({ [name]: v })}
                 />
                 {errors[name] && <div className="invalid-feedback d-block">{errors[name]}</div>}
             </div>

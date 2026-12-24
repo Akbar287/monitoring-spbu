@@ -51,7 +51,7 @@ class HomeController extends Controller
             $data = Produk::select('produk.nama_produk', 'stok_inventory.stok')->where('is_aktif', 1)->join('stok_inventory', 'stok_inventory.produk_id', 'produk.produk_id')->get();
         }
         if ($request->type == 'how_many_stok_in_pertamina') {
-            $stok = DetailRencanaPembelian::where('delivery', false)
+            $stok = DetailRencanaPembelian::lanjut()->where('delivery', false)
                 ->whereDoesntHave('file_lo')
                 ->whereHas('rencana_pembelian.status_purchase', fn ($query) => $query->whereIn('nama_status', ['MS2', 'Pembayaran', 'Pengiriman']))
                 ->groupBy('produk_id')
@@ -164,8 +164,8 @@ class HomeController extends Controller
 
             return [
                 'tanggal' => $order->tanggal_pembelian,
-                'produk' => $order->detail_rencana_pembelian->pluck('produk.nama_produk')->filter()->unique()->implode(', '),
-                'total' => number_format($order->grand_total, 2, '.', ','),
+                'produk' => $order->detail_rencana_pembelian->where('is_lanjut_bayar', true)->pluck('produk.nama_produk')->filter()->unique()->implode(', '),
+                'total' => number_format($order->grand_total, 6, '.', ','),
                 'status' => $approved ? 'Siap Dikirim' : ($payments->isEmpty() ? 'Belum Dibayar' : 'Menunggu Konfirmasi'),
                 'approved' => $approved,
                 'url' => route('pembayaran.show', $order),
@@ -581,6 +581,7 @@ class HomeController extends Controller
                 ['label' => 'Email', 'value' => $member->email],
                 ['label' => 'No. HP', 'value' => $member->no_hp],
                 ['label' => 'No. WhatsApp', 'value' => $member->no_wa],
+                ['label' => 'Nama Kontak Darurat', 'value' => $member->nama_emergency],
                 ['label' => 'No. HP Darurat', 'value' => $member->no_hp_emergency],
                 ['label' => 'No. WhatsApp Darurat', 'value' => $member->no_wa_emergency],
                 ['label' => 'Username', 'value' => $user->username],
@@ -612,6 +613,7 @@ class HomeController extends Controller
                 'email' => $member->email,
                 'no_hp' => $member->no_hp,
                 'no_wa' => $member->no_wa,
+                'nama_emergency' => $member->nama_emergency,
                 'no_hp_emergency' => $member->no_hp_emergency,
                 'no_wa_emergency' => $member->no_wa_emergency,
                 'username' => $user->username,
@@ -628,10 +630,10 @@ class HomeController extends Controller
         }
 
         $darurat = ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'];
-        $request->validate(['no_hp_emergency' => $darurat, 'no_wa_emergency' => $darurat], [
+        $request->validate(['nama_emergency' => 'nullable|string|max:255', 'no_hp_emergency' => $darurat, 'no_wa_emergency' => $darurat], [
             'regex' => ':attribute hanya boleh berisi angka dan tanda + di awal.',
             'max' => ':attribute maksimal :max karakter.',
-        ], ['no_hp_emergency' => 'No. HP darurat', 'no_wa_emergency' => 'No. WhatsApp darurat']);
+        ], ['nama_emergency' => 'Nama kontak darurat', 'no_hp_emergency' => 'No. HP darurat', 'no_wa_emergency' => 'No. WhatsApp darurat']);
 
         if (Auth::user()->username == $request->username) {
             $request->validate([
@@ -670,7 +672,7 @@ class HomeController extends Controller
             'email' => $request->email,
             'no_hp' => $request->no_hp,
             'no_wa' => $request->no_wa,
-            ...$request->only(['no_hp_emergency', 'no_wa_emergency']),
+            ...$request->only(['nama_emergency', 'no_hp_emergency', 'no_wa_emergency']),
         ]);
 
         UserLogin::where('user_login_id', Auth::user()->user_login_id)->first()->update([

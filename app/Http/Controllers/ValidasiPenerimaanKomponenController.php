@@ -113,7 +113,7 @@ class ValidasiPenerimaanKomponenController extends Controller
             'fields' => [
                 ['name' => 'nama_validasi', 'label' => 'Nama Validasi', 'type' => 'text', 'value' => $komponen->nama_validasi, 'placeholder' => 'Contoh: Foto Segel Atas'],
                 ['name' => 'catatan', 'label' => 'Petunjuk', 'type' => 'textarea', 'value' => $komponen->catatan, 'hint' => 'Tampil di bawah nama saat petugas mengunggah foto.'],
-                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'number', 'value' => $komponen->urutan, 'col' => 'col-md-4'],
+                ['name' => 'urutan', 'label' => 'Urutan', 'type' => 'angka', 'desimal' => 0, 'value' => $komponen->urutan, 'col' => 'col-md-4'],
                 ['name' => 'wajib', 'label' => 'Sifat', 'type' => 'select', 'value' => $komponen->wajib ? '1' : '0', 'col' => 'col-md-4',
                     'options' => [['value' => '1', 'label' => 'Wajib'], ['value' => '0', 'label' => 'Opsional']],
                     'hint' => 'Foto wajib harus ada sebelum LO bisa diterima, termasuk LO yang sedang menunggu.'],

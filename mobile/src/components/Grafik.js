@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Defs, G, Line, LinearGradient as SvgGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
+import { useTata } from './Tata';
 import { radius, spacing, useTema, buatGaya } from '../theme';
 
 const PALET = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#a855f7', '#ec4899', '#84cc16'];
@@ -87,6 +88,7 @@ export function GrafikBatang({ judul, data = [], format, warna = 'indigo' }) {
 /** Grafik garis 12 bulan dengan area di bawahnya. */
 export function GrafikGaris({ judul, data = [], format, warna = 'indigo' }) {
     const { colors, aksen } = useTema();
+    const { tablet } = useTata();
     const [pilih, setPilih] = useState(null);
     const a = aksen[warna] || aksen.indigo;
 
@@ -111,7 +113,8 @@ export function GrafikGaris({ judul, data = [], format, warna = 'indigo' }) {
     return (
         <Bingkai judul={judul} kosong={data.length === 0 || semuaNol}
             keterangan={data[pilih] ? `${data[pilih].label}: ${nilaiPenuh(data[pilih].nilai, format)}` : 'Ketuk titik untuk melihat nilai penuh.'}>
-            <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+            {/* tablet: tinggi mengikuti lebar kartu supaya grafik mengisi ruangnya */}
+            <Svg width="100%" height={tablet ? undefined : H} style={tablet && { aspectRatio: W / H }} viewBox={`0 0 ${W} ${H}`}>
                 <Defs>
                     <SvgGradient id={isian} x1="0%" y1="0%" x2="0%" y2="100%">
                         <Stop offset="0%" stopColor={a.garis} stopOpacity={0.36} />

@@ -2,6 +2,7 @@ import RecordTable from '../../Components/RecordTable';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AppLayout from '../../Layouts/AppLayout';
+import TeksAngka from '../../Components/TeksAngka';
 
 // Halaman laporan keuangan generik (Buku Besar, Neraca Saldo, Laba Rugi, dst).
 // Props dari controller:
@@ -97,7 +98,7 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
                                         {summary.map((s) => (
                                             <div className="col-6 col-md-4 mb-2" key={s.label}>
                                                 <div className="text-muted small">{s.label}</div>
-                                                <div className="font-weight-bold">{s.value}</div>
+                                                <div className="font-weight-bold"><TeksAngka nilai={s.value} label={s.label} /></div>
                                             </div>
                                         ))}
                                     </div>
@@ -135,7 +136,7 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
                                                     <tr key={ri} className={isBold(row) ? 'font-weight-bold bg-light' : ''}>
                                                         {cellsOf(row).map((cell, ci) => (
                                                             <td key={ci} className={(t.alignRight || []).includes(ci) ? 'text-right' : ''}>
-                                                                {cell}
+                                                                <TeksAngka nilai={cell} label={t.columns[ci]} />
                                                             </td>
                                                         ))}
                                                     </tr>

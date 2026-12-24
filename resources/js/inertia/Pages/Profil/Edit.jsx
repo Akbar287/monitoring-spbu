@@ -79,6 +79,7 @@ export default function Edit({ title, avatar, action, backUrl, values }) {
                                                 {input('email', 'Email')}
                                                 {input('no_hp', 'No. HP')}
                                                 {input('no_wa', 'No. WhatsApp')}
+                                                {input('nama_emergency', 'Nama Kontak Darurat (opsional)')}
                                                 {input('no_hp_emergency', 'No. HP Darurat (opsional)', 'tel')}
                                                 {input('no_wa_emergency', 'No. WhatsApp Darurat (opsional)', 'tel')}
                                                 {input('username', 'Username')}

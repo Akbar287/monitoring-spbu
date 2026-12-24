@@ -160,6 +160,7 @@ class PostingKeuangan
             ->join('rencana_pembelian as r', 'r.rencana_pembelian_id', '=', 'pp.rencana_pembelian_id')
             ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('detail_rencana_pembelian as d')
                 ->whereColumn('d.rencana_pembelian_id', 'r.rencana_pembelian_id')
+                ->where('d.is_lanjut_bayar', true)
                 ->where('d.produk_id', $produkId))
             ->where('r.tanggal_pembelian', '<=', Carbon::parse($tanggal)->toDateString())
             ->orderByDesc('r.tanggal_pembelian')

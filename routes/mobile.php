@@ -158,6 +158,7 @@ Route::middleware(['auth:sanctum', 'permission'])->group(function () use ($crud)
         Route::post('pembayaran/{id}', [PembayaranController::class, 'store'])->name('mobile.procurement.pembayaran.store');
         Route::put('pembayaran/{id}/lanjut', [PembayaranController::class, 'lanjut'])->name('mobile.procurement.pembayaran.lanjut');
         Route::put('pembayaran/{id}/tolak', [PembayaranController::class, 'tolak'])->name('mobile.procurement.pembayaran.tolak');
+        Route::put('pembayaran/{id}/produk/{detail}', [PembayaranController::class, 'produk'])->whereUuid('detail')->name('mobile.procurement.pembayaran.produk');
         Route::put('pembayaran/{id}/{bayar}', [PembayaranController::class, 'update'])->name('mobile.procurement.pembayaran.update');
         Route::delete('pembayaran/{id}/{bayar}', [PembayaranController::class, 'destroy'])->name('mobile.procurement.pembayaran.destroy');
         Route::put('pembayaran/{id}/{bayar}/konfirmasi', [PembayaranController::class, 'konfirmasi'])->name('mobile.procurement.pembayaran.konfirmasi');

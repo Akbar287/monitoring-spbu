@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Pressable, Text, View } from 'react-native';
 import { IkonTimbul, Miniatur } from '../../components/Dimensi';
 import { Card, ErrorState, Halaman, Loading, Row, SectionTitle } from '../../components/ui';
+import { DuaPanel, Petak, useTata } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter } from '../../utils/format';
@@ -22,9 +23,13 @@ const MENU = [
     { key: 'Setoran', label: 'Setoran', ikon: 'cash-outline', warna: 'hijau', ket: 'Open → Closing → Setor bank' },
 ];
 
+/** Ukuran ubin menu di tablet. */
+const UBIN = { min: 195, maks: 5 };
+
 export default function PersediaanHomeScreen({ navigation }) {
     const { aksen, typography, styles } = useTema(gaya);
     const { user } = useAuth();
+    const { tablet, ubin } = useTata(true);
     const ringkasan = boleh(user, 'persediaan/ringkasan');
     const { data, memuat, menyegarkan, error, segarkan, muatUlang } = useMuat(
         useCallback(() => ringkasan ? Persediaan.ringkasan() : {}, [ringkasan])
@@ -33,7 +38,7 @@ export default function PersediaanHomeScreen({ navigation }) {
     useFocusEffect(useCallback(() => { muatUlang({ segarkan: true }); }, [muatUlang]));
 
     const bungkus = (isi) => (
-        <Halaman judul="Manajemen Persediaan" subjudul={data?.spbu} warna="teal" kembali={false}
+        <Halaman judul="Manajemen Persediaan" subjudul={data?.spbu} warna="teal" kembali={false} lebar
             onRefresh={segarkan} refreshing={menyegarkan}>
             {isi}
         </Halaman>
@@ -46,17 +51,23 @@ export default function PersediaanHomeScreen({ navigation }) {
             {ringkasan && memuat && !data && <Loading />}
             {ringkasan && error && !data && <ErrorState pesan={error.message} onCoba={muatUlang} />}
             {ringkasan && data && <Card gradien="teal">
-                <View style={styles.baris}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={styles.labelTerang}>Total stok tercatat</Text>
-                        <Text style={styles.angkaBesar} adjustsFontSizeToFit numberOfLines={1}>{liter(data?.total_stok)}</Text>
-                    </View>
-                    <Miniatur jenis="tangki" style={{ width: '32%', maxWidth: 128 }} />
-                </View>
-                <View style={styles.pemisahTerang} />
-                <Row terang label="Menunggu konfirmasi" value={`${antre.total ?? 0} dokumen`} />
-                <Row terang label="Losses hari ini" value={`− ${liter(data?.losses_hari_ini?.kurang)}`} />
-                <Row terang label="Profit hari ini" value={`+ ${liter(data?.losses_hari_ini?.lebih)}`} />
+                <DuaPanel
+                    kiri={<>
+                        <View style={styles.baris}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.labelTerang}>Total stok tercatat</Text>
+                                <Text style={styles.angkaBesar} adjustsFontSizeToFit numberOfLines={1}>{liter(data?.total_stok)}</Text>
+                            </View>
+                            <Miniatur jenis="tangki" style={{ width: '32%', maxWidth: 128 }} />
+                        </View>
+                        {!tablet && <View style={styles.pemisahTerang} />}
+                    </>}
+                    kanan={<>
+                        <Row terang label="Menunggu konfirmasi" value={`${antre.total ?? 0} dokumen`} />
+                        <Row terang label="Losses hari ini" value={`− ${liter(data?.losses_hari_ini?.kurang)}`} />
+                        <Row terang label="Profit hari ini" value={`+ ${liter(data?.losses_hari_ini?.lebih)}`} />
+                    </>}
+                />
             </Card>}
 
             <SectionTitle>Operasional</SectionTitle>
@@ -70,7 +81,7 @@ export default function PersediaanHomeScreen({ navigation }) {
                     return (
                         <Pressable
                             key={m.key}
-                            style={({ pressed }) => [styles.tile, { borderColor: a.solid + '20' }, pressed && ditekan]}
+                            style={({ pressed }) => [styles.tile, ubin(UBIN), { borderColor: a.solid + '20' }, pressed && ditekan]}
                             onPress={() => navigation.navigate(m.key)}
                         >
                             <IkonTimbul nama={m.ikon} warna={m.warna} />
@@ -87,7 +98,7 @@ export default function PersediaanHomeScreen({ navigation }) {
             </View>
 
             {ringkasan && data && <SectionTitle>Saldo per produk</SectionTitle>}
-            {ringkasan && (data?.stok || []).map((s) => (
+            <Petak maks={3} rapat>{ringkasan && (data?.stok || []).map((s) => (
                 <Card key={s.produk_id} tone={Number(s.stok) > 0 ? 'teal' : 'abu'}>
                     <View style={styles.baris}>
                         <Text style={typography.heading}>{s.produk}</Text>
@@ -97,7 +108,7 @@ export default function PersediaanHomeScreen({ navigation }) {
                         ? <Text style={typography.caption}>Belum ada dombak terhubung.</Text>
                         : s.dombak.map((d) => <Row key={d.dombak} label={d.dombak} value={liter(d.stok)} />)}
                 </Card>
-            ))}
+            ))}</Petak>
         </>
     );
 }

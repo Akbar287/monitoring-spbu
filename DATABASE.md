@@ -75,7 +75,7 @@ Format: `kolom` — keterangan. FK ditandai `→ tabel`.
 **`status_member`** — `status_member_id` PK · `nama_status(32)` · `keterangan`
 
 **`member`** — pegawai.
-`member_id` PK · `ktp_id` → ktp · `status_member_id` → status_member · `email` unique · `no_hp(16)` · `no_wa(16)` · `no_hp_emergency(16)` · `no_wa_emergency(16)` · `avatar(128)` (nama file di `storage/app/public/profile_img/`) · `bergabung_sejak` · timestamps · softDeletes
+`member_id` PK · `ktp_id` → ktp · `status_member_id` → status_member · `email` unique · `no_hp(16)` · `no_wa(16)` · `nama_emergency(255)` · `no_hp_emergency(16)` · `no_wa_emergency(16)` · `avatar(128)` (nama file di `storage/app/public/profile_img/`) · `bergabung_sejak` · timestamps · softDeletes
 
 **`userlogin`** — kredensial (model auth guard `web`).
 `user_login_id` PK · `member_id` → member · `username(32)` · `password(255)` hashed · `is_aktif` · `access_token` · `access` · `last_login` · timestamps · softDeletes
@@ -159,7 +159,7 @@ Bukti kehadiran (semua → penjadwalan, cascade):
 **`rencana_pembelian`** — dokumen pengadaan (bergerak melewati semua status di atas).
 `rencana_pembelian_id` PK · `status_purchase_id` → status_purchase · `spbu_id` → spbu · `member_id` → member · `pembelian_id` nullable *(tanpa FK)* · `kode_pembelian(32)` · `tanggal_pembelian` · `grand_total` · `keterangan` · `is_confirmation` · `is_denied` · `keterangan_denied` · timestamps
 
-**`detail_rencana_pembelian`** — `detail_rencana_pembelian_id` PK · `rencana_pembelian_id` → rencana_pembelian · `produk_id` → produk · `jumlah` · `satuan_jumlah(16)` · `rit` decimal(6,2) · `harga` · `total_harga` · `is_confirmation` · `ms2` bool · `delivery` bool · timestamps
+**`detail_rencana_pembelian`** — `detail_rencana_pembelian_id` PK · `rencana_pembelian_id` → rencana_pembelian · `produk_id` → produk · `jumlah` · `satuan_jumlah(16)` · `rit` decimal(6,2) · `harga` · `total_harga` · `is_confirmation` · `ms2` bool · `delivery` bool · `is_lanjut_bayar` bool default true (false = dibatalkan di tahap Pembayaran; tidak ditagih, tidak dikirim, alokasi Kitir dilepas) · timestamps
 
 **`pajak_pembelian`** — rincian faktur; **memicu jurnal pengakuan persediaan + utang**.
 `pajak_pembelian_id` PK · `rencana_pembelian_id` → rencana_pembelian · `pajak_pembelian_lib_id` → pajak_pembelian_lib · `net_price` · `ppn` · `ppbkb` · `pph` · `total_amount` (double 16,6) · `metode_posting_pajak(16)` default `'hpp'` (`hpp` | `terpisah`) · timestamps

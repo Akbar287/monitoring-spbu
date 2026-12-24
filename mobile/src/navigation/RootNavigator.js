@@ -1,4 +1,5 @@
-import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -65,6 +66,8 @@ import JurnalDetailScreen from '../screens/financial/JurnalDetailScreen';
 import CoaScreen from '../screens/financial/CoaScreen';
 import { OpsiProvider } from '../master/OpsiContext';
 import { IkonTimbul } from '../components/Dimensi';
+import { useTata } from '../components/Tata';
+import { LEBAR_REL } from '../utils/tata';
 import { useTema, buatGaya } from '../theme';
 
 const Tab = createBottomTabNavigator();
@@ -187,7 +190,24 @@ function TabUtama({ tab, profil }) {
     const insets = useSafeAreaInsets();
     const { width } = useWindowDimensions();
     const lebarTab = width / (Object.values(tab).filter(Boolean).length + 1);
-    const sempit = lebarTab < 73;
+    const { tablet } = useTata();
+    const sempit = !tablet && lebarTab < 73;
+
+    // Tablet: tab bar bawah diganti rel di sisi kiri. Latarnya gelap supaya jam
+    // dan baterai (ikon status bar putih) tetap terbaca di atas rel.
+    const rel = tablet && {
+        tabBarPosition: 'left',
+        tabBarVariant: 'material',
+        tabBarHideOnKeyboard: false,
+        tabBarActiveTintColor: '#fff',
+        tabBarInactiveTintColor: colors.atasGradienRedup,
+        tabBarActiveBackgroundColor: '#FFFFFF24',
+        tabBarBackground: () => (
+            <LinearGradient colors={aksen.indigo.header} style={StyleSheet.absoluteFill} />
+        ),
+        tabBarStyle: { width: LEBAR_REL + insets.left, paddingStart: 6 + insets.left, paddingEnd: 6, borderRightWidth: 0 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 4 },
+    };
 
     return (
         <Tab.Navigator
@@ -214,6 +234,7 @@ function TabUtama({ tab, profil }) {
                     return focused ? <IkonTimbul nama={ikon} warna={warna} ukuran={32} />
                         : <Ionicons name={ikon + '-outline'} size={22} color={color} />;
                 },
+                ...rel,
             })}
         >
             {tab.beranda && <Tab.Screen name="BerandaTab" component={BerandaStack} options={{ title: 'Beranda' }} />}
@@ -221,7 +242,7 @@ function TabUtama({ tab, profil }) {
                 <Tab.Screen name="JadwalTab" component={JadwalStack} options={{ title: 'Jadwal' }} />
             )}
             {tab.procurement && (
-                <Tab.Screen name="ProcurementTab" component={ProcurementStack} options={{ title: 'Procurement', tabBarLabel: lebarTab < 60 ? 'Beli' : sempit ? 'Pengadaan' : 'Procurement' }} />
+                <Tab.Screen name="ProcurementTab" component={ProcurementStack} options={{ title: 'Procurement', tabBarLabel: !tablet && lebarTab < 60 ? 'Beli' : sempit ? 'Pengadaan' : 'Procurement' }} />
             )}
             {tab.persediaan && (
                 <Tab.Screen name="PersediaanTab" component={PersediaanStack} options={{ title: 'Persediaan', tabBarLabel: sempit ? 'Stok' : 'Persediaan' }} />

@@ -60,7 +60,7 @@ class SetupController extends Controller
                 ['name' => 'nama_spbu', 'label' => 'Nama SPBU', 'type' => 'text', 'value' => $spbu?->nama_spbu],
                 ['name' => 'nomor_spbu', 'label' => 'Nomor SPBU', 'type' => 'text', 'value' => $spbu?->nomor_spbu],
                 ['name' => 'tanggal_pendirian', 'label' => 'Tanggal Pendirian', 'type' => 'date', 'value' => $spbu?->tanggal_pendirian],
-                ['name' => 'luas_lahan', 'label' => 'Luas Lahan', 'type' => 'text', 'value' => $spbu?->luas_lahan, 'col' => 'col-md-6'],
+                ['name' => 'luas_lahan', 'label' => 'Luas Lahan', 'type' => 'angka', 'presisi' => true, 'value' => $spbu?->luas_lahan, 'col' => 'col-md-6'],
                 ['name' => 'satuan_luas', 'label' => 'Satuan Luas', 'type' => 'text', 'value' => $spbu?->satuan_luas, 'col' => 'col-md-6'],
                 ['name' => 'alamat', 'label' => 'Alamat', 'type' => 'textarea', 'value' => $spbu?->alamat],
                 [

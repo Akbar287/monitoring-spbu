@@ -1,6 +1,7 @@
 import RecordTable from '../../Components/RecordTable';
 import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
+import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Detail Open Penjualan — port show.blade.php.
@@ -16,7 +17,7 @@ export default function OpenShow({ title, breadcrumbs = [], backUrl, info, pj = 
         <div className="form-group row align-items-center justify-content-center">
             <label className="col-md-4 col-form-label text-md-right">{label}</label>
             <div className="col-md-6">
-                <input type={type} readOnly className="form-control" value={value ?? ''} />
+                <input type={type} readOnly className="form-control" value={rapikanTeks(value) ?? ''} />
             </div>
         </div>
     );

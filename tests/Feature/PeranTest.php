@@ -76,9 +76,26 @@ class PeranTest extends TestCase
             $user = $this->pengguna($nama);
             $this->actingAs($user);
             $this->assertSame($nama === 'Administrasi', Peran::administrasi());
-            $this->assertSame($nama === 'Direktur', Peran::topManajemen());
             $this->assertSame(in_array($nama, ['Administrasi', Peran::MANAJER], true), KualitasMinyakAkses::menyetujui($user));
             $this->assertSame(in_array($nama, ['Super Admin', 'Administrasi', Peran::MANAJER, 'Direktur'], true), Akses::penuh($user->member));
         }
+    }
+
+    public function test_kewenangan_konfirmasi_admin_dan_top(): void
+    {
+        $admin = ['Administrasi', 'Direktur', 'Manajer / Penanggung Jawab Operasional SPBU/ Pengawas', 'Supervisor', 'Super Admin'];
+        $top = ['Komisaris', 'Super Admin', 'Direktur Utama'];
+        foreach ([...Peran::MANAJEMEN, 'Operator', 'Keamanan', 'Kebersihan', 'Teknisi', null] as $nama) {
+            $this->actingAs($this->pengguna($nama));
+            $this->assertSame(in_array($nama, $admin, true), Peran::konfirmasiAdmin(), "Admin: $nama");
+            $this->assertSame(in_array($nama, $top, true), Peran::konfirmasiTop(), "Top: $nama");
+        }
+
+        // Rangkap jabatan: urutan jabatan tidak memengaruhi kewenangan.
+        $rangkap = $this->pengguna('Operator');
+        $rangkap->member->jabatan->push($this->pengguna('Komisaris')->member->jabatan->first());
+        $this->actingAs($rangkap);
+        $this->assertTrue(Peran::konfirmasiTop());
+        $this->assertFalse(Peran::konfirmasiAdmin());
     }
 }

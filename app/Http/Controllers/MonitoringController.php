@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Support\Peran;
+use App\Support\Persediaan;
+use App\Support\Uang;
 use App\Models\DokumenStok;
 use App\Models\Dombak;
 use App\Models\JamKerja;
@@ -197,59 +199,56 @@ class MonitoringController extends Controller
     public function update(Request $request, StokInventory $stok)
     {
         $request->validate([
-            'stok' => ['required'],
-            'produk_id' => ['required']
-        ]);
+            'produk_id' => ['required'],
+            'dombak_id' => ['required', 'array'],
+            'dombak_id.*' => ['required', 'distinct', 'exists:dombak,dombak_id'],
+            'stok' => ['required', 'array', 'size:' . count((array) $request->dombak_id)],
+            'stok.*' => ['required', 'numeric', 'min:0'],
+        ], [], ['stok.*' => 'stok']);
 
-        for ($i = 0; $i < count($request->stok); $i++) {
-            if ($request->stok[$i] == 0) {
-                if ($stok->stok_inventory_dombak()->where('dombak_id', $request->dombak_id[$i])->count() > 0) {
-                    $stok->stok_inventory_dombak()->where('dombak_id', $request->dombak_id[$i])->delete();
+        DB::transaction(function () use ($request, $stok) {
+            $type = Persediaan::tipe('Commit Change From User');
+            [$jamKerja, $tanggal] = $this->shiftSekarang();
+
+            foreach ($request->dombak_id as $i => $dombakId) {
+                $akhir = Uang::of($request->stok[$i]);
+                $kosong = Uang::nol($akhir);
+                $relasi = $stok->stok_inventory_dombak()->where('dombak_id', $dombakId);
+                $baris = $relasi->first();
+                if (is_null($baris) && $kosong) {
+                    continue;
                 }
-            }
-        }
+                $awal = Uang::of($baris?->stok);
 
-        $totalStok = 0;
-        for ($i = 0; $i < count($request->stok); $i++) {
-            if ($request->stok[$i] > 0) {
-                $totalStok = $totalStok + $request->stok[$i];
-            }
-        }
-        $awal = $stok->stok;
-        $type = TypeDokumenStok::where('type_movement', 'Commit Change From User')->first();
-        $jamKerja = JamKerja::first();
-
-        $stok->update($this->stokInventoryData($totalStok));
-
-        for ($i = 0; $i < count($request->stok); $i++) {
-            if ($request->stok[$i] > 0) {
-                if ($stok->stok_inventory_dombak()->where('dombak_id', $request->dombak_id[$i])->count() > 0) {
-                    $stok->stok_inventory_dombak()->where('dombak_id', $request->dombak_id[$i])->update(['stok' => $request->stok[$i]]);
-                } else {
-                    if (is_null($stok->stok_inventory_dombak()->where('dombak_id', $request->dombak_id[$i])->where('stok', $request->stok[$i])->first())) {
-                        $stok->stok_inventory_dombak()->create([
-                            'dombak_id' => $request->dombak_id[$i],
-                            'stok' => $request->stok[$i]
-                        ]);
+                // Hanya dombak yang berubah yang dicatat, dari saldo dombak itu sendiri.
+                if (Uang::bandingkan($awal, $akhir) !== 0) {
+                    if (is_null($baris)) {
+                        $stok->stok_inventory_dombak()->create(['dombak_id' => $dombakId, 'stok' => $awal]);
                     }
+                    Persediaan::terapkan(Persediaan::dokumen($type, $stok, Auth::user()->member_id, $dombakId, $jamKerja->jam_kerja_id, $tanggal, $awal, $akhir));
                 }
-
-                $tgl = date('Y-m-d H:i:s');
-                if (is_null($stok->dokumen_stok()->where('member_id', Auth::user()->member_id)->where('jam_kerja_id', $jamKerja->jam_kerja_id)->where('type_dokumen_stok_id', $type->type_dokumen_stok_id)->where('dombak_id', $request->dombak_id[$i])->where('tanggal', $tgl)->where('stok_awal', $awal)->where('stok_akhir', $request->stok[$i])->where('is_confirmation', 1)->first()));
-                $stok->dokumen_stok()->create([
-                    'member_id' => Auth::user()->member_id,
-                    'jam_kerja_id' => $jamKerja->jam_kerja_id,
-                    'type_dokumen_stok_id' => $type->type_dokumen_stok_id,
-                    'dombak_id' => $request->dombak_id[$i],
-                    'tanggal' => $tgl,
-                    'stok_awal' => $awal,
-                    'stok_akhir' => $request->stok[$i],
-                    'is_confirmation' => 1
-                ]);
+                if ($kosong) {
+                    $stok->stok_inventory_dombak()->where('dombak_id', $dombakId)->delete();
+                }
             }
-        }
+
+            Persediaan::sinkronkanTotal($stok->fresh());
+        });
 
         return redirect('/stok/monitoring/' . $stok->stok_inventory_id)->with('msg', '<div class="alert alert-success alert-dismissible fade show" role="alert"><strong>Sukses!</strong> Data Stok Inventory sudah diubah.<button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button></div>');
+    }
+
+    /** Shift yang sedang berjalan beserta tanggalnya; dini hari masih milik shift malam kemarin. */
+    private function shiftSekarang(): array
+    {
+        $jam = now()->format('H:i:s');
+        $shifts = JamKerja::orderBy('urutan')->get();
+        $shift = $shifts->first(fn ($s) => $s->jam_datang_in < $s->jam_pulang_out
+            ? $jam >= $s->jam_datang_in && $jam < $s->jam_pulang_out
+            : $jam >= $s->jam_datang_in || $jam < $s->jam_pulang_out) ?? $shifts->firstOrFail();
+        $malam = $shift->jam_datang_in > $shift->jam_pulang_out && $jam < $shift->jam_pulang_out;
+
+        return [$shift, now()->subDays($malam ? 1 : 0)->toDateString()];
     }
 
     /**

@@ -56,6 +56,31 @@ class NomorDaruratTest extends TestCase
         $this->assertSame([null, '+62814'], $this->darurat());
     }
 
+    public function test_nama_darurat_di_profil_dan_api(): void
+    {
+        $inertia = ['X-Inertia' => 'true', 'X-Inertia-Version' => (new HandleInertiaRequests)->version(Request::create('/'))];
+        $nama = fn () => $this->member->fresh()->nama_emergency;
+        $web = $this->ktp + ['email' => 'a@example.test', 'no_hp' => '0812', 'no_wa' => '0812', 'username' => 'contoh'];
+        $this->post(route('profil.store'), $web + ['nama_emergency' => 'Ibu'])->assertSessionHasNoErrors();
+        $this->get(route('profil'), $inertia)->assertJsonFragment(['label' => 'Nama Kontak Darurat', 'value' => 'Ibu']);
+        $this->get(route('profil.edit'), $inertia)->assertJsonPath('props.values.nama_emergency', 'Ibu');
+
+        $this->actingAs($this->member->user_login()->sole()); // permintaan baru memuat ulang data pegawai
+        $this->getJson('/api/v1/profil')->assertJsonPath('data.nama_emergency', 'Ibu');
+        $this->putJson('/api/v1/profil', ['email' => 'a@example.test', 'nama_emergency' => 'Ayah'])->assertOk()->assertJsonPath('data.nama_emergency', 'Ayah');
+
+        // Aplikasi lama tidak mengirim nama darurat; nilainya tidak boleh hilang.
+        $master = $this->ktp + ['status_member_id' => $this->member->status_member_id, 'bergabung_sejak' => '2024-08-12', 'is_aktif' => true, 'email' => 'a@example.test', 'username' => 'contoh'];
+        $url = '/api/v1/master/member/'.$this->member->getKey();
+        $this->putJson($url, $master)->assertOk()->assertJsonPath('data.nama_emergency', 'Ayah');
+        $this->putJson($url, $master + ['nama_emergency' => str_repeat('a', 256)])->assertUnprocessable();
+        $this->assertSame('Ayah', $nama());
+        $this->putJson($url, $master + ['nama_emergency' => null])->assertOk();
+        $this->assertNull($nama());
+        $baru = ['email' => 'b@example.test', 'username' => 'baru', 'password' => 'Sandi-Uji-012', 'nama_emergency' => 'Paman'] + $master;
+        $this->postJson('/api/v1/master/member', $baru)->assertCreated()->assertJsonPath('data.nama_emergency', 'Paman');
+    }
+
     public function test_profil_mobile(): void
     {
         $this->getJson('/api/v1/profil')->assertOk()->assertJsonPath('data.no_hp_emergency', '0813')->assertJsonPath('data.no_wa_emergency', null);

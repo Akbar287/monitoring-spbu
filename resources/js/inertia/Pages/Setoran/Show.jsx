@@ -1,6 +1,7 @@
 import RecordTable from '../../Components/RecordTable';
 import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
+import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Detail setoran generik — dipakai tahap Penitipan / Closing / Setoran Bank.
@@ -45,7 +46,7 @@ function ActionButton({ a }) {
 }
 
 export default function Show({ title, breadcrumbs = [], backUrl, notice, info = [], pj = [], standMeters = [], actions = [] }) {
-    const { urls } = usePage().props;
+    const { urls, errors = {} } = usePage().props;
 
     const infoRow = (f, i) => (
         <div className="form-group row align-items-center justify-content-center" key={i}>
@@ -56,10 +57,10 @@ export default function Show({ title, breadcrumbs = [], backUrl, notice, info = 
                         <div className="input-group-prepend">
                             <span className="input-group-text">{f.prefix}</span>
                         </div>
-                        <input type={f.type || 'text'} readOnly className="form-control" value={f.value ?? ''} />
+                        <input type={f.type || 'text'} readOnly className="form-control" value={rapikanTeks(f.value) ?? ''} />
                     </div>
                 ) : (
-                    <input type={f.type || 'text'} readOnly className="form-control" value={f.value ?? ''} />
+                    <input type={f.type || 'text'} readOnly className="form-control" value={rapikanTeks(f.value) ?? ''} />
                 )}
             </div>
         </div>
@@ -83,6 +84,9 @@ export default function Show({ title, breadcrumbs = [], backUrl, notice, info = 
             </div>
 
             <div className="section-body">
+                {Object.entries(errors).map(([key, message]) => (
+                    <div className="alert alert-danger" key={key}>{message}</div>
+                ))}
                 <div className="row justify-content-center">
                     <div className="col-md-12">
                         <div className="card">

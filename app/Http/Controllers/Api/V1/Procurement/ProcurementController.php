@@ -113,7 +113,7 @@ class ProcurementController extends Controller
      */
     public static function hitungUlang(RencanaPembelian $rencana, bool $perbaruiPajak = true): string
     {
-        $grandTotal = Uang::jumlah($rencana->detail_rencana_pembelian()->get(), 'total_harga');
+        $grandTotal = Uang::jumlah($rencana->detail_rencana_pembelian()->lanjut()->get(), 'total_harga');
         $rencana->update(['grand_total' => $grandTotal]);
 
         if ($perbaruiPajak) {
@@ -221,6 +221,7 @@ class ProcurementController extends Controller
             'kitir_produk_id' => $d->kitir_produk_id,
             'tanggal_kitir' => $d->kitir_produk?->kitir?->tanggal,
             'delivery' => self::bool($d->delivery),
+            'is_lanjut_bayar' => $d->is_lanjut_bayar,
         ];
     }
 
@@ -249,6 +250,7 @@ class ProcurementController extends Controller
         }
 
         $detail = $r->detail_rencana_pembelian()->get();
+        $lanjut = $detail->where('is_lanjut_bayar', true);
 
         return array_merge($data, [
             'spbu' => optional($r->spbu()->first())->nama_spbu,
@@ -257,9 +259,9 @@ class ProcurementController extends Controller
             'keterangan_denied' => $r->keterangan_denied,
             'detail' => $detail->map(fn ($d) => self::detailArray($d))->values()->all(),
             'kalkulasi' => [
-                'jumlah_baris' => $detail->count(),
-                'total_kuantitas' => Uang::jumlah($detail, 'jumlah'),
-                'total_rit' => Uang::jumlah($detail, 'rit'),
+                'jumlah_baris' => $lanjut->count(),
+                'total_kuantitas' => Uang::jumlah($lanjut, 'jumlah'),
+                'total_rit' => Uang::jumlah($lanjut, 'rit'),
                 'grand_total' => Uang::of($r->grand_total),
             ],
             'pajak' => self::pajakArray($r),

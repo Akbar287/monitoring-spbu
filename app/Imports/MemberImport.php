@@ -21,17 +21,17 @@ final class MemberImport
 {
     public const MAX_ROWS = 100;
 
-    private const COLUMNS = [
+    public const COLUMNS = [
         'nik' => 'NIK', 'nama' => 'Nama sesuai KTP', 'tempat_lahir' => 'Tempat lahir',
         'tanggal_lahir' => 'Tanggal lahir', 'jenis_kelamin' => 'Jenis kelamin', 'verified' => 'Verifikasi KTP',
         'bergabung_sejak' => 'Bergabung sejak', 'email' => 'Email', 'no_hp' => 'Nomor HP',
-        'no_wa' => 'Nomor WhatsApp', 'no_hp_emergency' => 'Nomor HP darurat',
+        'no_wa' => 'Nomor WhatsApp', 'nama_emergency' => 'Nama kontak darurat', 'no_hp_emergency' => 'Nomor HP darurat',
         'no_wa_emergency' => 'Nomor WhatsApp darurat', 'status' => 'Status member', 'username' => 'Username',
         'password' => 'Kata sandi awal', 'is_aktif' => 'Status akun',
     ];
 
-    /** Belum ada di template lama; file yang sudah telanjur diisi tetap diterima. */
-    private const KOLOM_BARU = ['no_hp_emergency', 'no_wa_emergency'];
+    /** Kolom yang belum ada di tiap versi template; file lama yang sudah telanjur diisi tetap diterima. */
+    private const KOLOM_BARU = [[], ['nama_emergency'], ['nama_emergency', 'no_hp_emergency', 'no_wa_emergency']];
 
     public static function maxKb(): int
     {
@@ -97,6 +97,7 @@ final class MemberImport
                     'bergabung_sejak' => $data['bergabung_sejak'], 'email' => $data['email'],
                     'no_hp' => $data['no_hp'] === '' ? null : $data['no_hp'],
                     'no_wa' => $data['no_wa'] === '' ? null : $data['no_wa'],
+                    'nama_emergency' => ($data['nama_emergency'] ?? '') === '' ? null : $data['nama_emergency'],
                     'no_hp_emergency' => ($data['no_hp_emergency'] ?? '') === '' ? null : $data['no_hp_emergency'],
                     'no_wa_emergency' => ($data['no_wa_emergency'] ?? '') === '' ? null : $data['no_wa_emergency'],
                     'avatar' => 'default.png',
@@ -124,6 +125,7 @@ final class MemberImport
             'email' => 'required|email|max:255',
             'no_hp' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
+            'nama_emergency' => 'nullable|max:255',
             'no_hp_emergency' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa_emergency' => ['nullable', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'username' => 'required|max:32',
@@ -156,12 +158,10 @@ final class MemberImport
             $reader = new Xlsx();
             $book = $reader->setReadDataOnly(true)->setReadEmptyCells(false)->setLoadSheetsOnly('Pegawai')->load($path);
             $sheet = $book->getSheetByName('Pegawai');
-            $judul = $sheet ? array_values(array_filter($sheet->rangeToArray('A1:P1', null, false, false)[0], fn ($v) => $v !== null)) : [];
-            $kolom = self::COLUMNS;
-            if ($judul !== array_values($kolom)) {
-                $kolom = array_diff_key($kolom, array_flip(self::KOLOM_BARU));
-            }
-            if ($judul !== array_values($kolom)) {
+            $judul = $sheet ? array_values(array_filter($sheet->rangeToArray('A1:'.Coordinate::stringFromColumnIndex(count(self::COLUMNS)).'1', null, false, false)[0], fn ($v) => $v !== null)) : [];
+            $kolom = collect(self::KOLOM_BARU)->map(fn ($belumAda) => array_diff_key(self::COLUMNS, array_flip($belumAda)))
+                ->first(fn ($versi) => $judul === array_values($versi));
+            if (! $kolom) {
                 $this->invalid('Gunakan lembar Pegawai dengan judul dan urutan kolom sesuai template.');
             }
             $akhir = Coordinate::stringFromColumnIndex(count($kolom));

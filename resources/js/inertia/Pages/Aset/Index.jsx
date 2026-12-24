@@ -19,7 +19,7 @@ const fields = [
     ['tanggal_digunakan', 'Tanggal digunakan'], ['keterangan', 'Keterangan'],
 ];
 const quantity = new Intl.NumberFormat('id-ID');
-const price = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 6 });
+const price = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0, roundingMode: 'trunc' });
 const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function Asset({ item }) {

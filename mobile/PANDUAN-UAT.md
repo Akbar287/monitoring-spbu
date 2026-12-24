@@ -108,6 +108,33 @@ boleh punya lebih dari satu jabatan; cukup salah satunya masuk daftar di atas.
 4. Tutup dan buka kembali aplikasi. Pastikan pilihan tersimpan. Ulangi dengan **Terang**.
 5. Kembali ke **Sistem**, ubah tampilan perangkat, dan periksa perubahan saat kembali ke aplikasi.
 
+## Pengujian isian angka
+
+1. Buka **Pengadaan → Pembayaran**, buat pembayaran baru, dan ketik `1500000` pada **Total Setoran**. Pastikan tampil `1.500.000`.
+2. Sisipkan dan hapus angka di tengah. Pastikan kursor tetap di tempatnya dan titik ribuan menyesuaikan.
+3. Ketik `1250,5`. Pastikan tampil `1.250,5` dan desimalnya tidak hilang.
+4. Buka **Ubah Pajak Pembelian**. Pastikan nominal tampil tanpa angka di belakang koma. Ketuk isiannya: desimalnya muncul bila nilainya memang punya desimal.
+5. Simpan tanpa mengubah apa pun. Pastikan total di halaman detail tidak berubah.
+6. Pastikan persen pajak, suhu, density, dan tinggi tetap menampilkan desimal, misalnya `0,25`.
+7. Pastikan No. HP, NIK, dan nomor rekening tidak diberi titik ribuan.
+8. Buka daftar dan detail Pembelian, Pembayaran, dan Monitoring Stok. Pastikan nominal dan liter tidak lagi menampilkan 6 angka di belakang koma.
+9. Buka Jadwal, Setoran, Laporan, Buku Besar, dan Jurnal Umum. Pastikan saringan awalnya tanggal 1 sampai tanggal terakhir bulan ini.
+
+## Pengujian tablet
+
+Tata letak tablet aktif bila sisi terpendek layar minimal 600 dp. Ponsel, termasuk saat dimiringkan, tetap memakai tata letak ponsel.
+
+1. Buka aplikasi di tablet. Pastikan menu utama berada di sisi kiri dan semua labelnya terbaca.
+2. Buka Setoran, Pegawai, dan Jadwal. Pastikan kartu tersusun lebih dari satu kolom bila layarnya cukup lebar. Tablet 7 inci tegak tetap satu kolom.
+3. Buka detail Pembayaran dan Pengiriman. Pastikan rincian tampil dalam dua panel dan tidak ada nominal atau status yang terpotong.
+4. Buka formulir Pegawai. Isi beberapa kolom, putar tablet, dan pastikan isian tidak hilang.
+5. Buka satu pilihan, misalnya Jenis Kelamin. Pastikan dialog muncul di tengah dan tertutup saat area luarnya diketuk.
+6. Ulangi dengan tema **Gelap** dan dengan keyboard terbuka.
+7. Di iPad, coba Split View bila tersedia. Pada lebar sempit aplikasi kembali ke tata letak ponsel.
+8. Buka aplikasi di ponsel dan pastikan tampilannya sama seperti versi sebelumnya.
+
+Sebagian tablet Android lama tetap tegak saat diputar. Itu sesuai pengaturan aplikasi.
+
 ## Catatan tampilan: Android edge-to-edge
 
 Aplikasi digambar sampai ke belakang bilah sistem (`navigationBarColor`
@@ -195,9 +222,10 @@ Gunakan akun dan dokumen uji. Periksa izin di tab Mobile pada Konfigurasi → Ro
 
 1. Tambahkan alokasi subsidi di Kitir. Coba rencanakan melebihi sisa, kemudian simpan volume yang valid. Uji produk nonsubsidi tanpa Kitir.
 2. Setujui rencana. Pilih shift setiap produk di MS2, buat kode SMS, lalu lanjutkan ke pembayaran.
-3. Gunakan akun Administrasi dan Top Manajemen untuk mengonfirmasi pembayaran. Periksa antrean pengiriman setelah konfirmasi kedua.
-4. Bagi produk ke truk. Unggah LO per muatan. Pastikan pengiriman belum bisa diselesaikan sebelum kedua konfirmasi.
-5. Pilih LO dari Validasi Penerimaan. Uji kamera, galeri, catatan saja setelah foto ada, penggantian foto dan koneksi terputus. Periksa bukti yang sama dari web.
-6. Pastikan foto opsional tidak menghalangi penerimaan. Foto wajib untuk satu LO tidak boleh membuka LO lain.
-7. Uji Tolak, Lihat dan Kelola secara terpisah. Petugas dengan Kelola Validasi dan Tolak Penerimaan dapat mengunggah foto tanpa mengakses bongkar.
-8. Sesudah penerimaan, buka pengiriman yang selesai. Arsip hanya dapat dibaca.
+3. Di detail Pembayaran, matikan satu produk. Pastikan tagihan dan kode SMS MS2 berubah, produk terakhir tidak bisa dimatikan, dan produk yang dibatalkan tidak muncul di antrean pengiriman.
+4. Konfirmasi Admin memakai akun Administrasi, Direktur, Manajer, Supervisor, atau Super Admin; konfirmasi Top Manajemen memakai akun Komisaris, Direktur Utama, atau Super Admin. Pastikan tombol Top tidak muncul untuk Direktur. Periksa antrean pengiriman setelah konfirmasi kedua. Aturan yang sama berlaku di pengiriman dan di persetujuan detail Setoran.
+5. Bagi produk ke truk. Isi satu atau beberapa nama supir dan pastikan tampil di detail pengiriman. Unggah LO per muatan. Pastikan pengiriman belum bisa diselesaikan sebelum kedua konfirmasi.
+6. Pilih LO dari Validasi Penerimaan. Uji kamera, galeri, catatan saja setelah foto ada, penggantian foto dan koneksi terputus. Periksa bukti yang sama dari web.
+7. Pastikan foto opsional tidak menghalangi penerimaan. Foto wajib untuk satu LO tidak boleh membuka LO lain.
+8. Uji Tolak, Lihat dan Kelola secara terpisah. Petugas dengan Kelola Validasi dan Tolak Penerimaan dapat mengunggah foto tanpa mengakses bongkar.
+9. Sesudah penerimaan, buka pengiriman yang selesai. Arsip hanya dapat dibaca.

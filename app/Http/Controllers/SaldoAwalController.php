@@ -86,7 +86,8 @@ class SaldoAwalController extends Controller
             $fields[] = [
                 'name' => 'akun_' . $a->coa_id,
                 'label' => $a->kode_akun . ' — ' . $a->nama_akun . ' (' . ucfirst($a->saldo_normal) . ')',
-                'type' => 'number',
+                'type' => 'angka',
+                'negatif' => true,
                 'value' => is_null($saldo) ? null : round($saldo, 2),
                 'col' => 'col-md-6',
             ];

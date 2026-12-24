@@ -164,6 +164,7 @@ export const Procurement = {
         hapus: (id, bayarId) => api.del(`procurement/pembayaran/${id}/${bayarId}`),
         konfirmasi: (id, bayarId, peran, setuju) =>
             api.put(`procurement/pembayaran/${id}/${bayarId}/konfirmasi`, { peran, setuju }),
+        pilihProduk: (id, detailId, lanjut) => api.put(`procurement/pembayaran/${id}/produk/${detailId}`, { lanjut }),
         lanjut: (id) => api.put(`procurement/pembayaran/${id}/lanjut`),
         tolak: (id) => api.put(`procurement/pembayaran/${id}/tolak`),
         lampiran: {

@@ -12,7 +12,9 @@ import { useMuat } from '../../hooks/useMuat';
 import { useProses } from '../../hooks/useProses';
 import { LinearGradient } from 'expo-linear-gradient';
 import { IkonTimbul } from '../../components/Dimensi';
+import { Petak } from '../../components/Tata';
 import { ditekan, spacing, useTema, buatGaya } from '../../theme';
+import { rapikanTeks } from '../../utils/angka';
 
 const layanan = Persediaan.validasi;
 
@@ -42,10 +44,10 @@ export function ValidasiScreen({ route, navigation }) {
             render={item => <Pressable style={({ pressed }) => pressed && ditekan} onPress={() => navigation.navigate('Bukti', { id: item.id })}>
                 <Card tone={item.lengkap ? 'teal' : 'oranye'}>
                     <View style={styles.baris}>
-                        <Text style={[typography.heading, styles.judul]}>{item.judul}</Text>
+                        <Text style={[typography.heading, styles.judul]}>{rapikanTeks(item.judul)}</Text>
                         <Badge label={item.lengkap ? 'Lengkap' : item.terisi + '/' + item.wajib + ' wajib'} tone={item.lengkap ? 'hijau' : 'oranye'} />
                     </View>
-                    <Text style={typography.body}>{item.subjudul}</Text>
+                    <Text style={typography.body}>{rapikanTeks(item.subjudul)}</Text>
                     <Text style={typography.caption}>{item.tanggal} · Faktur {item.faktur}</Text>
                     <ProgresFoto terisi={item.terisi} wajib={item.wajib} />
                 </Card>
@@ -95,7 +97,7 @@ export function BuktiScreen({ route, navigation }) {
     });
     const wajib = data?.komponen.filter(i => i.wajib) || [];
     const terisi = wajib.filter(i => i.foto).length;
-    return <Halaman judul={data?.judul || 'Bukti penerimaan'} subjudul={data?.subjudul} warna="ungu" keyboard>
+    return <Halaman judul={data?.judul || 'Bukti penerimaan'} subjudul={data?.subjudul} warna="ungu" lebar keyboard>
         {error ? <ErrorState pesan={error.message} onCoba={muatUlang} /> : !data ? <Loading /> : <>
             <Card gradien={data.lengkap ? 'teal' : 'ungu'}>
                 <Row terang label="Faktur" value={data.faktur} />
@@ -104,7 +106,7 @@ export function BuktiScreen({ route, navigation }) {
             </Card>
             {data.arsip && <Notice tone="success">LO sudah diterima. Bukti diarsipkan.</Notice>}
             {!kelola && !data.arsip && <Notice tone="warning">Akses lihat saja untuk bukti penerimaan.</Notice>}
-            {data.komponen.map((item, index) => {
+            <Petak>{data.komponen.map((item, index) => {
                 const edit = draf[item.id];
                 const catatan = edit?.catatan ?? item.catatan ?? '';
                 const source = edit?.foto || (item.foto && token ? {
@@ -133,7 +135,7 @@ export function BuktiScreen({ route, navigation }) {
                         </> : !!item.foto && <Badge label="Tersimpan" tone="hijau" />}
                     </> : !!catatan && <Text style={typography.body}>{catatan}</Text>}
                 </Card>;
-            })}
+            })}</Petak>
             {!data.arsip && <>
                 <Notice tone={data.lengkap && !berubah ? 'success' : 'warning'}>
                     {berubah ? 'Simpan atau batalkan perubahan terlebih dahulu.' : !data.lengkap ? 'Lengkapi semua foto wajib.'

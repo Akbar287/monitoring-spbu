@@ -7,9 +7,7 @@ import SelectField from '../../components/SelectField';
 import { Financial } from '../../api/endpoints';
 import { akuntansi, tanggalPendek } from '../../utils/format';
 import { useTema, buatGaya } from '../../theme';
-
-const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
-const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
+import { akhirBulan, awalBulan } from '../../utils/tanggal';
 
 const SUMBER = [
     { value: '', label: 'Semua sumber' },

@@ -20,11 +20,13 @@ final class ProsesPengiriman
         $data = $request->validate([
             'tanggal' => 'required|date_format:Y-m-d',
             'no_pol' => 'required|string|max:16',
+            'supir' => 'nullable|array|max:10',
+            'supir.*' => 'nullable|string|max:255',
             'no_do' => 'nullable|string|max:32',
             'catatan' => 'nullable|string',
             'items' => 'required|array|min:1',
             'items.*' => 'required|distinct|uuid',
-        ]);
+        ], [], ['supir' => 'nama supir', 'supir.*' => 'nama supir']);
         $pengiriman = DB::transaction(function () use ($data, $pembayaran, $request) {
             $rencana = RencanaPembelian::lockForUpdate()->findOrFail($pembayaran->ms2?->rencana_pembelian_id);
             $pembayaran = Pembayaran::lockForUpdate()->findOrFail($pembayaran->getKey());
@@ -39,6 +41,9 @@ final class ProsesPengiriman
                 'no_do' => $data['no_do'] ?? null, 'no_pol' => $data['no_pol'], 'catatan' => $data['catatan'] ?? null,
                 'is_confirmation_admin' => false, 'is_confirmation_top' => false, 'is_done' => false,
             ]);
+
+            $supir = collect($data['supir'] ?? [])->map(fn ($nama) => trim((string) $nama))->filter()->unique(fn ($nama) => mb_strtolower($nama));
+            $pengiriman->supir()->createMany($supir->map(fn ($nama) => ['nama_supir' => $nama]));
 
             // A File LO with an empty filename reserves a purchase item for this truck.
             foreach ($items as $item) {
@@ -125,9 +130,7 @@ final class ProsesPengiriman
 
     public static function konfirmasi(Pengiriman $pengiriman, string $field, bool $value)
     {
-        abort_unless($field === 'is_confirmation_admin'
-            ? Peran::pengelola()
-            : Peran::topManajemen(), 403);
+        Peran::wajibKonfirmasi($field);
         DB::transaction(function () use ($pengiriman, $field, $value) {
             $pengiriman = Pengiriman::lockForUpdate()->findOrFail($pengiriman->getKey());
             abort_if($pengiriman->is_done, 409);
@@ -162,7 +165,7 @@ final class ProsesPengiriman
 
     public static function unassigned(RencanaPembelian $rencana)
     {
-        return $rencana->detail_rencana_pembelian()->where('delivery', false)->whereDoesntHave('file_lo');
+        return $rencana->detail_rencana_pembelian()->lanjut()->where('delivery', false)->whereDoesntHave('file_lo');
     }
 
     public static function pendingLo(Pengiriman $pengiriman)

@@ -386,9 +386,9 @@ class StokTakingController extends Controller
                     'options' => $jamKerja->map(fn ($item) => ['value' => $item->jam_kerja_id, 'label' => $item->nama_jam_kerja . ' (' . $item->batas_awal_in . '-' . $item->batas_akhir_in . ')'])->values()->all(),
                 ],
                 ['name' => 'tanggal', 'label' => 'Tanggal', 'type' => 'date', 'value' => $stok->tanggal],
-                ['name' => 'stok_awal', 'label' => 'Stok Awal', 'type' => 'text', 'value' => $stok->stok_awal],
-                ['name' => 'stok_akhir', 'label' => 'Stok Akhir', 'type' => 'text', 'value' => $stok->stok_akhir],
-                ['name' => 'loss', 'label' => 'Loss/Profit', 'type' => 'text', 'value' => $loss?->jumlah ?? 0],
+                ['name' => 'stok_awal', 'label' => 'Stok Awal', 'type' => 'angka', 'value' => $stok->stok_awal],
+                ['name' => 'stok_akhir', 'label' => 'Stok Akhir', 'type' => 'angka', 'value' => $stok->stok_akhir],
+                ['name' => 'loss', 'label' => 'Loss/Profit', 'type' => 'angka', 'negatif' => true, 'value' => $loss?->jumlah ?? 0],
             ],
         ]);
     }

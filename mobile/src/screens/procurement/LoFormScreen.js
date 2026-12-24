@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Button, Card, EmptyState, ErrorState, Field, Loading, Notice, Row } from '../../components/ui';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
-import { desimal6 } from '../../utils/format';
+import { ringkas } from '../../utils/format';
 import { radius, spacing, useTema, buatGaya } from '../../theme';
 
 /**
@@ -99,7 +99,7 @@ export default function LoFormScreen({ route, navigation }) {
                                                 color={aktif ? colors.primary : colors.textMuted} />
                                         </View>
                                         <Row label="Dokumen" value={data.no_pol} />
-                                        <Row label="Kuantitas" value={`${desimal6(k.jumlah)} L`} />
+                                        <Row label="Kuantitas" value={`${ringkas(k.jumlah)} L`} />
                                     </Pressable>
                                 );
                             })

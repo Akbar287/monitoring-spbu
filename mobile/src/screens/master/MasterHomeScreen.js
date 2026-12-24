@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { IkonTimbul } from '../../components/Dimensi';
 import { Halaman, Notice } from '../../components/ui';
+import { useTata } from '../../components/Tata';
 import { grupKelola } from '../../auth/izin';
 import { GRUP } from '../../master/registry';
 import { useOpsi } from '../../master/OpsiContext';
@@ -16,6 +17,7 @@ export default function MasterHomeScreen({ navigation }) {
     const { colors, aksen, typography, styles } = useTema(gaya);
     const { error } = useOpsi();
     const { user } = useAuth();
+    const { ubin } = useTata(true);
 
     return (
         <Halaman
@@ -23,6 +25,7 @@ export default function MasterHomeScreen({ navigation }) {
             subjudul={`${user?.nama ?? ''} · data acuan & konfigurasi SPBU`}
             warna="ungu"
             kembali={false}
+            lebar
         >
             {!!error && (
                 <Notice tone="danger">
@@ -46,6 +49,7 @@ export default function MasterHomeScreen({ navigation }) {
                                     key={r.key}
                                     style={({ pressed }) => [
                                         styles.tile,
+                                        ubin({ min: 195, maks: 5 }),
                                         { backgroundColor: colors.surface, borderColor: a.solid + '2e' },
                                         pressed && ditekan,
                                     ]}

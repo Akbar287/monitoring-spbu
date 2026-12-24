@@ -13,11 +13,14 @@ import {
     TextInput,
     View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { RuangIsi, useTata } from './Tata';
+import { lebarMaks } from '../utils/tata';
 import { ditekan, radius, spacing, useTema, buatGaya } from '../theme';
+import { rapikanTeks } from '../utils/angka';
 
 function useAksen(nama) {
     const { aksen } = useTema();
@@ -31,6 +34,9 @@ function useAksen(nama) {
  * Aplikasi ini sengaja TIDAK memakai AppBar bawaan React Navigation
  * (`headerShown: false` di seluruh stack). Judul dan tombol kembali menjadi
  * bagian dari halaman ini supaya bisa diberi warna per modul.
+ *
+ * `lebar` (hanya berpengaruh di tablet) melepas batas 780 untuk layar yang
+ * isinya sudah disusun berkolom; daftar `scroll={false}` selalu lebar.
  */
 export function Halaman({
     judul,
@@ -44,14 +50,24 @@ export function Halaman({
     refreshing = false,
     padded = true,
     keyboard = false,
+    lebar = !scroll,
 }) {
     const { styles } = useTema(gaya);
+    const insets = useSafeAreaInsets();
+    const { tablet, isi: ruang } = useTata(lebar);
     const navigation = useNavigation();
     const a = useAksen(warna);
 
     // tombol kembali muncul otomatis bila layar ini bisa kembali
     const bisaKembali = kembali ?? navigation.canGoBack?.() ?? false;
-    const isi = padded ? <View style={[styles.pad, !scroll && styles.kaku]}>{children}</View> : children;
+    // Di tablet navigasi ada di sisi kiri, jadi halaman sendiri yang menjaga
+    // jarak dari tombol sistem di bawah. Kepala dan isi berbagi batas lebar.
+    const batas = tablet && { width: '100%', maxWidth: lebarMaks(lebar), alignSelf: 'center' };
+    const isi = (
+        <RuangIsi value={ruang}>
+            {padded ? <View style={[styles.pad, !scroll && styles.kaku, !scroll && batas]}>{children}</View> : children}
+        </RuangIsi>
+    );
 
     return (
         <View style={styles.akar}>
@@ -68,7 +84,7 @@ export function Halaman({
 
             <SafeAreaView style={styles.aman} edges={['top']}>
                 {(!!judul || bisaKembali || !!aksi) && (
-                    <View style={styles.kepala}>
+                    <View style={[styles.kepala, batas]}>
                         {bisaKembali && (
                             <Pressable
                                 onPress={() => navigation.goBack()}
@@ -80,8 +96,8 @@ export function Halaman({
                         )}
 
                         <View style={styles.kepalaTeks}>
-                            {!!judul && <Text style={styles.judul} numberOfLines={1}>{judul}</Text>}
-                            {!!subjudul && <Text style={styles.subjudul} numberOfLines={1}>{subjudul}</Text>}
+                            {!!judul && <Text style={styles.judul} numberOfLines={1}>{rapikanTeks(judul)}</Text>}
+                            {!!subjudul && <Text style={styles.subjudul} numberOfLines={1}>{rapikanTeks(subjudul)}</Text>}
                         </View>
 
                         {!!aksi && <View style={styles.kepalaAksi}>{aksi}</View>}
@@ -92,7 +108,7 @@ export function Halaman({
                     <Pembungkus keyboard={keyboard}>
                     <ScrollView
                         style={styles.lembar}
-                        contentContainerStyle={styles.lembarIsi}
+                        contentContainerStyle={[styles.lembarIsi, batas, tablet && { paddingBottom: spacing.xxl + insets.bottom }]}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
                         refreshControl={
@@ -105,7 +121,7 @@ export function Halaman({
                     </ScrollView>
                     </Pembungkus>
                 ) : (
-                    <View style={[styles.lembar, styles.lembarKaku]}>{isi}</View>
+                    <View style={[styles.lembar, styles.lembarKaku, tablet && { paddingBottom: insets.bottom }]}>{isi}</View>
                 )}
             </SafeAreaView>
         </View>
@@ -235,7 +251,7 @@ export function Row({ label, value, valueStyle, terang }) {
         <View style={styles.row}>
             <Text style={[typography.muted, styles.rowLabel, terang && styles.teksTerangRedup]}>{label}</Text>
             <Text style={[typography.body, styles.rowValue, terang && styles.teksTerang, valueStyle]}>
-                {value ?? '-'}
+                {rapikanTeks(value, label) ?? '-'}
             </Text>
         </View>
     );

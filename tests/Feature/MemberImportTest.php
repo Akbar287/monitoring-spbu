@@ -22,7 +22,7 @@ class MemberImportTest extends TestCase
 {
     private const EXAMPLE = [
         '0123456789012345', 'Nama Contoh', 'Surabaya', '1994-07-11', 'Wanita', 'Tidak Terverifikasi',
-        '2024-08-12', 'contoh@example.test', '081234567890', '', '081300000002', '', 'Aktif', 'pegawai1', 'Sandi-Uji-012', 'Aktif',
+        '2024-08-12', 'contoh@example.test', '081234567890', '', 'Ibu Contoh', '081300000002', '', 'Aktif', 'pegawai1', 'Sandi-Uji-012', 'Aktif',
     ];
 
     protected function setUp(): void
@@ -49,12 +49,12 @@ class MemberImportTest extends TestCase
         $this->app->instance(MenuAccess::class, new MenuAccess(['r1' => ['Web' => ['master/member' => $permission]]]));
     }
 
-    private function upload(array $rows, bool $templateLama = false)
+    private function upload(array $rows, int $kolomLama = 0)
     {
         $book = (new Xlsx)->load(resource_path('templates/Template-Pegawai.xlsx'));
         $sheet = $book->getSheetByName('Pegawai');
-        if ($templateLama) {
-            $sheet->removeColumn('K', 2);
+        if ($kolomLama) {
+            $sheet->removeColumn('K', $kolomLama);
         }
         foreach ($rows as $line => $cells) {
             foreach ($cells as $i => $value) {
@@ -73,36 +73,36 @@ class MemberImportTest extends TestCase
         $this->get('/master/member/import/template')->assertOk()->assertDownload('Template-Pegawai.xlsx');
         $other = array_replace(self::EXAMPLE, [
             0 => '9876543210987654', 3 => Date::stringToExcel('1990-05-24'), 4 => 'Pria', 5 => 'Terverifikasi',
-            7 => 'kedua@example.test', 13 => 'pegawai2', 15 => 'Tidak Aktif',
+            7 => 'kedua@example.test', 14 => 'pegawai2', 16 => 'Tidak Aktif',
         ]);
-        $this->upload([2 => self::EXAMPLE, 4 => $other])->assertOk()->assertJsonPath('count', 2)->assertDontSee(self::EXAMPLE[14]);
+        $this->upload([2 => self::EXAMPLE, 4 => $other])->assertOk()->assertJsonPath('count', 2)->assertDontSee(self::EXAMPLE[15]);
         $this->assertDatabaseCount('member', 2);
         $member = Member::where('email', self::EXAMPLE[7])->firstOrFail();
         $this->assertSame(self::EXAMPLE[0], $member->ktp->nik);
         $this->assertSame(self::EXAMPLE[8], $member->no_hp);
         $this->assertNull($member->no_wa);
-        $this->assertSame(['081300000002', null], [$member->no_hp_emergency, $member->no_wa_emergency]);
+        $this->assertSame(['Ibu Contoh', '081300000002', null], [$member->nama_emergency, $member->no_hp_emergency, $member->no_wa_emergency]);
         $this->assertFalse((bool) $member->ktp->verified);
-        $this->assertTrue(Hash::check(self::EXAMPLE[14], $member->user_login->password));
+        $this->assertTrue(Hash::check(self::EXAMPLE[15], $member->user_login->password));
         $this->assertTrue((bool) $member->user_login->is_aktif);
         $this->assertDatabaseHas('ktp', ['nik' => $other[0], 'tanggal_lahir' => '1990-05-24', 'verified' => 1]);
         $this->assertDatabaseHas('userlogin', ['username' => 'pegawai2', 'is_aktif' => 0]);
         $this->upload([2 => self::EXAMPLE])->assertUnprocessable()->assertJsonValidationErrors('row_2');
         $this->assertDatabaseCount('userlogin', 2);
         auth()->forgetUser();
-        $this->post('/login', ['username' => 'pegawai2', 'password' => self::EXAMPLE[14]])->assertSessionHasErrors('username');
+        $this->post('/login', ['username' => 'pegawai2', 'password' => self::EXAMPLE[15]])->assertSessionHasErrors('username');
         $this->assertGuest();
-        $this->post('/login', ['username' => 'pegawai1', 'password' => self::EXAMPLE[14]]);
+        $this->post('/login', ['username' => 'pegawai1', 'password' => self::EXAMPLE[15]]);
         $this->assertAuthenticatedAs($member->user_login);
     }
 
     public function test_import_rejects_duplicate_and_invalid_rows_without_saving_other_rows(): void
     {
-        $other = array_replace(self::EXAMPLE, [3 => '1994-02-31', 7 => 'CONTOH@example.test', 12 => 'Tidak dikenal', 14 => 'abc']);
+        $other = array_replace(self::EXAMPLE, [3 => '1994-02-31', 7 => 'CONTOH@example.test', 13 => 'Tidak dikenal', 15 => 'abc']);
         $this->upload([2 => self::EXAMPLE, 5 => $other])->assertUnprocessable()
             ->assertJsonValidationErrors('row_5')->assertSee('NIK sama dengan baris 2')
             ->assertSee('Email sama dengan baris 2')->assertSee('Tanggal lahir')->assertSee('Kata sandi awal')
-            ->assertDontSee(self::EXAMPLE[0])->assertDontSee(self::EXAMPLE[14]);
+            ->assertDontSee(self::EXAMPLE[0])->assertDontSee(self::EXAMPLE[15]);
         foreach (['member', 'ktp', 'userlogin'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
@@ -118,26 +118,65 @@ class MemberImportTest extends TestCase
         $this->assertDatabaseCount('member', 0);
     }
 
-    public function test_template_lama_tanpa_nomor_darurat_tetap_diterima(): void
+    public function test_template_lama_tanpa_kontak_darurat_tetap_diterima(): void
     {
         $lama = self::EXAMPLE;
-        array_splice($lama, 10, 2);
-        $this->upload([2 => $lama], true)->assertOk()->assertJsonPath('count', 1);
+        array_splice($lama, 10, 3);
+        $this->upload([2 => $lama], 3)->assertOk()->assertJsonPath('count', 1);
         $member = Member::sole();
         $this->assertSame(['081234567890', null], [$member->no_hp, $member->no_hp_emergency]);
         $this->assertSame('pegawai1', $member->user_login->username);
     }
 
+    public function test_template_lama_tanpa_nama_darurat_tetap_diterima(): void
+    {
+        $lama = self::EXAMPLE;
+        array_splice($lama, 10, 1);
+        $this->upload([2 => $lama], 1)->assertOk()->assertJsonPath('count', 1);
+        $member = Member::sole();
+        $this->assertSame([null, '081300000002', 'pegawai1'], [$member->nama_emergency, $member->no_hp_emergency, $member->user_login->username]);
+    }
+
     public function test_nomor_darurat_salah_ditolak(): void
     {
-        $this->upload([2 => array_replace(self::EXAMPLE, [10 => '0813-22', 11 => '12345678901234567'])])->assertUnprocessable()
+        $this->upload([2 => array_replace(self::EXAMPLE, [11 => '0813-22', 12 => '12345678901234567'])])->assertUnprocessable()
             ->assertSee('Nomor HP darurat hanya boleh')->assertSee('Nomor WhatsApp darurat maksimal 16');
-        $this->upload([2 => array_replace(self::EXAMPLE, [10 => 81300000002])])->assertUnprocessable()->assertSee('format Teks');
+        $this->upload([2 => array_replace(self::EXAMPLE, [11 => 81300000002])])->assertUnprocessable()->assertSee('format Teks');
         $this->assertDatabaseCount('member', 0);
+    }
+
+    public function test_ekspor_memuat_kontak_darurat_tanpa_kata_sandi_dan_isinya_bisa_diimpor(): void
+    {
+        foreach (['jabatan', 'jabatan_member'] as $table) {
+            (require glob(database_path('migrations/*_create_'.$table.'_table.php'))[0])->up();
+        }
+        $rumus = array_replace(self::EXAMPLE, [0 => '9876543210987654', 1 => '=1+1', 7 => 'dua@example.test', 10 => '', 11 => '', 14 => 'pegawai2']);
+        $this->upload([2 => self::EXAMPLE, 3 => $rumus])->assertOk();
+        $respons = $this->get('/master/member/export')->assertOk()->assertDownload('Data-Pegawai-'.now()->format('Y-m-d').'.xlsx');
+        $sheet = (new Xlsx)->load($respons->baseResponse->getFile()->getPathname())->getSheetByName('Pegawai');
+        $isi = $sheet->toArray(null, false, false);
+
+        $tanpaSandi = fn (array $baris) => array_values(array_diff_key($baris, [15 => 0]));
+        $judul = $tanpaSandi((new Xlsx)->load(resource_path('templates/Template-Pegawai.xlsx'))->getSheetByName('Pegawai')->toArray()[0]);
+        $this->assertSame([...$judul, 'Jabatan'], $isi[0]);
+        // Urut nama; "=1+1" tetap teks dan nol di depan tidak hilang.
+        $this->assertSame([...$tanpaSandi($rumus), ''], array_map('strval', $isi[1]));
+        $this->assertSame([...$tanpaSandi(self::EXAMPLE), ''], array_map('strval', $isi[2]));
+        $this->assertSame([DataType::TYPE_STRING, DataType::TYPE_STRING], [$sheet->getCell('A3')->getDataType(), $sheet->getCell('B2')->getDataType()]);
+        $this->assertStringNotContainsString('$2y$', json_encode($isi));
+    }
+
+    public function test_ekspor_sebelum_matriks_izin_hanya_untuk_manajemen(): void
+    {
+        $this->app->instance(MenuAccess::class, new MenuAccess);
+        $this->get('/master/member/export')->assertForbidden();
+        $this->assertSame([], $this->get('/master/member')->viewData('page')['props']['headerActions']);
     }
 
     public function test_read_only_users_cannot_download_or_upload(): void
     {
+        $this->access('Lihat');
+        $this->get('/master/member/export')->assertForbidden();
         $this->access('Lihat');
         $this->get('/master/member/import/template')->assertForbidden();
         $this->postJson('/master/member/import')->assertForbidden();
@@ -146,7 +185,7 @@ class MemberImportTest extends TestCase
     public function test_database_failure_rolls_back_all_three_records(): void
     {
         DB::statement("CREATE TRIGGER reject_account BEFORE INSERT ON userlogin BEGIN SELECT RAISE(ABORT, 'failed'); END");
-        $this->upload([2 => self::EXAMPLE])->assertStatus(409)->assertDontSee(self::EXAMPLE[14]);
+        $this->upload([2 => self::EXAMPLE])->assertStatus(409)->assertDontSee(self::EXAMPLE[15]);
         foreach (['member', 'ktp', 'userlogin'] as $table) {
             $this->assertDatabaseCount($table, 0);
         }
@@ -157,11 +196,11 @@ class MemberImportTest extends TestCase
         foreach (['jabatan', 'jabatan_member'] as $table) {
             (require glob(database_path('migrations/*_create_'.$table.'_table.php'))[0])->up();
         }
-        $this->upload([2 => array_replace(self::EXAMPLE, [15 => 'Tidak Aktif'])])->assertOk();
+        $this->upload([2 => array_replace(self::EXAMPLE, [16 => 'Tidak Aktif'])])->assertOk();
         $member = Member::firstOrFail();
         $data = $member->only('email', 'bergabung_sejak', 'status_member_id')
             + $member->ktp->only('nik', 'nama', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin')
-            + ['username' => self::EXAMPLE[13], 'is_aktif' => 'false', 'verified' => 'false', 'password' => 'Sandi-Baru-123'];
+            + ['username' => self::EXAMPLE[14], 'is_aktif' => 'false', 'verified' => 'false', 'password' => 'Sandi-Baru-123'];
         $this->put(route('member.update', $member), $data)->assertRedirect();
         $member->refresh();
         $this->assertFalse((bool) $member->user_login->is_aktif);

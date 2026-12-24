@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Procurement;
 
+use App\Models\DetailRencanaPembelian;
 use App\Models\Ms2;
 use App\Models\Pembayaran;
 use App\Models\RencanaPembelian;
@@ -9,6 +10,7 @@ use App\Support\ApiResponse;
 use App\Support\MobileProfile;
 use App\Support\Peran;
 use App\Support\Procurement\KonfirmasiPembayaran;
+use App\Support\Procurement\PilihanProduk;
 use App\Support\Uang;
 use App\Support\Upload;
 use Illuminate\Http\Request;
@@ -51,17 +53,30 @@ class PembayaranController extends ProcurementController
             return ApiResponse::fail('Dokumen pembelian tidak ditemukan.', 404);
         }
 
+        $terkunci = PilihanProduk::terkunci($rencana);
+
         return ApiResponse::ok(array_merge(
             self::rencanaArray($rencana, lengkap: true),
             [
-                'admin' => Peran::administrasi(),
-                'top' => Peran::topManajemen(),
+                'kode_sms' => Ms2::where('rencana_pembelian_id', $id)->value('kode_sms'),
+                'pilihan_produk' => ['boleh' => Peran::pengelola() && $terkunci === null, 'alasan' => $terkunci],
+                'admin' => Peran::konfirmasiAdmin(),
+                'top' => Peran::konfirmasiTop(),
                 'pengelola' => Peran::pengelola(),
                 'rekap_pembayaran' => self::rekap($rencana),
                 'pembayaran' => $rencana->pembayaran()->orderBy('pembayaran.tanggal', 'desc')->get()
                     ->map(fn (Pembayaran $p) => self::bayarArray($p))->values()->all(),
             ]
         ));
+    }
+
+    /** Centang produk yang lanjut dibayar; yang tidak dicentang dibatalkan. */
+    public function produk(Request $request, string $id, string $detail)
+    {
+        $data = $request->validate(['lanjut' => 'required|boolean']);
+        PilihanProduk::ubah(RencanaPembelian::findOrFail($id), DetailRencanaPembelian::findOrFail($detail), (bool) $data['lanjut']);
+
+        return $this->show($id);
     }
 
     public function store(Request $request, string $id)

@@ -15,12 +15,7 @@ final class KonfirmasiPembayaran
     public static function konfirmasi(RencanaPembelian $rencana, Pembayaran $pembayaran, string $field, bool $value)
     {
         abort_unless($pembayaran->ms2?->rencana_pembelian_id === $rencana->getKey(), 404);
-        if ($field === 'is_confirmation_admin') {
-            self::requirePJ();
-            abort_unless(Peran::administrasi(), 403);
-        } else {
-            abort_unless(Peran::topManajemen(), 403);
-        }
+        Peran::wajibKonfirmasi($field);
         DB::transaction(function () use ($rencana, $pembayaran, $field, $value) {
             $rencana = RencanaPembelian::lockForUpdate()->findOrFail($rencana->getKey());
             abort_unless(in_array($rencana->status_purchase?->nama_status, ['Pembayaran', 'Pengiriman'], true), 409);

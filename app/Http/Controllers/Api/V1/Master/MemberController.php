@@ -67,6 +67,7 @@ class MemberController extends CrudController
             'email' => ['required', 'email', 'max:255', Rule::unique('member', 'email')->ignore($memberId, 'member_id')],
             'no_hp' => ['nullable', 'string', 'max:16'],
             'no_wa' => ['nullable', 'string', 'max:16'],
+            'nama_emergency' => ['nullable', 'string', 'max:255'],
             'no_hp_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'no_wa_emergency' => ['nullable', 'string', 'max:16', 'regex:/^\+?[0-9]+$/D'],
             'bergabung_sejak' => ['required', 'date_format:Y-m-d'],
@@ -111,7 +112,7 @@ class MemberController extends CrudController
                 'no_wa' => $request->input('no_wa'),
                 'avatar' => 'default.png',
                 'bergabung_sejak' => $request->input('bergabung_sejak'),
-                ...$request->only(['no_hp_emergency', 'no_wa_emergency']),
+                ...$request->only(['nama_emergency', 'no_hp_emergency', 'no_wa_emergency']),
             ]);
 
             $member->user_login()->create([
@@ -158,8 +159,8 @@ class MemberController extends CrudController
                 'no_hp' => $request->input('no_hp'),
                 'no_wa' => $request->input('no_wa'),
                 'bergabung_sejak' => $request->input('bergabung_sejak'),
-                // Aplikasi versi lama tidak mengirim nomor darurat; jangan dikosongkan.
-                ...$request->only(['no_hp_emergency', 'no_wa_emergency']),
+                // Aplikasi versi lama tidak mengirim kontak darurat; jangan dikosongkan.
+                ...$request->only(['nama_emergency', 'no_hp_emergency', 'no_wa_emergency']),
             ]);
 
             $login = $member->user_login()->first();
@@ -339,6 +340,7 @@ class MemberController extends CrudController
             'status_member' => optional($m->status_member()->first())->nama_status,
             'no_hp' => $m->no_hp,
             'no_wa' => $m->no_wa,
+            'nama_emergency' => $m->nama_emergency,
             'no_hp_emergency' => $m->no_hp_emergency,
             'no_wa_emergency' => $m->no_wa_emergency,
             'bergabung_sejak' => $m->bergabung_sejak,

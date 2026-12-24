@@ -3,10 +3,13 @@ import { StyleSheet, Text } from 'react-native';
 import { Button, Card, Halaman, Loading, Notice, Row } from '../../components/ui';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
+import { Petak } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
 import { useTema } from '../../theme';
+import { hariIni } from '../../utils/tanggal';
+import { rapikanTeks } from '../../utils/angka';
 
 /**
  * Catat pengukuran fisik satu dombak.
@@ -20,7 +23,7 @@ export default function StokTakingFormScreen({ navigation }) {
     const [dombakList, setDombakList] = useState(null);
     const [dombakId, setDombakId] = useState('');
     const [jamKerjaId, setJamKerjaId] = useState('');
-    const [tanggal, setTanggal] = useState(new Date().toISOString().slice(0, 10));
+    const [tanggal, setTanggal] = useState(hariIni());
     const [tinggi, setTinggi] = useState('');
     const [konversi, setKonversi] = useState([]);
     const [cari, setCari] = useState('');
@@ -73,27 +76,29 @@ export default function StokTakingFormScreen({ navigation }) {
             )}
 
             <Card>
-                <SelectField
-                    label="Dombak *"
-                    value={dombakId}
-                    onChange={setDombakId}
-                    options={(dombakList || []).filter((d) => d.siap)}
-                    disabled={proses}
-                    hint="Hanya dombak yang sudah punya produk & tabel konversi."
-                />
-                <SelectField
-                    label="Jam Kerja *"
-                    value={jamKerjaId}
-                    onChange={setJamKerjaId}
-                    options={ambilOpsi('jam_kerja')}
-                    disabled={proses}
-                />
-                <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
+                <Petak dalamKartu>
+                    <SelectField
+                        label="Dombak *"
+                        value={dombakId}
+                        onChange={setDombakId}
+                        options={(dombakList || []).filter((d) => d.siap)}
+                        disabled={proses}
+                        hint="Hanya dombak yang sudah punya produk & tabel konversi."
+                    />
+                    <SelectField
+                        label="Jam Kerja *"
+                        value={jamKerjaId}
+                        onChange={setJamKerjaId}
+                        options={ambilOpsi('jam_kerja')}
+                        disabled={proses}
+                    />
+                    <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
+                </Petak>
             </Card>
 
             {!!dombak && (
                 <Card tone="indigo">
-                    <Text style={typography.heading}>{dombak.label}</Text>
+                    <Text style={typography.heading}>{rapikanTeks(dombak.label)}</Text>
                     <Row label="Produk" value={dombak.produk} />
                     <Row label="Saldo tercatat" value={liter(dombak.stok)} />
                 </Card>

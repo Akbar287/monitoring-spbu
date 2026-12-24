@@ -7,6 +7,7 @@ import { BadgeMode } from './BerandaScreen';
 import { Jadwal } from '../api/endpoints';
 import { jamSingkat, tanggalPendek } from '../utils/format';
 import { radius, spacing, useTema, buatGaya } from '../theme';
+import { akhirBulan, awalBulan } from '../utils/tanggal';
 
 const STATUS = [
     { key: 'semua', label: 'Semua' },
@@ -14,9 +15,6 @@ const STATUS = [
     { key: 'berjalan', label: 'Bertugas' },
     { key: 'selesai', label: 'Selesai' },
 ];
-
-const awalBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toISOString().slice(0, 10); };
-const akhirBulan = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10); };
 
 export default function JadwalScreen({ navigation }) {
     const { typography, styles } = useTema(gaya);
