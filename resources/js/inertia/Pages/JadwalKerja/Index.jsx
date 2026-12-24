@@ -1,6 +1,8 @@
 import { confirmAction } from '../../../confirmation';
-import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 import MonthCalendar from '../../Components/MonthCalendar';
 
@@ -16,7 +18,6 @@ const todayStr = () => {
 };
 
 export default function Index({ title, breadcrumbs = [], employees = [], jamKerjaOptions = [], nozzleOptions = [], api, links }) {
-    const { urls } = usePage().props;
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
 
     const [selected, setSelected] = useState(null); // {id, nama, jabatan[]}
@@ -118,20 +119,7 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
     return (
         <AppLayout title={title}>
             <style dangerouslySetInnerHTML={{ __html: CSS }} />
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
                 <div className="card">
@@ -190,84 +178,33 @@ export default function Index({ title, breadcrumbs = [], employees = [], jamKerj
                             {alert && <div className={`alert alert-${alert.color}`}>{alert.text}</div>}
 
                             {showForm && (
-                                <div className="schedule-form-panel mb-4 p-3">
-                                    <div className="form-group row align-items-center">
-                                        <label className="col-md-3 col-form-label text-md-right">Jabatan</label>
-                                        <div className="col-md-8">
-                                            <select
-                                                className="custom-select"
-                                                value={jabatan}
-                                                disabled={!selected.jabatan.length}
-                                                onChange={(e) => setJabatan(e.target.value)}
-                                            >
-                                                {selected.jabatan.length ? (
-                                                    selected.jabatan.map((j) => (
-                                                        <option key={j} value={j}>
-                                                            {j}
-                                                        </option>
-                                                    ))
-                                                ) : (
-                                                    <option value="0">Tidak ada Jabatan</option>
-                                                )}
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    {rows.map((r, i) => (
-                                        <div key={i} className="form-group row align-items-center">
-                                            <div className="col-md-3 offset-md-0 col-form-label text-md-right text-muted">
-                                                Pengaturan #{i + 1}
-                                            </div>
-                                            <div className="col-md-3">
-                                                <input
-                                                    type="date"
-                                                    className="form-control"
-                                                    value={r.tanggal}
-                                                    onChange={(e) => setRow(i, 'tanggal', e.target.value)}
-                                                />
-                                            </div>
-                                            <div className="col-md-3">
-                                                <select className="custom-select" value={r.jam_kerja} onChange={(e) => setRow(i, 'jam_kerja', e.target.value)}>
-                                                    {jamKerjaOptions.map((o) => (
-                                                        <option key={String(o.value)} value={String(o.value)}>
-                                                            {o.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <div className="col-md-3">
-                                                <select className="custom-select" value={r.nozzle} onChange={(e) => setRow(i, 'nozzle', e.target.value)}>
-                                                    <option value="all">Semua Nozzle</option>
-                                                    {nozzleOptions.map((o) => (
-                                                        <option key={String(o.value)} value={String(o.value)}>
-                                                            {o.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-                                    ))}
-
-                                    <div className="d-flex" style={{ gap: 8 }}>
-                                        <button type="button" className="btn btn-success btn-sm" onClick={() => setRows([...rows, defaultRow()])}>
-                                            <i className="fas fa-plus mr-1"></i> Tambah Pengaturan
-                                        </button>
-                                        {rows.length > 1 && (
-                                            <button type="button" className="btn btn-danger btn-sm" onClick={() => setRows(rows.slice(0, -1))}>
-                                                <i className="fas fa-minus mr-1"></i> Hapus Pengaturan
+                                <div className="f3 polos mb-4">
+                                    <div className="f3-lembar">
+                                        <Bagian judul="Jadwal baru" ikon="user-clock" urut={1}>
+                                            <Isian id="jabatan" label="Jabatan" tipe="select" lebar={6} kosong={null} value={jabatan} disabled={!selected.jabatan.length} onChange={setJabatan}
+                                                opsi={selected.jabatan.length ? selected.jabatan.map((j) => ({ value: j, label: j })) : [{ value: '0', label: 'Tidak ada Jabatan' }]} />
+                                        </Bagian>
+                                        {rows.map((r, i) => (
+                                            <Bagian key={i} judul={`Pengaturan #${i + 1}`} ikon="calendar-alt" urut={i + 2}>
+                                                <Isian id={`tanggal-${i}`} label="Tanggal" tipe="date" lebar={2} value={r.tanggal} onChange={(v) => setRow(i, 'tanggal', v)} />
+                                                <Isian id={`jam-${i}`} label="Jam Kerja" tipe="select" lebar={2} kosong={null} value={r.jam_kerja} opsi={jamKerjaOptions} onChange={(v) => setRow(i, 'jam_kerja', v)} />
+                                                <Isian id={`nozzle-${i}`} label="Nozzle" tipe="select" lebar={2} kosong={null} value={r.nozzle}
+                                                    opsi={[{ value: 'all', label: 'Semua Nozzle' }, ...nozzleOptions]} onChange={(v) => setRow(i, 'nozzle', v)} />
+                                            </Bagian>
+                                        ))}
+                                        <div className="f3-pilihan">
+                                            <button type="button" className="f3-tombol teal" onClick={() => setRows([...rows, defaultRow()])}>
+                                                <i className="fas fa-plus" aria-hidden="true" /> Tambah Pengaturan
                                             </button>
-                                        )}
-                                        <button type="button" className="btn btn-primary btn-sm ml-auto" disabled={busy} onClick={submitJadwal}>
-                                            {busy ? (
-                                                <>
-                                                    <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <i className="fas fa-save mr-1"></i> Simpan Jadwal
-                                                </>
+                                            {rows.length > 1 && (
+                                                <button type="button" className="f3-tombol merah" onClick={() => setRows(rows.slice(0, -1))}>
+                                                    <i className="fas fa-minus" aria-hidden="true" /> Hapus Pengaturan
+                                                </button>
                                             )}
-                                        </button>
+                                            <button type="button" className="f3-tombol ujung" disabled={busy} onClick={submitJadwal}>
+                                                <i className={'fas fa-' + (busy ? 'circle-notch fa-spin' : 'save')} aria-hidden="true" /> {busy ? 'Menyimpan…' : 'Simpan Jadwal'}
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             )}
@@ -313,12 +250,6 @@ const CSS = `
     font-size:12px;
     line-height:1.35;
     margin-top:3px;
-}
-.schedule-form-panel{
-    color:var(--foreground);
-    background:var(--surface-soft);
-    border:1px solid var(--border);
-    border-radius:12px;
 }
 html[data-theme="dark"] .schedule-employee.active{
     background:rgba(129,140,248,.16);

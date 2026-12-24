@@ -8,6 +8,7 @@
 // Tipe field yang didukung MasterFormScreen:
 //   text · textarea · number · uang · date · time · select · multiselect ·
 //   switch · password
+// `bagian` (opsional) mengelompokkan isian menjadi kartu tersendiri di form.
 // `opsi` menunjuk kunci pada respons GET /opsi.
 
 export const MASTER = {
@@ -23,9 +24,9 @@ export const MASTER = {
             { name: 'spbu_id', label: 'SPBU', type: 'select', opsi: 'spbu', required: true },
             { name: 'nama_aset', label: 'Nama Aset', type: 'text', required: true },
             { name: 'jumlah', label: 'Jumlah', type: 'number', required: true, default: '1' },
-            { name: 'harga', label: 'Harga Perolehan', type: 'uang', required: true },
-            { name: 'penyusutan_per_hari', label: 'Penyusutan per Hari', type: 'uang', required: true, hint: 'Dipakai jurnal penyusutan bulanan.' },
-            { name: 'tanggal_digunakan', label: 'Tanggal Digunakan', type: 'date', required: true },
+            { name: 'harga', label: 'Harga Perolehan', type: 'uang', required: true, bagian: 'Nilai & pemakaian' },
+            { name: 'penyusutan_per_hari', label: 'Penyusutan per Hari', type: 'uang', required: true, hint: 'Dipakai jurnal penyusutan bulanan.', bagian: 'Nilai & pemakaian' },
+            { name: 'tanggal_digunakan', label: 'Tanggal Digunakan', type: 'date', required: true, bagian: 'Nilai & pemakaian' },
             { name: 'is_digunakan', label: 'Sedang digunakan', type: 'switch', default: true },
             { name: 'keterangan', label: 'Keterangan', type: 'textarea' },
         ],
@@ -103,8 +104,8 @@ export const MASTER = {
             { name: 'produk_id', label: 'Produk', type: 'select', opsi: 'produk', required: true },
             { name: 'jam_kerja_id', label: 'Jam Kerja', type: 'select', opsi: 'jam_kerja', required: true },
             { name: 'tanggal', label: 'Tanggal Berlaku', type: 'date', required: true },
-            { name: 'harga_jual', label: 'Harga Jual', type: 'uang', required: true },
-            { name: 'harga_beli', label: 'Harga Beli', type: 'uang', required: true, hint: 'Dipakai sebagai dasar HPP saat BBM terjual.' },
+            { name: 'harga_jual', label: 'Harga Jual', type: 'uang', required: true, bagian: 'Harga per liter' },
+            { name: 'harga_beli', label: 'Harga Beli', type: 'uang', required: true, hint: 'Dipakai sebagai dasar HPP saat BBM terjual.', bagian: 'Harga per liter' },
         ],
         catatanForm: 'Harga baru otomatis menjadi harga berlaku; harga lama disimpan sebagai riwayat karena masih dirujuk transaksi penjualan.',
         detail: [
@@ -217,25 +218,25 @@ export const MASTER = {
         foto: true,      // punya avatar
         relasi: true,    // punya pengelolaan jabatan & SPBU
         fields: [
-            { name: 'nama', label: 'Nama Lengkap', type: 'text', required: true, maxLength: 128 },
-            { name: 'nik', label: 'NIK', type: 'text', required: true, maxLength: 16, keyboard: 'number-pad' },
-            { name: 'jenis_kelamin', label: 'Jenis Kelamin', type: 'select', opsi: 'jenis_kelamin', required: true },
-            { name: 'tempat_lahir', label: 'Tempat Lahir', type: 'text', required: true },
-            { name: 'tanggal_lahir', label: 'Tanggal Lahir', type: 'date', required: true },
-            { name: 'verified', label: 'KTP terverifikasi', type: 'switch', default: false },
-            { name: 'status_member_id', label: 'Status Pegawai', type: 'select', opsi: 'status_member', required: true },
-            { name: 'email', label: 'Email', type: 'text', required: true, keyboard: 'email-address' },
-            { name: 'no_hp', label: 'No. HP', type: 'text', keyboard: 'phone-pad' },
-            { name: 'no_wa', label: 'No. WhatsApp', type: 'text', keyboard: 'phone-pad' },
-            { name: 'nama_emergency', label: 'Nama Kontak Darurat', type: 'text', maxLength: 255, hint: 'Keluarga atau orang terdekat. Boleh dikosongkan.' },
-            { name: 'no_hp_emergency', label: 'No. HP Darurat', type: 'text', keyboard: 'phone-pad', maxLength: 16 },
-            { name: 'no_wa_emergency', label: 'No. WhatsApp Darurat', type: 'text', keyboard: 'phone-pad', maxLength: 16 },
-            { name: 'bergabung_sejak', label: 'Bergabung Sejak', type: 'date', required: true },
-            { name: 'username', label: 'Username', type: 'text', required: true, maxLength: 32, autoCapitalize: 'characters' },
-            { name: 'password', label: 'Password', type: 'password', hint: 'Minimal 8 karakter. Kosongkan saat mengubah bila tidak ingin mengganti.' },
-            { name: 'is_aktif', label: 'Akun aktif', type: 'switch', default: true },
-            { name: 'jabatan_id', label: 'Jabatan Awal', type: 'select', opsi: 'jabatan', hanyaSaatBuat: true },
-            { name: 'spbu_id', label: 'Penempatan SPBU', type: 'select', opsi: 'spbu', hanyaSaatBuat: true },
+            { name: 'nama', label: 'Nama Lengkap', type: 'text', required: true, maxLength: 128, bagian: 'Data diri' },
+            { name: 'nik', label: 'NIK', type: 'text', required: true, maxLength: 16, keyboard: 'number-pad', bagian: 'Data diri' },
+            { name: 'jenis_kelamin', label: 'Jenis Kelamin', type: 'select', opsi: 'jenis_kelamin', required: true, bagian: 'Data diri' },
+            { name: 'tempat_lahir', label: 'Tempat Lahir', type: 'text', required: true, bagian: 'Data diri' },
+            { name: 'tanggal_lahir', label: 'Tanggal Lahir', type: 'date', required: true, bagian: 'Data diri' },
+            { name: 'verified', label: 'KTP terverifikasi', type: 'switch', default: false, bagian: 'Data diri' },
+            { name: 'status_member_id', label: 'Status Pegawai', type: 'select', opsi: 'status_member', required: true, bagian: 'Kepegawaian' },
+            { name: 'email', label: 'Email', type: 'text', required: true, keyboard: 'email-address', bagian: 'Kontak' },
+            { name: 'no_hp', label: 'No. HP', type: 'text', keyboard: 'phone-pad', bagian: 'Kontak' },
+            { name: 'no_wa', label: 'No. WhatsApp', type: 'text', keyboard: 'phone-pad', bagian: 'Kontak' },
+            { name: 'nama_emergency', label: 'Nama Kontak Darurat', type: 'text', maxLength: 255, hint: 'Keluarga atau orang terdekat. Boleh dikosongkan.', bagian: 'Kontak darurat' },
+            { name: 'no_hp_emergency', label: 'No. HP Darurat', type: 'text', keyboard: 'phone-pad', maxLength: 16, bagian: 'Kontak darurat' },
+            { name: 'no_wa_emergency', label: 'No. WhatsApp Darurat', type: 'text', keyboard: 'phone-pad', maxLength: 16, bagian: 'Kontak darurat' },
+            { name: 'bergabung_sejak', label: 'Bergabung Sejak', type: 'date', required: true, bagian: 'Kepegawaian' },
+            { name: 'username', label: 'Username', type: 'text', required: true, maxLength: 32, autoCapitalize: 'characters', bagian: 'Akun aplikasi' },
+            { name: 'password', label: 'Password', type: 'password', hint: 'Minimal 8 karakter. Kosongkan saat mengubah bila tidak ingin mengganti.', bagian: 'Akun aplikasi' },
+            { name: 'is_aktif', label: 'Akun aktif', type: 'switch', default: true, bagian: 'Akun aplikasi' },
+            { name: 'jabatan_id', label: 'Jabatan Awal', type: 'select', opsi: 'jabatan', hanyaSaatBuat: true, bagian: 'Kepegawaian' },
+            { name: 'spbu_id', label: 'Penempatan SPBU', type: 'select', opsi: 'spbu', hanyaSaatBuat: true, bagian: 'Kepegawaian' },
         ],
         detail: [
             { label: 'NIK', key: 'nik' },
@@ -275,9 +276,9 @@ export const KONFIGURASI = {
             { name: 'nama_spbu', label: 'Nama SPBU', type: 'text', required: true },
             { name: 'nomor_spbu', label: 'Nomor SPBU', type: 'text', required: true, maxLength: 32 },
             { name: 'tanggal_pendirian', label: 'Tanggal Pendirian', type: 'date', required: true },
-            { name: 'luas_lahan', label: 'Luas Lahan', type: 'uang', presisi: true, required: true },
-            { name: 'satuan_luas', label: 'Satuan Luas', type: 'select', opsi: 'satuan_luas', required: true },
-            { name: 'alamat', label: 'Alamat', type: 'textarea', required: true },
+            { name: 'luas_lahan', label: 'Luas Lahan', type: 'uang', presisi: true, required: true, bagian: 'Lokasi & lahan' },
+            { name: 'satuan_luas', label: 'Satuan Luas', type: 'select', opsi: 'satuan_luas', required: true, bagian: 'Lokasi & lahan' },
+            { name: 'alamat', label: 'Alamat', type: 'textarea', required: true, bagian: 'Lokasi & lahan' },
         ],
         detail: [
             { label: 'Nomor SPBU', key: 'nomor_spbu' },
@@ -388,14 +389,14 @@ export const KONFIGURASI = {
             { name: 'spbu_id', label: 'SPBU', type: 'select', opsi: 'spbu', required: true },
             { name: 'nama_jam_kerja', label: 'Nama Shift', type: 'text', required: true, maxLength: 32 },
             { name: 'urutan', label: 'Urutan', type: 'number', required: true, default: '1', hint: 'Menentukan posisi shift dalam sehari.' },
-            { name: 'batas_awal_in', label: 'Batas Awal Absen Masuk', type: 'time', required: true },
-            { name: 'jam_datang_in', label: 'Jam Datang', type: 'time', required: true },
-            { name: 'batas_telat', label: 'Batas Telat', type: 'time', required: true },
-            { name: 'batas_akhir_in', label: 'Batas Akhir Absen Masuk', type: 'time', required: true },
-            { name: 'masuk_istirahat', label: 'Mulai Istirahat', type: 'time', required: true },
-            { name: 'jam_istirahat', label: 'Selesai Istirahat', type: 'time', required: true },
-            { name: 'jam_pulang_out', label: 'Jam Pulang', type: 'time', required: true },
-            { name: 'akhir_out', label: 'Batas Akhir Absen Pulang', type: 'time', required: true },
+            { name: 'batas_awal_in', label: 'Batas Awal Absen Masuk', type: 'time', required: true, bagian: 'Jam masuk' },
+            { name: 'jam_datang_in', label: 'Jam Datang', type: 'time', required: true, bagian: 'Jam masuk' },
+            { name: 'batas_telat', label: 'Batas Telat', type: 'time', required: true, bagian: 'Jam masuk' },
+            { name: 'batas_akhir_in', label: 'Batas Akhir Absen Masuk', type: 'time', required: true, bagian: 'Jam masuk' },
+            { name: 'masuk_istirahat', label: 'Mulai Istirahat', type: 'time', required: true, bagian: 'Istirahat' },
+            { name: 'jam_istirahat', label: 'Selesai Istirahat', type: 'time', required: true, bagian: 'Istirahat' },
+            { name: 'jam_pulang_out', label: 'Jam Pulang', type: 'time', required: true, bagian: 'Jam pulang' },
+            { name: 'akhir_out', label: 'Batas Akhir Absen Pulang', type: 'time', required: true, bagian: 'Jam pulang' },
             { name: 'hari_ids', label: 'Berlaku pada Hari', type: 'multiselect', opsi: 'hari', hint: 'Opsional — relasi ini belum dipakai logika operasional mana pun.' },
         ],
         detail: [
@@ -473,6 +474,33 @@ export const GRUP = [
 ];
 
 /** Field yang relevan untuk mode tertentu (beberapa hanya muncul saat membuat). */
+/** Ikon dan warna tiap bagian form; urutan tampil mengikuti isian pertamanya. */
+const BAGIAN = {
+    'Data utama': { ikon: 'albums', warna: 'indigo' },
+    'Data diri': { ikon: 'person', warna: 'ungu', pesan: 'Sesuai KTP' },
+    Kepegawaian: { ikon: 'ribbon', warna: 'oranye' },
+    Kontak: { ikon: 'call', warna: 'teal' },
+    'Kontak darurat': { ikon: 'medkit', warna: 'merah', pesan: 'Dihubungi saat keadaan darurat' },
+    'Akun aplikasi': { ikon: 'key', warna: 'biru', pesan: 'Untuk masuk web dan mobile' },
+    'Nilai & pemakaian': { ikon: 'cash', warna: 'hijau' },
+    'Harga per liter': { ikon: 'pricetags', warna: 'hijau' },
+    'Lokasi & lahan': { ikon: 'location', warna: 'merah' },
+    'Jam masuk': { ikon: 'log-in', warna: 'hijau' },
+    Istirahat: { ikon: 'cafe', warna: 'oranye' },
+    'Jam pulang': { ikon: 'log-out', warna: 'ungu' },
+    'Status & catatan': { ikon: 'document-text', warna: 'pink' },
+};
+
+/** Kelompokkan isian; yang tanpa `bagian` masuk Data utama, saklar dan teks panjang ke Status & catatan. */
+export function bagianForm(fields) {
+    const kelompok = new Map();
+    fields.forEach((f) => {
+        const nama = f.bagian ?? (['switch', 'textarea', 'multiselect'].includes(f.type) ? 'Status & catatan' : 'Data utama');
+        kelompok.set(nama, [...(kelompok.get(nama) ?? []), f]);
+    });
+    return [...kelompok].map(([judul, isi]) => ({ judul, isi, ...BAGIAN[judul] }));
+}
+
 export function fieldUntuk(key, mode) {
     return (REGISTRY[key]?.fields || []).filter((f) => !(f.hanyaSaatBuat && mode === 'ubah'));
 }

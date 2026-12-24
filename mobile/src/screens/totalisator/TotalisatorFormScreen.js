@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { Button, Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { Text } from 'react-native';
+import { Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import AngkaField from '../../components/AngkaField';
 import { angkaRingkas } from '../../utils/angka';
 import SelectField from '../../components/SelectField';
@@ -8,7 +10,6 @@ import DateField from '../../components/DateField';
 import { Petak } from '../../components/Tata';
 import { Persediaan, Totalisator } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
-import { liter } from '../../utils/format';
 import { useTema } from '../../theme';
 
 /**
@@ -19,7 +20,7 @@ import { useTema } from '../../theme';
  * Angka awal dikunci bila sudah terbawa, agar tidak salah ketik.
  */
 export default function TotalisatorFormScreen({ navigation }) {
-    const { typography } = useTema();
+    const { colors, typography } = useTema();
     const { ambil: ambilOpsi } = useOpsi();
 
     const [dombakList, setDombakList] = useState(null);
@@ -91,14 +92,9 @@ export default function TotalisatorFormScreen({ navigation }) {
     const siap = dombakId && nozzleId && form.tanggal && form.jam_kerja_id && form.stand_meter_awal !== '';
 
     return (
-        <Halaman judul="Buka Shift Totalisator" warna="pink" keyboard>
-            {!!error && (
-                <Notice tone="danger">
-                    {error.fieldError?.('stand_meter_awal') || error.fieldError?.('tanggal') || error.message}
-                </Notice>
-            )}
-
-            <Card>
+        <Halaman judul="Buka Shift Totalisator" warna="pink" keyboard
+            form={{ gambar: 'stasiun', pesan: 'Pilih dombak dan nozzle, sisanya terisi dari shift sebelumnya.' }}>
+            <BagianForm nomor={1} judul="Dombak & nozzle" ikon="git-branch" warna="teal">
                 <Petak dalamKartu>
                     <SelectField label="Dombak *" value={dombakId} onChange={pilihDombak}
                         options={dombakList} disabled={proses} />
@@ -106,7 +102,7 @@ export default function TotalisatorFormScreen({ navigation }) {
                         options={nozzleList} disabled={proses || !dombakId}
                         hint={dombakId ? `${nozzleList.length} nozzle melayani dombak ini.` : 'Pilih dombak lebih dulu.'} />
                 </Petak>
-            </Card>
+            </BagianForm>
 
             {!!saran && (
                 <>
@@ -121,32 +117,30 @@ export default function TotalisatorFormScreen({ navigation }) {
                         </Card>
                     )}
 
-                    <Card tone="pink">
+                    <BagianForm nomor={2} urutan={1} judul="Data shift" ikon="speedometer" warna="pink">
                         <Petak dalamKartu>
                             <DateField label="Tanggal *" value={form.tanggal}
                                 onChange={(v) => set('tanggal', v)} disabled={proses} />
-                            <SelectField label="Shift *" value={form.jam_kerja_id}
+                            <SelectField cepat label="Shift *" value={form.jam_kerja_id}
                                 onChange={(v) => set('jam_kerja_id', v)} options={ambilOpsi('jam_kerja')} disabled={proses} />
                             <AngkaField
                                 label="Angka meter awal *"
                                 value={String(form.stand_meter_awal)}
                                 onChangeText={(v) => set('stand_meter_awal', v)}
                                 editable={!proses && !saran.awal_terkunci}
+                                akhir={saran.awal_terkunci && <Ionicons name="lock-closed" size={18} color={colors.textMuted} />}
                                 hint={saran.awal_terkunci
                                     ? 'Terkunci — nilainya harus sama dengan angka akhir shift sebelumnya.'
                                     : 'Isi manual. Pakai koma untuk desimal.'}
                             />
                         </Petak>
-                    </Card>
+                    </BagianForm>
                 </>
             )}
 
-            <Button label="Buka Shift" warna="pink" disabled={!siap} loading={proses} onPress={kirim} />
-            <Text style={[typography.caption, styles.catatan]}>
-                Angka akhir diisi belakangan lewat halaman detail, saat shift ditutup.
-            </Text>
+            <KakiForm error={error && (error.fieldError?.('stand_meter_awal') || error.fieldError?.('tanggal') || error.message)}
+                label="Buka Shift" ikon="play-circle" warna="pink" siap={!!siap} loading={proses} onPress={kirim}
+                catatan="Angka akhir diisi belakangan lewat halaman detail, saat shift ditutup." />
         </Halaman>
     );
 }
-
-const styles = StyleSheet.create({ catatan: { textAlign: 'center' } });

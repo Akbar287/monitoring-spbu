@@ -122,7 +122,7 @@ export default function SetoranScreen({ navigation }) {
                 </Pressable>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.chipBaris, tablet && styles.chipTetap]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBaris}>
                 {TAHAP.map((t) => (
                     <Pressable key={t.key} onPress={() => setTahap(t.key)}
                         style={[styles.chip, tahap === t.key && styles.chipAktif]}>
@@ -203,8 +203,8 @@ const gaya = buatGaya(({ colors }) => ({
         backgroundColor: colors.surface,
     },
     cariInput: { flex: 1, fontSize: 14, color: colors.text, paddingVertical: 0 },
-    chipBaris: { flexGrow: 0, marginVertical: spacing.xs },
-    chipTetap: { flexShrink: 0 }, // daftar di bawahnya jangan sampai menjepit baris chip
+    // flexShrink 0: daftar di bawahnya jangan sampai menjepit baris chip
+    chipBaris: { flexGrow: 0, flexShrink: 0, marginVertical: spacing.xs },
     chip: {
         paddingHorizontal: spacing.md, paddingVertical: 7, borderRadius: radius.pill,
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, marginRight: spacing.sm,

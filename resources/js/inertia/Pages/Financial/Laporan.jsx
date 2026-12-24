@@ -1,6 +1,9 @@
 import RecordTable from '../../Components/RecordTable';
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Saringan } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 import TeksAngka from '../../Components/TeksAngka';
 
@@ -16,7 +19,6 @@ import TeksAngka from '../../Components/TeksAngka';
 // Filter dikirim sebagai kunjungan GET Inertia -> server merender ulang halaman
 // yang sama beserta data laporannya.
 export default function Laporan({ title, breadcrumbs = [], action, filters = [], summary = [], tables = [], notice }) {
-    const { urls } = usePage().props;
     const [values, setValues] = useState(Object.fromEntries(filters.map((f) => [f.name, f.value ?? ''])));
 
     const tampilkan = (e) => {
@@ -25,42 +27,12 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
         router.get(action, params, { preserveState: true, preserveScroll: true });
     };
 
-    const renderFilter = (f) => {
-        const onChange = (e) => setValues({ ...values, [f.name]: e.target.value });
-        if (f.type === 'select') {
-            return (
-                <select className="custom-select" value={String(values[f.name] ?? '')} onChange={onChange}>
-                    {f.allowAll && <option value="">— Semua —</option>}
-                    {(f.options || []).map((o) => (
-                        <option key={String(o.value)} value={String(o.value)}>
-                            {o.label}
-                        </option>
-                    ))}
-                </select>
-            );
-        }
-        return <input type={f.type || 'date'} className="form-control" value={values[f.name] ?? ''} onChange={onChange} />;
-    };
-
     const cellsOf = (row) => (Array.isArray(row) ? row : row.cells);
     const isBold = (row) => !Array.isArray(row) && row.bold;
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
                 <div className="row">
@@ -72,17 +44,12 @@ export default function Laporan({ title, breadcrumbs = [], action, filters = [],
                                 </h4>
                             </div>
                             <div className="card-body">
-                                <form onSubmit={tampilkan}>
+                                <Saringan className="tegak" onSubmit={tampilkan} ikon="search">
                                     {filters.map((f) => (
-                                        <div className="form-group" key={f.name}>
-                                            <label>{f.label}</label>
-                                            {renderFilter(f)}
-                                        </div>
+                                        <Isian key={f.name} id={f.name} label={f.label} tipe={f.type || 'date'} value={values[f.name]} opsi={f.options || []}
+                                            kosong={f.allowAll ? 'Semua' : null} onChange={(v) => setValues({ ...values, [f.name]: v })} />
                                     ))}
-                                    <button type="submit" className="btn btn-primary btn-block">
-                                        <i className="fas fa-search mr-1"></i> Tampilkan
-                                    </button>
-                                </form>
+                                </Saringan>
                             </div>
                         </div>
                     </div>

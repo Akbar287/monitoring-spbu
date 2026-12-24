@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { IkonTimbul, Langit } from './Dimensi';
+import { usePegas, useSapuan } from './Gerak';
+import { KepalaForm, KotakIsian, PenyediaForm } from './Isian';
 import {
     ActivityIndicator,
+    Animated,
     KeyboardAvoidingView,
     Platform,
     Pressable,
@@ -18,7 +21,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RuangIsi, useTata } from './Tata';
-import { lebarMaks } from '../utils/tata';
+import { lebarIsi, lebarMaks } from '../utils/tata';
 import { ditekan, radius, spacing, useTema, buatGaya } from '../theme';
 import { rapikanTeks } from '../utils/angka';
 
@@ -37,6 +40,10 @@ function useAksen(nama) {
  *
  * `lebar` (hanya berpengaruh di tablet) melepas batas 780 untuk layar yang
  * isinya sudah disusun berkolom; daftar `scroll={false}` selalu lebar.
+ *
+ * `form` ({ ikon | gambar, pesan }) menjadikannya halaman isian: kepala form
+ * dengan kemajuan pengisian. Di tablet yang direbahkan kepala itu menetap di
+ * sisi kiri sementara isiannya bergulir.
  */
 export function Halaman({
     judul,
@@ -51,10 +58,15 @@ export function Halaman({
     padded = true,
     keyboard = false,
     lebar = !scroll,
+    form,
 }) {
     const { styles } = useTema(gaya);
     const insets = useSafeAreaInsets();
-    const { tablet, isi: ruang } = useTata(lebar);
+    const { tablet, lanskap, layar } = useTata();
+    const penuh = lebarIsi(layar, true);
+    const samping = !!form && tablet && lanskap && penuh >= RUANG_SAMPING;
+    if (samping) lebar = true;
+    const ruang = lebarIsi(layar, lebar) - (samping ? LEBAR_SAMPING : 0);
     const navigation = useNavigation();
     const a = useAksen(warna);
 
@@ -65,11 +77,14 @@ export function Halaman({
     const batas = tablet && { width: '100%', maxWidth: lebarMaks(lebar), alignSelf: 'center' };
     const isi = (
         <RuangIsi value={ruang}>
-            {padded ? <View style={[styles.pad, !scroll && styles.kaku, !scroll && batas]}>{children}</View> : children}
+            {padded ? <View style={[styles.pad, samping && styles.padSamping, !scroll && styles.kaku, !scroll && batas]}>
+                {!!form && !samping && <KepalaForm {...form} warna={warna} besar={tablet} />}
+                {children}
+            </View> : children}
         </RuangIsi>
     );
 
-    return (
+    const halaman = (
         <View style={styles.akar}>
             <StatusBar barStyle="light-content" />
 
@@ -106,9 +121,16 @@ export function Halaman({
 
                 {scroll ? (
                     <Pembungkus keyboard={keyboard}>
+                    <View style={[styles.lembar, styles.lembarKaku]}>
+                    <View style={[styles.gulir, samping && [styles.duaSisi, batas]]}>
+                    {samping && (
+                        <ScrollView style={styles.sisi} contentContainerStyle={styles.sisiIsi} showsVerticalScrollIndicator={false}>
+                            <KepalaForm {...form} warna={warna} samping />
+                        </ScrollView>
+                    )}
                     <ScrollView
-                        style={styles.lembar}
-                        contentContainerStyle={[styles.lembarIsi, batas, tablet && { paddingBottom: spacing.xxl + insets.bottom }]}
+                        style={styles.gulir}
+                        contentContainerStyle={[styles.lembarIsi, samping ? styles.isiSamping : batas, tablet && { paddingBottom: spacing.xxl + insets.bottom }]}
                         keyboardShouldPersistTaps="handled"
                         showsVerticalScrollIndicator={false}
                         refreshControl={
@@ -119,6 +141,8 @@ export function Halaman({
                     >
                         {isi}
                     </ScrollView>
+                    </View>
+                    </View>
                     </Pembungkus>
                 ) : (
                     <View style={[styles.lembar, styles.lembarKaku, tablet && { paddingBottom: insets.bottom }]}>{isi}</View>
@@ -126,16 +150,25 @@ export function Halaman({
             </SafeAreaView>
         </View>
     );
+    return form ? <PenyediaForm>{halaman}</PenyediaForm> : halaman;
 }
 
-/** Bungkus konten agar input tidak tertutup papan ketik pada layar form. */
+// Panel kepala form di kiri baru dipakai bila isian tetap punya ruang lega.
+const LEBAR_SAMPING = 300;
+const RUANG_SAMPING = 900;
+
+/**
+ * Bungkus konten agar input tidak tertutup papan ketik pada layar form.
+ * Android ikut memakai "padding": sejak layar edge-to-edge, jendelanya tidak
+ * lagi menyusut sendiri saat papan ketik muncul.
+ */
 function Pembungkus({ keyboard, children }) {
     if (!keyboard) return children;
 
     return (
         <KeyboardAvoidingView
             style={{ flex: 1 }}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior="padding"
             keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         >
             {children}
@@ -191,56 +224,86 @@ export function SectionTitle({ children, aksi }) {
     );
 }
 
-export function Button({ label, onPress, variant = 'primary', disabled, loading, icon, style, warna = 'indigo' }) {
+/**
+ * Tombol timbul: permukaan bergradien di atas tumpuan gelap yang turun saat
+ * ditekan. `ikon` = nama Ionicons. `utama` untuk tombol kirim form: lebih
+ * besar, dan disapu kilau saat siap ditekan.
+ */
+export function Button({ label, onPress, variant = 'primary', disabled, loading, ikon, style, warna = 'indigo', utama }) {
     const { colors, styles } = useTema(gaya);
     const nonaktif = !!(disabled || loading);
     const a = useAksen(variant === 'success' ? 'hijau' : variant === 'danger' ? 'merah' : warna);
     const terang = variant === 'ghost' || variant === 'outline';
     const tinta = terang ? (variant === 'ghost' ? colors.text : a.teks) : '#fff';
-    const bingkai = terang ? (variant === 'ghost' ? colors.border : a.solid + '55') : a.dasar;
+    const [tekan, setTekan] = useState(false);
+    const turun = usePegas(tekan && !nonaktif ? 1 : 0, { damping: 13, stiffness: 420 });
+    const kilau = useSapuan(!!utama && !nonaktif);
 
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label}
             accessibilityState={{ disabled: nonaktif, busy: !!loading }}
             onPress={onPress} disabled={nonaktif}
-            style={({ pressed }) => [style, pressed && ditekan, nonaktif && styles.buttonDisabled]}>
-            <LinearGradient
-                colors={terang ? [colors.surface, colors.input] : a.gradien}
-                start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }}
-                style={[styles.button, { borderColor: terang ? bingkai : '#FFFFFF36',
-                    boxShadow: '0px 3px 0px ' + bingkai + ', 0px 5px 7px ' + a.solid + '14' }]}
-            >
-                {loading ? <ActivityIndicator color={tinta} size="small" /> : (
-                    <Text style={[styles.buttonLabel, { color: tinta }]}>{icon ? icon + '  ' : ''}{label}</Text>
-                )}
-            </LinearGradient>
+            onPressIn={() => setTekan(true)} onPressOut={() => setTekan(false)}
+            style={[style, nonaktif && styles.buttonDisabled]}>
+            <View style={[styles.tumpuan, { backgroundColor: terang ? (variant === 'ghost' ? colors.border : a.garis + '66') : a.dasar }]}>
+                {!terang && <View style={styles.tumpuanGelap} />}
+                <Animated.View style={{ transform: [{ translateY: turun.interpolate({ inputRange: [0, 1], outputRange: [0, 4] }) }] }}>
+                    <LinearGradient
+                        colors={terang ? [colors.surface, colors.input] : a.gradien}
+                        start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }}
+                        style={[styles.button, utama && styles.buttonUtama, terang ? { borderColor: variant === 'ghost' ? colors.border : a.garis + '66' } : styles.buttonPekat]}
+                    >
+                        {utama && !nonaktif && <Animated.View pointerEvents="none" style={[styles.kilau, {
+                            opacity: kilau.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }),
+                            transform: [{ translateX: kilau.interpolate({ inputRange: [0, 1], outputRange: [-90, 780] }) }, { rotate: '18deg' }],
+                        }]} />}
+                        {loading ? <ActivityIndicator color={tinta} size="small" /> : <>
+                            {!!ikon && <Ionicons name={ikon} size={utama ? 21 : 18} color={tinta} />}
+                            <Text style={[styles.buttonLabel, utama && styles.labelUtama, { color: tinta }]}>{label}</Text>
+                        </>}
+                    </LinearGradient>
+                </Animated.View>
+            </View>
         </Pressable>
     );
 }
 
-export function Field({ label, error, hint, ikon, akhir, style, onFocus, onBlur, ...props }) {
-    const { colors, typography, styles } = useTema(gaya);
+/** Isian teks. Isian password otomatis mendapat tombol lihat/sembunyikan. */
+export function Field({ label, error, hint, ikon, warna, akhir, style, onFocus, onBlur, ref, ...props }) {
+    const { colors, styles } = useTema(gaya);
     const [fokus, setFokus] = useState(false);
+    const [terlihat, setTerlihat] = useState(false);
+    const input = useRef(null);
+    const pasang = useCallback(node => {
+        input.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+    }, [ref]);
+    const rahasia = !!props.secureTextEntry;
+
     return (
-        <View style={styles.field}>
-            {!!label && <Text style={styles.fieldLabel}>{label}</Text>}
-            <View style={[styles.inputWadah, fokus && styles.inputFokus, !!error && styles.inputError]}>
-                {!!ikon && <Ionicons name={ikon} size={19} color={fokus ? colors.primary : colors.textMuted} />}
-                <TextInput
-                    accessibilityLabel={label}
-                    placeholderTextColor={colors.textMuted}
-                    selectionColor={colors.primary}
-                    textAlignVertical={props.multiline ? 'top' : 'center'}
-                    style={[styles.input, props.multiline && styles.inputMultiline, style]}
-                    onFocus={(event) => { setFokus(true); onFocus?.(event); }}
-                    onBlur={(event) => { setFokus(false); onBlur?.(event); }}
-                    {...props}
-                />
-                {akhir}
-            </View>
-            {!!error && <Text style={styles.fieldError}>{error}</Text>}
-            {!!hint && !error && <Text style={typography.caption}>{hint}</Text>}
-        </View>
+        <KotakIsian label={label} ikon={ikon} warna={warna} error={error} hint={hint} fokus={fokus}
+            terisi={String(props.value ?? '').trim() !== ''} mati={props.editable === false} tinggi={props.multiline}
+            onPressIkon={() => input.current?.focus()}
+            akhir={rahasia ? (
+                <Pressable onPress={() => setTerlihat(v => !v)} accessibilityRole="button" hitSlop={10} style={styles.mata}
+                    accessibilityLabel={terlihat ? 'Sembunyikan password' : 'Tampilkan password'}>
+                    <Ionicons name={terlihat ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.primary} />
+                </Pressable>
+            ) : akhir}>
+            <TextInput
+                accessibilityLabel={label}
+                placeholderTextColor={colors.textMuted}
+                selectionColor={colors.primary}
+                textAlignVertical={props.multiline ? 'top' : 'center'}
+                {...props}
+                ref={pasang}
+                secureTextEntry={rahasia && !terlihat}
+                style={[styles.input, !!props.value && styles.inputTerisi, props.multiline && styles.inputMultiline, style]}
+                onFocus={(event) => { setFokus(true); onFocus?.(event); }}
+                onBlur={(event) => { setFokus(false); onBlur?.(event); }}
+            />
+        </KotakIsian>
     );
 }
 
@@ -312,14 +375,20 @@ export function ErrorState({ pesan, onCoba }) {
     );
 }
 
+const IKON_TONE = {
+    merah: 'alert-circle', oranye: 'warning', hijau: 'checkmark-circle', teal: 'checkmark-circle', biru: 'information-circle', indigo: 'information-circle',
+};
+
 /** Alert inline untuk pesan sukses/gagal di dalam form. */
 export function Notice({ tone = 'danger', children }) {
     const { styles } = useTema(gaya);
-    const a = useAksen(PETA_TONE[tone] || tone);
+    const nama = PETA_TONE[tone] || tone;
+    const a = useAksen(nama);
 
     return (
-        <View style={[styles.notice, { backgroundColor: a.lembut, borderLeftColor: a.solid }]}>
-            <Text style={{ color: a.teks, fontSize: 13, lineHeight: 19 }}>{children}</Text>
+        <View style={[styles.notice, { backgroundColor: a.lembut, borderColor: a.solid + '40', borderBottomColor: a.solid + '70' }]}>
+            <Ionicons name={IKON_TONE[nama] || 'information-circle'} size={20} color={a.teks} />
+            <Text style={[styles.noticeTeks, { color: a.teks }]}>{children}</Text>
         </View>
     );
 }
@@ -378,6 +447,12 @@ const gaya = buatGaya(({ colors, bayangan, typography }) => ({
         borderTopLeftRadius: radius.xl,
         borderTopRightRadius: radius.xl,
     },
+    gulir: { flex: 1 },
+    duaSisi: { flexDirection: 'row' },
+    sisi: { width: LEBAR_SAMPING + spacing.md, flexGrow: 0 },
+    sisiIsi: { padding: spacing.lg, paddingRight: spacing.md, paddingBottom: spacing.xxl },
+    padSamping: { paddingLeft: spacing.xs },
+    isiSamping: { maxWidth: '100%' },
     lembarIsi: { paddingBottom: spacing.xxl, width: '100%', maxWidth: 780, alignSelf: 'center' },
     kaku: { flex: 1, paddingBottom: 0 },
     lembarKaku: { overflow: 'hidden' },
@@ -403,32 +478,27 @@ const gaya = buatGaya(({ colors, bayangan, typography }) => ({
         marginTop: spacing.sm,
     },
 
+    tumpuan: { borderRadius: 17, paddingBottom: 4 },
+    tumpuanGelap: { ...StyleSheet.absoluteFill, borderRadius: 17, backgroundColor: '#00000038' },
     button: {
+        flexDirection: 'row', gap: spacing.sm, overflow: 'hidden',
         minHeight: 46, paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
-        borderRadius: radius.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
+        borderRadius: 17, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
     },
+    buttonPekat: { borderColor: '#FFFFFF2E', borderTopColor: '#FFFFFF80' },
+    buttonUtama: { minHeight: 56 },
     buttonDisabled: { opacity: 0.55 },
-    buttonLabel: { fontSize: 15, fontWeight: '800', textAlign: 'center' },
+    buttonLabel: { flexShrink: 1, fontSize: 15, fontWeight: '800', textAlign: 'center' },
+    labelUtama: { fontSize: 17 },
+    kilau: { position: 'absolute', left: 0, top: -30, bottom: -30, width: 46, backgroundColor: '#FFFFFF47' },
 
-    field: { gap: spacing.xs },
-    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
-    inputWadah: {
-        flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
-        minHeight: 48,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: radius.md,
-        paddingHorizontal: spacing.md,
-        backgroundColor: colors.input,
-    },
-    inputFokus: { borderColor: colors.primary, backgroundColor: colors.surface, boxShadow: '0px 0px 0px 3px #5845EF15' },
+    mata: { width: 30, height: 40, justifyContent: 'center', alignItems: 'center' },
     input: {
-        flex: 1, minWidth: 0, minHeight: 46, paddingVertical: 8, paddingHorizontal: 0, color: colors.text,
-        fontSize: 15,
+        flex: 1, minWidth: 0, minHeight: 50, paddingVertical: 8, paddingHorizontal: 0, color: colors.text,
+        fontSize: 16,
     },
-    inputMultiline: { minHeight: 92, paddingTop: spacing.md, paddingBottom: spacing.md },
-    inputError: { borderColor: colors.danger, backgroundColor: colors.dangerSoft },
-    fieldError: { fontSize: 12, color: colors.danger },
+    inputTerisi: { fontWeight: '600' },
+    inputMultiline: { minHeight: 92, paddingTop: 8, paddingBottom: spacing.md },
 
     row: {
         flexDirection: 'row',
@@ -461,10 +531,11 @@ const gaya = buatGaya(({ colors, bayangan, typography }) => ({
     emptyPesan: { textAlign: 'center' },
 
     notice: {
-        borderRadius: radius.md,
-        padding: spacing.md,
-        borderLeftWidth: 4,
+        flexDirection: 'row', alignItems: 'center', gap: spacing.sm + 2,
+        borderRadius: radius.md + 2, paddingVertical: spacing.md, paddingHorizontal: spacing.md,
+        borderWidth: 1, borderBottomWidth: 3,
     },
+    noticeTeks: { flex: 1, fontSize: 13, lineHeight: 19, fontWeight: '600' },
 
     statistik: {
         flex: 1,

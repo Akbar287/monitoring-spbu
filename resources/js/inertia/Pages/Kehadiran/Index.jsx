@@ -1,5 +1,8 @@
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Saringan } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
 
@@ -7,7 +10,6 @@ import DataTable from '../../Components/DataTable';
 // belum ditutup) + tabel jadwal + filter tanggal. Halaman detail/QR scanner
 // (kehadiran.show) tetap Blade — link dari sini full page load.
 export default function Index({ title, breadcrumbs = [], dateFilter, ongoing, table }) {
-    const { urls } = usePage().props;
     const currentPath = usePage().url.split('?')[0];
     const [mulai, setMulai] = useState(dateFilter?.mulai ?? '');
     const [selesai, setSelesai] = useState(dateFilter?.selesai ?? '');
@@ -19,20 +21,7 @@ export default function Index({ title, breadcrumbs = [], dateFilter, ongoing, ta
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
                 {ongoing && (
@@ -55,23 +44,10 @@ export default function Index({ title, breadcrumbs = [], dateFilter, ongoing, ta
 
                 <div className="card mb-3">
                     <div className="card-body py-3">
-                        <form onSubmit={applyFilter} className="form-inline" style={{ gap: 12 }}>
-                            <div className="form-group" style={{ gap: 8 }}>
-                                <label className="text-muted" style={{ fontSize: 13 }}>
-                                    <i className="fas fa-calendar mr-1"></i> Dari
-                                </label>
-                                <input type="date" className="form-control form-control-sm" value={mulai} onChange={(e) => setMulai(e.target.value)} />
-                            </div>
-                            <div className="form-group" style={{ gap: 8 }}>
-                                <label className="text-muted" style={{ fontSize: 13 }}>
-                                    Sampai
-                                </label>
-                                <input type="date" className="form-control form-control-sm" value={selesai} onChange={(e) => setSelesai(e.target.value)} />
-                            </div>
-                            <button type="submit" className="btn btn-primary btn-sm">
-                                <i className="fas fa-filter mr-1"></i> Filter
-                            </button>
-                        </form>
+                        <Saringan onSubmit={applyFilter} label="Filter">
+                            <Isian id="waktu_mulai" label="Dari" ikon="calendar-alt" warna="merah" tipe="date" value={mulai} onChange={setMulai} />
+                            <Isian id="waktu_selesai" label="Sampai" ikon="calendar-alt" warna="merah" tipe="date" value={selesai} onChange={setSelesai} />
+                        </Saringan>
                     </div>
                 </div>
 

@@ -1,4 +1,7 @@
 import { useForm } from '@inertiajs/react';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 export default function ConfirmPassword({ title = 'Confirm Password', action, forgotUrl }) {
@@ -11,53 +14,13 @@ export default function ConfirmPassword({ title = 'Confirm Password', action, fo
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>Confirm Password</h1>
-            </div>
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-md-8">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>Confirm Password</h4>
-                            </div>
-                            <div className="card-body">
-                                <p>Please confirm your password before continuing.</p>
-                                <form onSubmit={submit}>
-                                    <div className="form-group row">
-                                        <label htmlFor="password" className="col-md-4 col-form-label text-md-right">
-                                            Password
-                                        </label>
-                                        <div className="col-md-6">
-                                            <input
-                                                id="password"
-                                                type="password"
-                                                className={`form-control ${errors.password ? 'is-invalid' : ''}`}
-                                                value={data.password}
-                                                autoComplete="current-password"
-                                                onChange={(e) => setData('password', e.target.value)}
-                                            />
-                                            {errors.password && <div className="invalid-feedback d-block">{errors.password}</div>}
-                                        </div>
-                                    </div>
-                                    <div className="row">
-                                        <div className="col-md-8 offset-md-4">
-                                            <button type="submit" className="btn btn-primary" disabled={processing}>
-                                                Confirm Password
-                                            </button>
-                                            {forgotUrl && (
-                                                <a className="btn btn-link" href={forgotUrl}>
-                                                    Forgot Your Password?
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PageHeading title="Konfirmasi Kata Sandi" />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} simpan="Konfirmasi" menyimpan="Memeriksa…" ikonSimpan="check"
+                kaki={forgotUrl && <a className="f3-tombol tipis" href={forgotUrl}>Lupa kata sandi?</a>}>
+                <Bagian judul="Konfirmasi kata sandi" ket="Masukkan kata sandi Anda untuk melanjutkan." ikon="lock" urut={1} warna="merah">
+                    <Isian name="password" label="Kata Sandi" tipe="password" lebar={6} autoComplete="current-password" value={data.password} onChange={(v) => setData('password', v)} />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

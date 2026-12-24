@@ -1,7 +1,9 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AngkaInput from '../../Components/AngkaInput';
-import { angkaRingkas, rapikanTeks } from '../../lib/angka.mjs';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian, Catatan } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
+import { angkaRingkas } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Stok Transfer — port 1:1 blok `stok-transfer.create` custom.js.
@@ -14,7 +16,6 @@ import AppLayout from '../../Layouts/AppLayout';
 //            selisih (loss/profit). Submit baru aktif setelah tinggi-setelah
 //            Dombak-2 valid (paritas lama).
 export default function Create({ title, breadcrumbs = [], backUrl, action, jamKerjaOptions = [], dombakOptions = [], api }) {
-    const { urls } = usePage().props;
     const { data, setData, post, processing, errors } = useForm({
         tanggal: '',
         jam_kerja_id: '',
@@ -203,8 +204,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
     };
 
     // ---------- handlers ----------
-    const onDombak1 = (e) => {
-        const v = e.target.value;
+    const onDombak1 = (v) => {
         setData('dombak_id', v);
         const snap = { dombakId: v, tinggi: data.tinggi_dombak, tinggiSetelah: data.tinggi_dombak_setelahnya };
         checkKonv1('sebelumnya', snap);
@@ -216,8 +216,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
     const onTinggi1SetelahBlur = () =>
         checkKonv1('setelahnya', { dombakId: data.dombak_id, tinggi: data.tinggi_dombak, tinggiSetelah: data.tinggi_dombak_setelahnya });
 
-    const onDombak2 = (e) => {
-        const v = e.target.value;
+    const onDombak2 = (v) => {
         setData('dombak_kedua_id', v);
         const snap = { dombak2Id: v, tinggi2: data.tinggi_dombak_kedua, tinggi2Setelah: data.tinggi_dombak_kedua_setelah };
         checkKonv2('sebelumnya', snap);
@@ -234,169 +233,52 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, jamKe
         post(action, { preserveScroll: true });
     };
 
-    const row = (label, control, error) => (
-        <div className="form-group row align-items-center">
-            <label className="col-md-4 col-form-label text-md-right">{label}</label>
-            <div className="col-md-7">
-                {control}
-                {error && <div className="invalid-feedback d-block">{error}</div>}
-            </div>
-        </div>
-    );
-    const input = (name, opts = {}) => {
-        const props = {
-            readOnly: opts.readOnly,
-            disabled: opts.disabled,
-            className: `form-control ${errors[name] ? 'is-invalid' : ''}`,
-            value: data[name],
-            onBlur: opts.onBlur,
-        };
-        return opts.type
-            ? <input {...props} type={opts.type} onChange={(e) => setData(name, e.target.value)} />
-            : <AngkaInput {...props} presisi={!opts.readOnly} onChange={(v) => setData(name, v)} />;
-    };
-
-    const sectionTitle = (text) => (
-        <div className="row">
-            <div className="col-md-7 offset-md-4">
-                <h6 className="text-primary border-bottom pb-2 mt-3">{text}</h6>
-            </div>
-        </div>
+    const hasil = (name, label) => <Isian id={name} label={label} tipe="angka" value={data[name]} readOnly lebar={2} />;
+    const tinggi = (name, label, disabled, onBlur) => (
+        <Isian name={name} label={label} tipe="angka" presisi value={data[name]} disabled={disabled} onBlur={onBlur}
+            hint={disabled ? 'Terbuka setelah dombak dipilih.' : undefined} onChange={(v) => setData(name, v)} />
     );
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}
+                nonaktif={!canSubmit} alasan="Isi tinggi kedua dombak untuk menyimpan.">
+                <Bagian judul="Informasi umum" ikon="calendar-alt" urut={1}>
+                    <Isian name="tanggal" label="Tanggal" tipe="date" value={data.tanggal} onChange={(v) => setData('tanggal', v)} />
+                    <Isian name="waktu" label="Waktu" tipe="time" value={data.waktu} onChange={(v) => setData('waktu', v)} />
+                    <Isian name="jam_kerja_id" label="Jam Kerja" tipe="select" lebar={6} value={data.jam_kerja_id} opsi={jamKerjaOptions} onChange={(v) => setData('jam_kerja_id', v)} />
+                </Bagian>
 
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                <form onSubmit={submit}>
-                                    {sectionTitle('Informasi Umum')}
-                                    {row('Tanggal', input('tanggal', { type: 'date' }), errors.tanggal)}
-                                    {row(
-                                        'Jam Kerja',
-                                        <select
-                                            className={`custom-select ${errors.jam_kerja_id ? 'is-invalid' : ''}`}
-                                            value={data.jam_kerja_id}
-                                            onChange={(e) => setData('jam_kerja_id', e.target.value)}
-                                        >
-                                            <option value="">— Silakan Pilih —</option>
-                                            {jamKerjaOptions.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.jam_kerja_id
-                                    )}
-                                    {row('Waktu', input('waktu', { type: 'time' }), errors.waktu)}
+                <Bagian judul="Dombak pertama (asal)" ket="Ukur tinggi sebelum dan setelah BBM dipindahkan." ikon="arrow-up" urut={2} warna="oranye">
+                    <Isian name="dombak_id" label="Dombak" tipe="select" kosong="Silakan pilih dombak" value={data.dombak_id} opsi={dombakOptions} onChange={onDombak1} />
+                    <Isian id="volume_tercatat" label="Volume Tercatat Terakhir (liter)" tipe="angka" value={data.volume_tercatat} readOnly />
+                    {tinggi('tinggi_dombak', 'Tinggi Dombak Sebelum (cm)', tinggi1Disabled, onTinggi1Blur)}
+                    {tinggi('tinggi_dombak_setelahnya', 'Tinggi Dombak Setelah (cm)', tinggi1Disabled, onTinggi1SetelahBlur)}
+                    {hasil('volume_sebelumnya', 'Volume Sebelumnya (liter)')}
+                    {hasil('volume_setelah', 'Volume Setelah (liter)')}
+                    {hasil('volume', 'Volume Dipindahkan (liter)')}
+                </Bagian>
 
-                                    {sectionTitle('Dombak Pertama (Asal)')}
-                                    {row(
-                                        'Dombak',
-                                        <select
-                                            className={`custom-select ${errors.dombak_id ? 'is-invalid' : ''}`}
-                                            value={data.dombak_id}
-                                            onChange={onDombak1}
-                                        >
-                                            <option value="">— Silakan Pilih Dombak —</option>
-                                            {dombakOptions.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {rapikanTeks(o.label)}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.dombak_id
-                                    )}
-                                    {row('Volume (liter) Tercatat Terakhir', input('volume_tercatat', { readOnly: true }))}
-                                    {row('Tinggi Dombak (cm) Sebelum', input('tinggi_dombak', { disabled: tinggi1Disabled, onBlur: onTinggi1Blur }), errors.tinggi_dombak)}
-                                    {row('Tinggi Dombak (cm) Setelah', input('tinggi_dombak_setelahnya', { disabled: tinggi1Disabled, onBlur: onTinggi1SetelahBlur }), errors.tinggi_dombak_setelahnya)}
-                                    {row('Volume (liter) Sebelumnya', input('volume_sebelumnya', { readOnly: true }))}
-                                    {row('Volume (liter) Setelah', input('volume_setelah', { readOnly: true }))}
-                                    {row('Volume (liter) Dipindahkan', input('volume', { readOnly: true }))}
-
-                                    {sectionTitle('Dombak Kedua (Tujuan)')}
-                                    {dombak2Empty && (
-                                        <div className="row">
-                                            <div className="col-md-7 offset-md-4">
-                                                <div className="alert alert-warning py-2 mb-3" style={{ fontSize: 13 }}>
-                                                    <i className="fas fa-exclamation-triangle mr-1"></i>
-                                                    Tidak ada dombak lain dengan produk yang sama sebagai tujuan transfer.
-                                                    Tautkan dombak lain ke produk ini dulu di menu <strong>Master → Dombak</strong>.
-                                                </div>
-                                            </div>
-                                        </div>
-                                    )}
-                                    {row(
-                                        'Dombak Kedua',
-                                        <select
-                                            className={`custom-select ${errors.dombak_kedua_id ? 'is-invalid' : ''}`}
-                                            value={data.dombak_kedua_id}
-                                            onChange={onDombak2}
-                                            disabled={dombak2Disabled}
-                                        >
-                                            <option value="">{dombak2Disabled ? '— Pilih Dombak Pertama dahulu —' : 'Silahkan Pilih Dombak Kedua'}</option>
-                                            {dombak2Options.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.dombak_kedua_id
-                                    )}
-                                    {row('Volume (liter) Tercatat Terakhir', input('volume_sebelumnya_kedua_terakhir', { readOnly: true }))}
-                                    {row('Tinggi Dombak (cm) Sebelum', input('tinggi_dombak_kedua', { disabled: tinggi2Disabled, onBlur: onTinggi2Blur }), errors.tinggi_dombak_kedua)}
-                                    {row('Tinggi Dombak (cm) Setelah', input('tinggi_dombak_kedua_setelah', { disabled: tinggi2Disabled, onBlur: onTinggi2SetelahBlur }), errors.tinggi_dombak_kedua_setelah)}
-                                    {row('Volume (liter) Sebelumnya', input('volume_sebelumnya_kedua', { readOnly: true }))}
-                                    {row('Volume (liter) Setelah', input('volume_sebelumnya_kedua_setelah', { readOnly: true }))}
-                                    {row('Volume (liter) Terpindah', input('volume_kedua', { readOnly: true }))}
-                                    {row('Volume (liter) (Loss/Profit)', input('volume_selisih_kedua', { readOnly: true }))}
-
-                                    <div className="form-group row">
-                                        <div className="col-md-7 offset-md-4 d-flex" style={{ gap: 10 }}>
-                                            <button type="submit" className="btn btn-primary" disabled={!canSubmit || processing}>
-                                                {processing ? (
-                                                    <>
-                                                        <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-1"></i> Simpan
-                                                    </>
-                                                )}
-                                            </button>
-                                            {backUrl && (
-                                                <a href={backUrl} className="btn btn-light">
-                                                    Batal
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <Bagian judul="Dombak kedua (tujuan)" ket="Ukur tinggi sebelum dan setelah BBM diterima." ikon="arrow-down" urut={3} warna="teal">
+                    {dombak2Empty && (
+                        <Catatan warna="oranye" ikon="exclamation-triangle">
+                            Tidak ada dombak lain dengan produk yang sama sebagai tujuan transfer. Tautkan dombak lain ke
+                            produk ini dulu di menu <strong>Master → Dombak</strong>.
+                        </Catatan>
+                    )}
+                    <Isian name="dombak_kedua_id" label="Dombak Kedua" tipe="select" disabled={dombak2Disabled}
+                        kosong={dombak2Disabled ? 'Pilih dombak pertama dahulu' : 'Silakan pilih dombak kedua'}
+                        value={data.dombak_kedua_id} opsi={dombak2Options} onChange={onDombak2} />
+                    <Isian id="volume_sebelumnya_kedua_terakhir" label="Volume Tercatat Terakhir (liter)" tipe="angka" value={data.volume_sebelumnya_kedua_terakhir} readOnly />
+                    {tinggi('tinggi_dombak_kedua', 'Tinggi Dombak Sebelum (cm)', tinggi2Disabled, onTinggi2Blur)}
+                    {tinggi('tinggi_dombak_kedua_setelah', 'Tinggi Dombak Setelah (cm)', tinggi2Disabled, onTinggi2SetelahBlur)}
+                    {hasil('volume_sebelumnya_kedua', 'Volume Sebelumnya (liter)')}
+                    {hasil('volume_sebelumnya_kedua_setelah', 'Volume Setelah (liter)')}
+                    {hasil('volume_kedua', 'Volume Terpindah (liter)')}
+                    <Isian id="volume_selisih_kedua" label="Loss/Profit (liter)" tipe="angka" value={data.volume_selisih_kedua} readOnly lebar={6} />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

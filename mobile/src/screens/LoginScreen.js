@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import {
-    Pressable,
     StatusBar,
     useWindowDimensions,
     KeyboardAvoidingView,
-    Platform,
     ScrollView,
     Text,
     View,
@@ -12,10 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
-import { Button, Field, Notice } from '../components/ui';
+import { Field, Notice } from '../components/ui';
+import { KakiForm } from '../components/Form';
+import { Muncul } from '../components/Gerak';
 import { useAuth } from '../auth/AuthContext';
 import { BASE_URL, cekKoneksi } from '../api/client';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Langit, Miniatur } from '../components/Dimensi';
 import { useTata } from '../components/Tata';
 import PilihanTema from '../components/PilihanTema';
@@ -29,7 +28,6 @@ export default function LoginScreen() {
     const { masuk } = useAuth();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
-    const [lihatPassword, setLihatPassword] = useState(false);
     const [proses, setProses] = useState(false);
     const [error, setError] = useState(null);
     const [menguji, setMenguji] = useState(false);
@@ -72,19 +70,13 @@ export default function LoginScreen() {
 
     const formulir = (
         <>
-            <View style={styles.kartu}>
+            <Muncul style={styles.kartu}>
                 <View>
                     <Text style={typography.title}>Selamat datang</Text>
                     <Text style={typography.muted}>Masuk dengan akun pegawai Anda.</Text>
                 </View>
-                {!!error && (
-                    <Notice tone="danger">
-                        {error.fieldError?.('username') || error.message}
-                    </Notice>
-                )}
-
                 <Field
-                    label="Username" ikon="person-outline" autoComplete="username"
+                    label="Username" autoComplete="username"
                     value={username}
                     onChangeText={setUsername}
                     placeholder="mis. MGSJ-001"
@@ -95,18 +87,11 @@ export default function LoginScreen() {
                 />
 
                 <Field
-                    label="Password" ikon="lock-closed-outline" autoComplete="current-password"
-                    akhir={
-                        <Pressable onPress={() => setLihatPassword(v => !v)} accessibilityRole="button"
-                            accessibilityLabel={lihatPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                            hitSlop={10} style={styles.toggle}>
-                            <Ionicons name={lihatPassword ? 'eye-off-outline' : 'eye-outline'} size={21} color={colors.primary} />
-                        </Pressable>
-                    }
+                    label="Password" autoComplete="current-password"
                     value={password}
                     onChangeText={setPassword}
                     placeholder="Kata sandi"
-                    secureTextEntry={!lihatPassword}
+                    secureTextEntry
                     autoCapitalize="none"
                     autoCorrect={false}
                     returnKeyType="go"
@@ -114,9 +99,9 @@ export default function LoginScreen() {
                     editable={!proses}
                 />
 
-                <Button label="Masuk" onPress={kirim} loading={proses} />
+                <KakiForm error={error && (error.fieldError?.('username') || error.message)} label="Masuk" ikon="log-in" onPress={kirim} loading={proses} />
                 <PilihanTema />
-            </View>
+            </Muncul>
 
             {!!hasilUji && (
                 <Notice tone={hasilUji.ok ? 'success' : 'danger'}>{hasilUji.pesan}</Notice>
@@ -145,7 +130,7 @@ export default function LoginScreen() {
             <SafeAreaView style={styles.flex}>
             <KeyboardAvoidingView
                 style={styles.flex}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior="padding"
             >
                 <ScrollView contentContainerStyle={[styles.isi, berdampingan && styles.isiLebar]} keyboardShouldPersistTaps="handled">
                     {berdampingan ? (
@@ -179,7 +164,6 @@ const gaya = buatGaya(({ colors }) => ({
         backgroundColor: colors.surface, borderRadius: radius.xl, padding: spacing.xl, gap: spacing.lg,
         boxShadow: colors.bayanganLogin,
     },
-    toggle: { width: 30, height: 40, justifyContent: 'center', alignItems: 'center' },
     kaki: { gap: spacing.xs, marginTop: spacing.md },
     slogan: { fontSize: 14, color: colors.atasGradienRedup },
     server: { fontSize: 12, textAlign: 'center', color: colors.atasGradienRedup },

@@ -2,11 +2,12 @@ import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { Alert, Image, Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Halaman, Badge, Button, Card, ErrorState, Loading, Notice, Row } from '../../components/ui';
 import { DuaPanel, useTata } from '../../components/Tata';
+import Saklar from '../../components/Saklar';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { liter, rupiahRingkas, tanggalPendek } from '../../utils/format';
@@ -108,12 +109,11 @@ export default function PembayaranScreen({ route, navigation }) {
                                                 {menyimpan ? 'Menyimpan…' : lanjut ? 'Lanjut dibayar' : 'Dibatalkan'}
                                             </Text>
                                         </View>
-                                        <Switch
+                                        <Saklar
                                             accessibilityLabel={'Lanjut bayar ' + d.produk}
                                             value={lanjut}
                                             onValueChange={(v) => pilihProduk(d, v)}
                                             disabled={!kelola || !data.pilihan_produk?.boleh || proses}
-                                            trackColor={{ true: colors.primary, false: colors.border }}
                                         />
                                     </View>
                                 );
@@ -210,7 +210,7 @@ export default function PembayaranScreen({ route, navigation }) {
                                         })}
 
                                         {kelola && <View style={styles.tombolBaris}>
-                                            <Button label="Bukti" icon="📷" variant="ghost" style={styles.tombol}
+                                            <Button label="Bukti" ikon="camera" variant="ghost" style={styles.tombol}
                                                 onPress={() => unggahBukti(p)} />
                                             {!p.is_confirmation_admin && !p.is_confirmation_top && data.status === 'Pembayaran' && (
                                                 <>

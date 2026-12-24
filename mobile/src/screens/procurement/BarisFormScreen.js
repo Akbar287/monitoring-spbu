@@ -1,19 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Text } from 'react-native';
-import { Button, Card, ErrorState, Halaman, Loading, Notice } from '../../components/ui';
+import { ErrorState, Halaman, Loading } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
-import { useAuth } from '../../auth/AuthContext';
-import { boleh } from '../../auth/izin';
 import { Procurement } from '../../api/endpoints';
 import { useProses } from '../../hooks/useProses';
 import { useMuat } from '../../hooks/useMuat';
 import { angkaPolos } from '../../utils/angka';
-import { useTema } from '../../theme';
 import SelectField from '../../components/SelectField';
 import { Petak } from '../../components/Tata';
 
 export default function BarisFormScreen({ route, navigation }) {
-    const { typography } = useTema();
     const { id, mode, detail } = route.params;
     const lama = mode === 'harga';
     const { sibuk, jalankan } = useProses();
@@ -37,26 +33,27 @@ export default function BarisFormScreen({ route, navigation }) {
         }
         navigation.goBack();
     });
-    return <Halaman judul={detail ? 'Ubah produk' : 'Tambah produk'} warna="oranye" keyboard>
+    return <Halaman judul={detail ? 'Ubah produk' : 'Tambah produk'} warna="oranye" keyboard
+        form={{ gambar: 'mobil', pesan: lama ? 'Sesuaikan jumlah dan harga ' + detail.produk + '.' : 'Pilih produk, lalu isi jumlah yang dipesan.' }}>
         {error ? <ErrorState pesan={error.message} onCoba={muatUlang} /> : !data ? <Loading /> : <>
-            <Card>
-                {lama ? <Text style={typography.heading}>{detail.produk}</Text> : <>
-                    <SelectField label="Jenis produk" value={jenis} onChange={setJenis}
-                        options={[{ value: 'subsidi', label: 'Subsidi' }, { value: 'nonsubsidi', label: 'Nonsubsidi' }]} />
-                    {jenis === 'subsidi' ? <>
-                        <SelectField label="Tanggal Kitir" options={dates.map(v => ({ value: v, label: v }))} value={tanggal}
-                            onChange={v => { setTanggal(v); setKitir(null); }} />
-                        <SelectField label="Produk Kitir" options={data.kitir.filter(k => k.tanggal === tanggal)} value={kitir} onChange={setKitir} />
-                    </> : <SelectField label="Produk nonsubsidi" value={produk} options={data.produk} onChange={setProduk} />}
-                </>}
+            {!lama && <BagianForm nomor={1} judul="Produk" ikon="water" warna="oranye">
+                <SelectField cepat label="Jenis produk *" ikon="funnel" warna="ungu" value={jenis} onChange={setJenis}
+                    options={[{ value: 'subsidi', label: 'Subsidi' }, { value: 'nonsubsidi', label: 'Nonsubsidi' }]} />
+                {jenis === 'subsidi' ? <Petak dalamKartu>
+                    <SelectField label="Tanggal Kitir *" options={dates.map(v => ({ value: v, label: v }))} value={tanggal}
+                        onChange={v => { setTanggal(v); setKitir(null); }} />
+                    <SelectField label="Produk Kitir *" options={data.kitir.filter(k => k.tanggal === tanggal)} value={kitir} onChange={setKitir} />
+                </Petak> : <SelectField label="Produk nonsubsidi *" value={produk} options={data.produk} onChange={setProduk} />}
+            </BagianForm>}
+            <BagianForm nomor={lama ? undefined : 2} judul={lama ? detail.produk : 'Jumlah & harga'} ikon="cash" warna="hijau">
                 <Petak dalamKartu>
-                    <AngkaField label="Jumlah (liter)" value={jumlah} onChangeText={setJumlah} />
+                    <AngkaField label="Jumlah (liter) *" value={jumlah} onChangeText={setJumlah} />
                     <AngkaField label="Harga beli per liter" value={harga} onChangeText={setHarga}
                         hint={lama ? undefined : 'Kosongkan untuk memakai harga beli bawaan.'} />
                     <AngkaField label="Rit" value={rit} desimal={2} presisi onChangeText={setRit} hint="Kosongkan untuk perhitungan otomatis." />
                 </Petak>
-            </Card>
-            <Button label="Simpan produk" loading={sibuk} onPress={simpan} />
+            </BagianForm>
+            <KakiForm label="Simpan produk" warna="oranye" loading={sibuk} onPress={simpan} />
         </>}
     </Halaman>;
 }

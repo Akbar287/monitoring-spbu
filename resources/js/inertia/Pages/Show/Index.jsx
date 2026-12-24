@@ -4,6 +4,7 @@ import { confirmAction, confirmNavigation } from '../../../confirmation';
 import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { actionAllowed } from '../../lib/inertiaRoutes';
+import '../../Components/form3d.css';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
 import TeksAngka from '../../Components/TeksAngka';
@@ -59,7 +60,8 @@ export default function Index({
                     <input
                         type="checkbox"
                         aria-label={cell.label}
-                        style={{ width: 20, height: 20 }}
+                        role="switch"
+                        className="f3-geser"
                         checked={busy ? saving.checked : cell.checked}
                         disabled={cell.disabled || saving !== null || !actionAllowed(props, { url: cell.toggle, method: 'put' })}
                         onChange={() => toggle(cell)}

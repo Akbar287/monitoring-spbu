@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
-import { Halaman, Button, Card, Field, Notice } from '../../components/ui';
+import { Halaman, Field, Notice } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
 import DateField from '../../components/DateField';
 import { Petak } from '../../components/Tata';
 import { Procurement } from '../../api/endpoints';
 import { rupiahRingkas } from '../../utils/format';
 import { angkaPolos } from '../../utils/angka';
-import { spacing, buatGaya } from '../../theme';
 import { hariIni } from '../../utils/tanggal';
 
 export default function PembayaranFormScreen({ route, navigation }) {
@@ -47,42 +46,41 @@ export default function PembayaranFormScreen({ route, navigation }) {
     };
 
     return (
-        <Halaman judul={ubah ? 'Ubah Pembayaran' : 'Catat Pembayaran'} warna="oranye" keyboard>
-                    {!!error && <Notice tone="danger">{error.message}</Notice>}
-                    {!ubah && !!sisa && (
-                        <Notice tone="primary">Sisa tagihan saat ini: {rupiahRingkas(sisa)}</Notice>
-                    )}
+        <Halaman judul={ubah ? 'Ubah Pembayaran' : 'Catat Pembayaran'} warna="oranye" keyboard
+            form={{ ikon: ['card', 'cash', 'receipt'], pesan: 'Catat cek atau transfer sesuai bukti pembayaran.' }}>
+            {!ubah && !!sisa && (
+                <Notice tone="primary">Sisa tagihan saat ini: {rupiahRingkas(sisa)}</Notice>
+            )}
 
-                    <Card>
-                        <Petak dalamKartu>
-                            <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses}
-                                error={error?.fieldError?.('tanggal')} />
-                            <Field label="No. Cek / BG *" value={noCek} onChangeText={setNoCek} autoCapitalize="characters"
-                                editable={!proses} error={error?.fieldError?.('no_cek_bg')} />
-                            <Field label="No. Rekening *" value={noRek} onChangeText={setNoRek} keyboardType="number-pad"
-                                editable={!proses} error={error?.fieldError?.('no_rekening')} />
-                            <Field label="Nama Rekening *" value={namaRek} onChangeText={setNamaRek}
-                                editable={!proses} error={error?.fieldError?.('nama_rekening')} />
-                            <AngkaField
-                                label="Total Setoran *"
-                                value={total}
-                                onChangeText={setTotal}
-                                placeholder="mis. 100.000.000"
-                                hint="Pemisah ribuan muncul otomatis. Pakai koma untuk desimal."
-                                editable={!proses}
-                                error={error?.fieldError?.('total_setoran')}
-                            />
-                        </Petak>
-                    </Card>
+            <BagianForm nomor={1} judul="Nilai pembayaran" ikon="cash" warna="hijau">
+                <Petak dalamKartu>
+                    <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses}
+                        error={error?.fieldError?.('tanggal')} />
+                    <AngkaField
+                        label="Total Setoran *"
+                        value={total}
+                        onChangeText={setTotal}
+                        placeholder="mis. 100.000.000"
+                        hint="Pemisah ribuan muncul otomatis. Pakai koma untuk desimal."
+                        editable={!proses}
+                        error={error?.fieldError?.('total_setoran')}
+                    />
+                </Petak>
+            </BagianForm>
 
-                    <Button label={ubah ? 'Simpan Perubahan' : 'Simpan Pembayaran'} onPress={kirim} loading={proses}
-                        disabled={!noCek.trim() || !String(total).trim()} />
-                </Halaman>
+            <BagianForm nomor={2} judul="Cek & rekening" ikon="card" warna="biru">
+                <Petak dalamKartu>
+                    <Field label="No. Cek / BG *" value={noCek} onChangeText={setNoCek} autoCapitalize="characters"
+                        editable={!proses} error={error?.fieldError?.('no_cek_bg')} />
+                    <Field label="No. Rekening *" value={noRek} onChangeText={setNoRek} keyboardType="number-pad"
+                        editable={!proses} error={error?.fieldError?.('no_rekening')} />
+                    <Field label="Nama Rekening *" ikon="person" warna="ungu" value={namaRek} onChangeText={setNamaRek}
+                        editable={!proses} error={error?.fieldError?.('nama_rekening')} />
+                </Petak>
+            </BagianForm>
+
+            <KakiForm error={error?.message} label={ubah ? 'Simpan Perubahan' : 'Simpan Pembayaran'} warna="oranye" onPress={kirim} loading={proses}
+                siap={!!(noCek.trim() && String(total).trim())} />
+        </Halaman>
     );
 }
-
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    flex: { flex: 1 },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-}));

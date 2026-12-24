@@ -170,7 +170,8 @@ export default function AppLayout({ title, children }) {
             if (e.defaultPrevented) return;
             const form = e.target;
             if (!(form instanceof HTMLFormElement)) return;
-            if (form.closest('[data-no-inertia]')) return;
+            // Tanpa atribut action, form ditangani React sendiri (onSubmit).
+            if (!form.hasAttribute('action') || form.closest('[data-no-inertia]')) return;
 
             const action = form.getAttribute('action') || window.location.href;
             const url = localUrl(action);

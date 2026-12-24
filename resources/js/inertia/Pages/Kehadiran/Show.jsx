@@ -1,36 +1,33 @@
-import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Bagian, Catatan, Lembar } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
-const Field = ({ label, value, textarea = false }) => (
-    <div className="form-group row align-items-center">
-        <label className="col-md-4 text-md-right text-left">{label}</label>
-        <div className="col-lg-4 col-md-6">
-            {textarea ? (
-                <textarea className="form-control" readOnly value={value || ''} />
-            ) : (
-                <input type="text" className="form-control" readOnly value={value || ''} />
-            )}
-        </div>
-    </div>
-);
+const LANGKAH = [['info', 'Jadwal', 'calendar-alt'], ['device', 'Perangkat', 'mobile-alt'], ['scan', 'Pindai QR', 'qrcode']];
+const Field = ({ label, value, textarea, ...props }) => <Isian label={label} tipe={textarea ? 'textarea' : 'text'} value={value} readOnly {...props} />;
 
 const Check = ({ title, text, backUrl }) => (
-    <div className="row justify-content-center align-items-center">
-        <div className="col-12 col-md-8 col-lg-6">
-            <div className="text-center">
-                <i className="fas fa-check-circle mb-3" style={{ color: 'green', fontSize: 80 }}></i>
-                <h5 className="mb-2">{title}</h5>
-                <p className="mb-0">
-                    {text} <a href={backUrl}>sebelumnya</a>, atau keluar aplikasi.
-                </p>
-            </div>
+    <Bagian judul={title} ikon="check" urut={1} warna="hijau">
+        <div className="f3-sukses">
+            <span aria-hidden="true"><i className="fas fa-check" /></span>
+            <p>{text} <a href={backUrl}>sebelumnya</a>, atau keluar aplikasi.</p>
         </div>
-    </div>
+    </Bagian>
+);
+
+const Jadwal = ({ schedule }) => (
+    <>
+        <Field label="Nama" value={schedule.nama} />
+        <Field label="Jabatan" value={schedule.jabatan} />
+        <Field label="Tanggal" value={schedule.tanggal} />
+        <Field label="Jam Kerja" value={schedule.jamKerja} />
+        {schedule.mode === 'out' && <Field label="Jam Masuk" value={schedule.startTime} lebar={6} />}
+        <Field label="Deskripsi" value={schedule.deskripsi} textarea lebar={6} />
+    </>
 );
 
 export default function Show({ title, breadcrumbs = [], schedule, utility, ongoing, backUrl, api }) {
-    const { urls } = usePage().props;
     const [step, setStep] = useState(schedule.mode === 'out' ? 'out-info' : 'info');
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState(null);
@@ -121,150 +118,72 @@ export default function Show({ title, breadcrumbs = [], schedule, utility, ongoi
 
     const stopCamera = () => scannerRef.current?.stop();
 
+    const kembali = (tujuan) => (
+        <button type="button" className="f3-tombol tipis" onClick={() => setStep(tujuan)}><i className="fas fa-arrow-left" aria-hidden="true" /> Sebelumnya</button>
+    );
+    const lanjut = (tujuan, disabled) => (
+        <button type="button" className="f3-tombol" disabled={disabled} onClick={() => setStep(tujuan)}>Berikutnya <i className="fas fa-arrow-right" aria-hidden="true" /></button>
+    );
+    const posisi = LANGKAH.findIndex(([k]) => k === step);
+
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <Lembar className="sempit">
+                {posisi >= 0 && (
+                    <ol className="f3-langkah">
+                        {LANGKAH.map(([k, nama, ikon], i) => (
+                            <li key={k} className={i < posisi ? 'lewat' : i === posisi ? 'kini' : ''} aria-current={i === posisi ? 'step' : undefined}>
+                                <span><i className={'fas fa-' + (i < posisi ? 'check' : ikon)} aria-hidden="true" /></span>{nama}
+                            </li>
+                        ))}
+                    </ol>
+                )}
+                {message && <div role="alert"><Catatan warna="merah" ikon="exclamation-circle">{message}</Catatan></div>}
+
+                {step === 'out-info' && (
+                    <Bagian judul="Jadwal kerja Anda" ikon="calendar-alt" urut={1}>
+                        <Jadwal schedule={schedule} />
+                        <div className="f3-pilihan akhir">
+                            <button type="button" className="f3-tombol hijau" disabled={busy} onClick={closeAttendance}>Absen Keluar <i className="fas fa-check" aria-hidden="true" /></button>
                         </div>
-                    ))}
-                    <div className="breadcrumb-item">Jadwal Kerja</div>
-                </div>
-            </div>
+                    </Bagian>
+                )}
+                {step === 'out-complete' && <Check title="Anda telah berhasil Absen Keluar" text="Silakan kembali ke menu" backUrl={backUrl} />}
 
-            <div className="section-body">
-                <div className="card">
-                    <div className="card-header">
-                        <h4>Jadwal kerja Anda</h4>
-                    </div>
-                    <div className="card-body">
-                        {message && <div className="alert alert-danger">{message}</div>}
+                {step === 'info' && (
+                    <Bagian judul="Jadwal kerja Anda" ikon="calendar-alt" urut={1} key="info">
+                        <Jadwal schedule={schedule} />
+                        {ongoing && <Catatan warna="merah" ikon="exclamation-triangle">Anda perlu absen keluar terlebih dahulu</Catatan>}
+                        <div className="f3-pilihan akhir">{lanjut('device', ongoing)}</div>
+                    </Bagian>
+                )}
+                {step === 'device' && (
+                    <Bagian judul="Perangkat Anda" ikon="mobile-alt" urut={1} warna="ungu" key="device">
+                        <Field label="Jenis Perangkat & Browser" value={`${utility.typeDevice} (${utility.browser})`} ikon="mobile-alt" />
+                        <Field label="Sistem Operasi" value={utility.osAndVersionOs} ikon="cog" />
+                        <Field label="Alamat IP" value={utility.ip} ikon="wifi" warna="teal" />
+                        <Field label="Kota" value={utility.city} ikon="map-marker-alt" warna="merah" />
+                        <div className="f3-pilihan akhir">{kembali('info')}{lanjut('scan')}</div>
+                    </Bagian>
+                )}
+                {step === 'scan' && (
+                    <Bagian judul="Pindai kode QR" ket="Arahkan kamera ke kode QR jadwal Anda." ikon="qrcode" urut={1} warna="teal" key="scan">
+                        <div className="f3-video"><video ref={videoRef}></video></div>
+                        <Isian id="kamera" label="Kamera" ikon="camera" tipe="select" lebar={6} kosong={null} value={cameraId}
+                            opsi={cameras.map((camera) => ({ value: camera.id, label: camera.label || camera.id }))} onChange={setCameraId} />
+                        {busy && <Catatan ikon="circle-notch fa-spin">Mengirim presensi…</Catatan>}
+                        <div className="f3-pilihan akhir">
+                            {kembali('device')}
+                            <button type="button" className="f3-tombol merah" disabled={busy} onClick={stopCamera}><i className="fas fa-stop" aria-hidden="true" /> Matikan Kamera</button>
+                            <button type="button" className="f3-tombol hijau" disabled={busy} onClick={startCamera}><i className="fas fa-camera" aria-hidden="true" /> Mulai Kamera</button>
+                        </div>
+                    </Bagian>
+                )}
+                {step === 'complete' && <Check title="Anda telah berhasil Absen Masuk" text="Silakan kembali ke menu" backUrl={backUrl} />}
 
-                        {schedule.mode === 'out' ? (
-                            <>
-                                {step === 'out-info' && (
-                                    <>
-                                        <Field label="Nama" value={schedule.nama} />
-                                        <Field label="Jabatan" value={schedule.jabatan} />
-                                        <Field label="Tanggal" value={schedule.tanggal} />
-                                        <Field label="Jam Kerja" value={schedule.jamKerja} />
-                                        <Field label="Jam Masuk" value={schedule.startTime} />
-                                        <Field label="Deskripsi" value={schedule.deskripsi} textarea />
-                                        <div className="form-group row">
-                                            <div className="col-12 text-center">
-                                                <button type="button" className="btn btn-primary" disabled={busy} onClick={closeAttendance}>
-                                                    Absen Keluar <i className="fas fa-check ml-1"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-                                {step === 'out-complete' && (
-                                    <Check title="Anda telah berhasil Absen Keluar" text="Silakan kembali ke menu" backUrl={backUrl} />
-                                )}
-                            </>
-                        ) : (
-                            <>
-                                {step === 'info' && (
-                                    <>
-                                        <Field label="Nama" value={schedule.nama} />
-                                        <Field label="Jabatan" value={schedule.jabatan} />
-                                        <Field label="Tanggal" value={schedule.tanggal} />
-                                        <Field label="Jam Kerja" value={schedule.jamKerja} />
-                                        <Field label="Deskripsi" value={schedule.deskripsi} textarea />
-                                        {ongoing && <div className="alert alert-danger text-center">Anda perlu absen keluar terlebih dahulu</div>}
-                                        <div className="form-group row">
-                                            <div className="col-md-4"></div>
-                                            <div className="col-lg-4 col-md-6 text-right">
-                                                <button type="button" className="btn btn-primary" disabled={ongoing} onClick={() => setStep('device')}>
-                                                    Berikutnya <i className="fas fa-arrow-right ml-1"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-
-                                {step === 'device' && (
-                                    <>
-                                        <Field label="Jenis Perangkat & Browser" value={`${utility.typeDevice} (${utility.browser})`} />
-                                        <Field label="Sistem Operasi" value={utility.osAndVersionOs} />
-                                        <Field label="Alamat IP" value={utility.ip} />
-                                        <Field label="Kota" value={utility.city} />
-                                        <div className="form-group row">
-                                            <div className="col-md-4"></div>
-                                            <div className="col-lg-4 col-md-6 text-right">
-                                                <button type="button" className="btn btn-danger mr-2" onClick={() => setStep('info')}>
-                                                    <i className="fas fa-arrow-left mr-1"></i> Sebelumnya
-                                                </button>
-                                                <button type="button" className="btn btn-primary" onClick={() => setStep('scan')}>
-                                                    Berikutnya <i className="fas fa-arrow-right ml-1"></i>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-
-                                {step === 'scan' && (
-                                    <>
-                                        <div className="form-group row align-items-center">
-                                            <div className="col-md-4"></div>
-                                            <div className="col-lg-4 col-md-6">
-                                                <video ref={videoRef} style={{ width: '100%' }}></video>
-                                            </div>
-                                        </div>
-                                        <div className="form-group row align-items-center">
-                                            <label className="col-md-4 text-md-right text-left">Kamera</label>
-                                            <div className="col-lg-4 col-md-6">
-                                                <select className="custom-select" value={cameraId} onChange={(e) => setCameraId(e.target.value)}>
-                                                    {cameras.map((camera) => (
-                                                        <option key={camera.id} value={camera.id}>
-                                                            {camera.label || camera.id}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div className="form-group row align-items-center">
-                                            <label className="col-md-4 text-md-right text-left">Pilihan</label>
-                                            <div className="col-lg-4 col-md-6">
-                                                <button type="button" className="btn btn-primary mr-2" disabled={busy} onClick={startCamera}>
-                                                    Mulai Kamera
-                                                </button>
-                                                <button type="button" className="btn btn-primary" disabled={busy} onClick={stopCamera}>
-                                                    Matikan Kamera
-                                                </button>
-                                                {busy && <div className="alert alert-info mt-2">Loading ...</div>}
-                                            </div>
-                                        </div>
-                                        <div className="form-group row">
-                                            <div className="col-md-4"></div>
-                                            <div className="col-lg-4 col-md-6 text-right">
-                                                <button type="button" className="btn btn-danger" onClick={() => setStep('device')}>
-                                                    <i className="fas fa-arrow-left mr-1"></i> Sebelumnya
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-
-                                {step === 'complete' && (
-                                    <Check title="Anda telah berhasil Absen Masuk" text="Silakan kembali ke menu" backUrl={backUrl} />
-                                )}
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                <button type="button" className="btn btn-light" onClick={() => router.visit(backUrl)}>
-                    <i className="fas fa-arrow-left mr-1"></i> Kembali
-                </button>
-            </div>
+                <div className="f3-pilihan"><a className="f3-tombol tipis" href={backUrl}><i className="fas fa-arrow-left" aria-hidden="true" /> Kembali</a></div>
+            </Lembar>
         </AppLayout>
     );
 }

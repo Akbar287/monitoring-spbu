@@ -1,6 +1,9 @@
 import RecordTable from '../../Components/RecordTable';
 import { confirmSubmission } from '../../../confirmation';
 import { usePage } from '@inertiajs/react';
+import Isian from '../../Components/Isian';
+import { Bagian, Catatan, kelasTombol, Lembar } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -31,171 +34,91 @@ function PutForm({ action, children, confirm, fields = {} }) {
 function ActionButton({ a }) {
     if (a.method === 'link') {
         return (
-            <a href={a.url} className={`btn btn-${a.color}`}>
-                <i className={`fas fa-${a.icon}`}></i> {a.label}
+            <a href={a.url} className={kelasTombol(a.color)}>
+                <i className={`fas fa-${a.icon}`} aria-hidden="true" /> {a.label}
             </a>
         );
     }
     return (
         <PutForm action={a.url} confirm={a.confirm} fields={a.fields || {}}>
-            <button type="submit" className={`btn btn-${a.color}`} title={a.label}>
-                <i className={`fas fa-${a.icon}`}></i> {a.label}
+            <button type="submit" className={kelasTombol(a.color)}>
+                <i className={`fas fa-${a.icon}`} aria-hidden="true" /> {a.label}
             </button>
         </PutForm>
     );
 }
 
 export default function Show({ title, breadcrumbs = [], backUrl, notice, info = [], pj = [], standMeters = [], actions = [] }) {
-    const { urls, errors = {} } = usePage().props;
+    const { errors = {} } = usePage().props;
 
-    const infoRow = (f, i) => (
-        <div className="form-group row align-items-center justify-content-center" key={i}>
-            <label className="col-md-4 col-form-label text-md-right">{f.label}</label>
-            <div className="col-md-6">
-                {f.prefix ? (
-                    <div className="input-group">
-                        <div className="input-group-prepend">
-                            <span className="input-group-text">{f.prefix}</span>
-                        </div>
-                        <input type={f.type || 'text'} readOnly className="form-control" value={rapikanTeks(f.value) ?? ''} />
-                    </div>
-                ) : (
-                    <input type={f.type || 'text'} readOnly className="form-control" value={rapikanTeks(f.value) ?? ''} />
-                )}
-            </div>
-        </div>
+    const baca = (label, value, { prefix, type, lebar = 2 } = {}) => (
+        <Isian key={label} label={label} tipe={type || 'text'} awalan={prefix} value={type ? value : rapikanTeks(value)} readOnly lebar={lebar} />
     );
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">Detail</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <Lembar>
+                {Object.entries(errors).map(([key, message]) => <Catatan warna="merah" ikon="exclamation-circle" key={key}>{message}</Catatan>)}
+                <Bagian judul={`Detail ${title}`} ikon="clipboard-list" urut={1}>
+                    {info.map((f) => baca(f.label, f.value, f))}
+                </Bagian>
 
-            <div className="section-body">
-                {Object.entries(errors).map(([key, message]) => (
-                    <div className="alert alert-danger" key={key}>{message}</div>
-                ))}
-                <div className="row justify-content-center">
-                    <div className="col-md-12">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>Detail {title}</h4>
-                            </div>
-                            <div className="card-body">{info.map(infoRow)}</div>
-                        </div>
-                    </div>
-
-                    <div className="col-md-12">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>PJ Operasional</h4>
-                            </div>
-                            <div className="card-body">
-                                {pj.length > 0 ? (
-                                    <div className="table-responsive">
-                                        <RecordTable name="Penanggung jawab setoran" className="table table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th>Jabatan</th>
-                                                    <th>Nama</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {pj.map((p, i) => (
-                                                    <tr key={i}>
-                                                        <td>{p.jabatan}</td>
-                                                        <td>
-                                                            <ul className="mb-0 pl-3">
-                                                                {(p.namas || []).map((n, j) => (
-                                                                    <li key={j}>{n}</li>
-                                                                ))}
-                                                            </ul>
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </RecordTable>
-                                    </div>
-                                ) : (
-                                    <p className="mb-0">PJ Operasional belum di tentukan</p>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="col-md-12">
-                        {standMeters.length === 0 ? (
-                            <div className="card card-primary">
-                                <div className="card-header">
-                                    <h4>Detail Penjualan</h4>
-                                </div>
-                                <div className="card-body">
-                                    <p className="mb-0">Tidak ada Stand Meter yang ditautkan</p>
-                                </div>
-                            </div>
-                        ) : (
-                            standMeters.map((sm, i) => (
-                                <div className="card" key={i}>
-                                    <div className="card-header">
-                                        <h4>Stand Meter #{i + 1}</h4>
-                                        {sm.badge && (
-                                            <div className="card-header-action">
-                                                <span className={`badge badge-${sm.badge.color}`}>{sm.badge.label}</span>
-                                            </div>
-                                        )}
-                                    </div>
-                                    <div className="card-body">
-                                        {infoRow({ label: 'Nozzle', value: sm.nozzle }, 'n')}
-                                        {infoRow({ label: 'Stand Meter Awal', value: sm.awal }, 'a')}
-                                        {infoRow({ label: 'Stand Meter Akhir', value: sm.akhir }, 'b')}
-                                        {sm.selisih != null && infoRow({ label: 'Selisih Stand Meter', value: sm.selisih }, 'c')}
-                                        {sm.harga != null && infoRow({ label: 'Harga Jual per Liter', value: sm.harga, prefix: 'Rp' }, 'd')}
-                                        {sm.total != null && infoRow({ label: 'Total Uang Penjualan', value: sm.total, prefix: 'Rp' }, 'e')}
-                                        {sm.action && (
-                                            <div className="row">
-                                                <div className="col-md-6 offset-md-4">
-                                                    <ActionButton a={sm.action} />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-
-                    <div className="col-md-12">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>Pilihan</h4>
-                            </div>
-                            <div className="card-body">
-                                {notice && <div className={`alert alert-${notice.type}`}><i className="fas fa-info-circle"></i> {notice.text}</div>}
-                                <div className="d-flex flex-wrap align-items-end" style={{ gap: 8 }}>
-                                    <a href={backUrl} className="btn btn-primary">
-                                        <i className="fas fa-arrow-left"></i> Kembali
-                                    </a>
-                                    {actions.map((a, i) => (
-                                        <ActionButton a={a} key={i} />
+                <Bagian judul="PJ Operasional" ikon="users" urut={2}>
+                    {pj.length > 0 ? (
+                        <div className="table-responsive">
+                            <RecordTable name="Penanggung jawab setoran" className="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Jabatan</th>
+                                        <th>Nama</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {pj.map((p, i) => (
+                                        <tr key={i}>
+                                            <td>{p.jabatan}</td>
+                                            <td>
+                                                <ul className="mb-0 pl-3">
+                                                    {(p.namas || []).map((n, j) => (
+                                                        <li key={j}>{n}</li>
+                                                    ))}
+                                                </ul>
+                                            </td>
+                                        </tr>
                                     ))}
-                                </div>
-                            </div>
+                                </tbody>
+                            </RecordTable>
                         </div>
+                    ) : (
+                        <p>PJ Operasional belum ditentukan</p>
+                    )}
+                </Bagian>
+
+                {standMeters.length === 0 && (
+                    <Bagian judul="Detail Penjualan" ikon="tachometer-alt" urut={3}><p>Tidak ada Stand Meter yang ditautkan</p></Bagian>
+                )}
+                {standMeters.map((sm, i) => (
+                    <Bagian judul={`Stand Meter #${i + 1}`} ikon="tachometer-alt" urut={i + 3} key={i}
+                        aksi={sm.badge && <span className={`badge badge-${sm.badge.color}`}>{sm.badge.label}</span>}>
+                        {baca('Nozzle', sm.nozzle)}
+                        {baca('Stand Meter Awal', sm.awal)}
+                        {baca('Stand Meter Akhir', sm.akhir)}
+                        {sm.selisih != null && baca('Selisih Stand Meter', sm.selisih)}
+                        {sm.harga != null && baca('Harga Jual per Liter', sm.harga, { prefix: 'Rp' })}
+                        {sm.total != null && baca('Total Uang Penjualan', sm.total, { prefix: 'Rp' })}
+                        {sm.action && <div className="f3-pilihan"><ActionButton a={sm.action} /></div>}
+                    </Bagian>
+                ))}
+
+                <Bagian judul="Pilihan" ikon="hand-pointer" urut={4} warna="indigo">
+                    {notice && <Catatan warna={{ danger: 'merah', warning: 'oranye', success: 'hijau' }[notice.type]}>{notice.text}</Catatan>}
+                    <div className="f3-pilihan">
+                        <a href={backUrl} className="f3-tombol tipis"><i className="fas fa-arrow-left" aria-hidden="true" /> Kembali</a>
+                        {actions.map((a, i) => <ActionButton a={a} key={i} />)}
                     </div>
-                </div>
-            </div>
+                </Bagian>
+            </Lembar>
         </AppLayout>
     );
 }

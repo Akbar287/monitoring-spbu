@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Button, Card, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { StyleSheet, Text } from 'react-native';
+import { Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm, KakiForm, PilihKartu } from '../../components/Form';
+import { Syarat } from '../../components/Isian';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import { Petak } from '../../components/Tata';
 import { Setoran } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { rupiah } from '../../utils/format';
-import { spacing, useTema } from '../../theme';
+import { useTema } from '../../theme';
 import { rapikanTeks } from '../../utils/angka';
 import { hariIni } from '../../utils/tanggal';
 
 /** Buka setoran baru: pilih shift lalu centang stand meter yang ikut. */
 export default function SetoranFormScreen({ navigation }) {
-    const { colors, typography } = useTema();
+    const { typography } = useTema();
     const { ambil } = useOpsi();
 
     const [spbuId, setSpbuId] = useState('');
@@ -68,86 +69,62 @@ export default function SetoranFormScreen({ navigation }) {
     const siap = spbuId && jamKerjaId && tanggal && dipilih.length > 0;
 
     return (
-        <Halaman judul="Buka Setoran" warna="hijau" keyboard>
-            {!!error && <Notice tone="danger">{error.message}</Notice>}
-
-            <Card>
+        <Halaman judul="Buka Setoran" warna="hijau" keyboard
+            form={{ gambar: 'stasiun', pesan: 'Pilih shift, lalu tandai stand meter yang ikut disetor.' }}>
+            <Syarat terisi={dipilih.length} />
+            <BagianForm nomor={1} judul="Shift setoran" ikon="time" warna="ungu">
                 <Petak dalamKartu>
                     <SelectField label="SPBU *" value={spbuId} onChange={setSpbuId} options={ambil('spbu')} disabled={proses} />
                     <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
-                    <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
+                    <SelectField cepat label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
                         options={ambil('jam_kerja')} disabled={proses} />
                 </Petak>
-            </Card>
+            </BagianForm>
 
             {tersedia === undefined && <Card><Loading label="Mencari stand meter…" /></Card>}
 
             {Array.isArray(tersedia) && (
-                <>
-                    <SectionTitle>Stand meter shift ini ({tersedia.length})</SectionTitle>
-
+                <BagianForm nomor={2} urutan={0} judul={`Stand meter (${tersedia.length})`} pesan="Tekan kartu untuk memilih." ikon="speedometer" warna="pink">
                     {tersedia.length === 0 ? (
-                        <Card>
-                            <Notice tone="warning">
-                                Tidak ada stand meter pada tanggal & shift ini yang belum dipakai setoran.
-                                Catat totalisator lebih dulu.
-                            </Notice>
-                        </Card>
+                        <Notice tone="warning">
+                            Tidak ada stand meter pada tanggal & shift ini yang belum dipakai setoran.
+                            Catat totalisator lebih dulu.
+                        </Notice>
                     ) : (
-                        <Petak>{tersedia.map((s) => {
-                            const aktif = dipilih.includes(s.value);
-                            return (
-                                <Pressable key={s.value} onPress={() => !proses && alih(s.value)}>
-                                    <Card tone={aktif ? 'hijau' : undefined}>
-                                        <View style={styles.baris}>
-                                            <Ionicons
-                                                name={aktif ? 'checkbox' : 'square-outline'}
-                                                size={22}
-                                                color={aktif ? colors.primary : colors.textMuted}
-                                            />
-                                            <View style={styles.isi}>
-                                                <Text style={typography.heading}>{s.nozzle} · {s.produk}</Text>
-                                                <Text style={typography.caption}>
-                                                    {rapikanTeks(`${s.stand_meter_awal} → ${s.stand_meter_akhir}`)}
-                                                </Text>
-                                            </View>
-                                        </View>
-                                        <Row label="Liter" value={`${s.liter} L`} />
-                                        <Row label="Harga jual" value={rupiah(s.harga_jual)} />
-                                        <Row label="Total" value={rupiah(s.total)} />
-                                        {!s.is_confirmation && (
-                                            <Notice tone="warning">Totalisator ini belum dikonfirmasi.</Notice>
-                                        )}
-                                        {!s.harga_jual && (
-                                            <Notice tone="danger">Produk belum punya harga berlaku.</Notice>
-                                        )}
-                                    </Card>
-                                </Pressable>
-                            );
-                        })}</Petak>
+                        <Petak dalamKartu>{tersedia.map((s) => (
+                            <PilihKartu key={s.value} label={`${s.nozzle} ${s.produk}`} aktif={dipilih.includes(s.value)} mati={proses}
+                                onPress={() => alih(s.value)}>
+                                <Text style={typography.heading}>{s.nozzle} · {s.produk}</Text>
+                                <Text style={typography.caption}>{rapikanTeks(`${s.stand_meter_awal} → ${s.stand_meter_akhir}`)}</Text>
+                                <Row label="Liter" value={`${s.liter} L`} />
+                                <Row label="Harga jual" value={rupiah(s.harga_jual)} />
+                                <Row label="Total" value={rupiah(s.total)} />
+                                {!s.is_confirmation && (
+                                    <Notice tone="warning">Totalisator ini belum dikonfirmasi.</Notice>
+                                )}
+                                {!s.harga_jual && (
+                                    <Notice tone="danger">Produk belum punya harga berlaku.</Notice>
+                                )}
+                            </PilihKartu>
+                        ))}</Petak>
                     )}
-
-                    {dipilih.length > 0 && (
-                        <Card gradien="hijau">
-                            <Text style={styles.labelTerang}>{dipilih.length} stand meter dipilih</Text>
-                            <Text style={styles.angka}>{rupiah(totalTerpilih.toFixed(6))}</Text>
-                        </Card>
-                    )}
-                </>
+                </BagianForm>
             )}
 
-            <Button label="Buka Setoran" variant="success" disabled={!siap} loading={proses} onPress={kirim} />
-            <Text style={[typography.caption, styles.catatan]}>
-                Total penjualan dihitung server dari liter × harga berlaku, presisi 6 desimal.
-            </Text>
+            {dipilih.length > 0 && (
+                <Card gradien="hijau">
+                    <Text style={styles.labelTerang}>{dipilih.length} stand meter dipilih</Text>
+                    <Text style={styles.angka}>{rupiah(totalTerpilih.toFixed(6))}</Text>
+                </Card>
+            )}
+
+            <KakiForm error={error?.message} label="Buka Setoran" ikon="lock-open" warna="hijau" siap={!!siap} loading={proses} onPress={kirim}
+                catatan="Total penjualan dihitung server dari liter × harga berlaku, presisi 6 desimal." />
         </Halaman>
     );
 }
 
 const styles = StyleSheet.create({
-    baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-    isi: { flex: 1, gap: 2 },
     labelTerang: { fontSize: 13, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
     angka: { fontSize: 22, fontWeight: '800', color: '#fff' },
-    catatan: { textAlign: 'center' },
 });

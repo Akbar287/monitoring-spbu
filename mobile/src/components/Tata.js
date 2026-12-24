@@ -22,6 +22,7 @@ export function useTata(lebar = false) {
     return {
         tablet,
         lanskap,
+        layar,
         isi,
         /** Jumlah kolom yang muat; selalu 1 di ponsel. */
         kolom: (opsi) => (tablet ? jumlahKolom(isi, opsi) : 1),

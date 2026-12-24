@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useForm, usePage } from '@inertiajs/react';
+import Isian from '../../Components/Isian';
+import { Bagian, Lembar } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Halaman lihat profil (port dari auth/profil.blade.php ke Inertia).
 export default function Index({ title, avatar, role, fields, editUrl, passwordUrl, uploadAvatarUrl, homeUrl }) {
-    const { urls, flash, auth } = usePage().props;
+    const { auth } = usePage().props;
     const fileInputRef = useRef(null);
     const uploadForm = useForm({ avatar: null });
     const [previewUrl, setPreviewUrl] = useState(null);
@@ -69,83 +72,35 @@ export default function Index({ title, avatar, role, fields, editUrl, passwordUr
     return (
         <AppLayout title={title}>
             <style dangerouslySetInnerHTML={{ __html: PROFILE_CSS }} />
-            <div className="section-header">
-                <h1>Profil</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
+            <PageHeading title="Profil" />
+            <Lembar>
+                <div className="f3-profil">
+                    <div className="f3-orang kartu">
+                        <img src={avatar} alt="Foto profil" />
+                        <strong>{auth?.nama}</strong>
+                        <span>{role.jabatan || '-'}</span>
+                        {!auth?.readOnly && <>
+                            <input ref={fileInputRef} type="file" className="d-none" accept="image/jpeg,image/png,image/webp,image/bmp" onChange={selectAvatar} />
+                            <button type="button" className="f3-tombol" onClick={openFilePicker}><i className="fas fa-camera" aria-hidden="true" /> Upload Foto</button>
+                        </>}
+                        {uploadForm.errors.avatar && <p className="f3-galat" role="alert">{uploadForm.errors.avatar}</p>}
+                        <dl>
+                            <div><dt>Divisi</dt><dd>{role.divisi || '-'}</dd></div>
+                            <div><dt>Level</dt><dd>{role.level || '-'}</dd></div>
+                        </dl>
                     </div>
-                    <div className="breadcrumb-item">Profil</div>
-                </div>
-            </div>
-
-            <div className="section-body">
-                <p className="text-muted mb-3">
-                    Divisi <b>{role.divisi || '-'}</b> &middot; Level <b>{role.level || '-'}</b> &middot; Jabatan <b>{role.jabatan || '-'}</b>
-                </p>
-                <div className="row justify-content-center">
-                    <div className="col-12">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>Profil</h4>
-                            </div>
-                            <div className="card-body">
-                                {flash?.msg && <div dangerouslySetInnerHTML={{ __html: flash.msg }} />}
-                                <div className="row">
-                                    <div className="col-12 col-md-4 text-center mb-4 mb-md-0">
-                                        <div className="profile-avatar-panel">
-                                            <img
-                                                className="profile-avatar-image"
-                                                src={avatar}
-                                                alt="avatar"
-                                            />
-                                            {!auth?.readOnly && <>
-                                                <input
-                                                    ref={fileInputRef}
-                                                    type="file"
-                                                    className="d-none"
-                                                    accept="image/jpeg,image/png,image/webp,image/bmp"
-                                                    onChange={selectAvatar}
-                                                />
-                                                <button type="button" className="btn btn-primary mt-3" onClick={openFilePicker}>
-                                                    <i className="fas fa-camera mr-1"></i> Upload Foto
-                                                </button>
-                                            </>}
-                                            {uploadForm.errors.avatar && (
-                                                <div className="invalid-feedback d-block mt-2">{uploadForm.errors.avatar}</div>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="col-12 col-md-8">
-                                        <div className="row">
-                                            {fields.map((f) => (
-                                                <div className="col-12 col-sm-6 form-group" key={f.label}>
-                                                    <label className="text-muted small">{f.label}</label>
-                                                    <input type="text" readOnly className="form-control" value={f.value ?? ''} />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="d-flex flex-wrap mt-3" style={{ gap: 8 }}>
-                                    <Link href={homeUrl} className="btn btn-primary">
-                                        <i className="fas fa-arrow-left mr-1"></i> Kembali
-                                    </Link>
-                                    {!auth?.readOnly && <>
-                                        <Link href={passwordUrl} className="btn btn-info">
-                                            <i className="fas fa-lock mr-1"></i> Ubah Password
-                                        </Link>
-                                        <Link href={editUrl} className="btn btn-success">
-                                            <i className="fas fa-pen mr-1"></i> Ubah
-                                        </Link>
-                                    </>}
-                                </div>
-                            </div>
+                    <Bagian judul="Data profil" ikon="id-card" urut={1}>
+                        {fields.map((f) => <Isian key={f.label} label={f.label} value={f.value} readOnly />)}
+                        <div className="f3-pilihan akhir">
+                            <Link href={homeUrl} className="f3-tombol tipis"><i className="fas fa-arrow-left" aria-hidden="true" /> Kembali</Link>
+                            {!auth?.readOnly && <>
+                                <Link href={passwordUrl} className="f3-tombol oranye"><i className="fas fa-lock" aria-hidden="true" /> Ubah Password</Link>
+                                <Link href={editUrl} className="f3-tombol hijau"><i className="fas fa-pen" aria-hidden="true" /> Ubah</Link>
+                            </>}
                         </div>
-                    </div>
+                    </Bagian>
                 </div>
-            </div>
+            </Lembar>
 
             {dialogOpen && (
                 <div
@@ -178,10 +133,10 @@ export default function Index({ title, avatar, role, fields, editUrl, passwordUr
                             <div className="alert alert-danger mb-0">{uploadForm.errors.avatar}</div>
                         )}
                         <div className="profile-upload-actions">
-                            <button type="button" className="btn btn-light" onClick={cancelPreview} disabled={uploadForm.processing}>
+                            <button type="button" className="f3-tombol tipis" onClick={cancelPreview} disabled={uploadForm.processing}>
                                 Batalkan
                             </button>
-                            <button type="submit" className="btn btn-success" disabled={uploadForm.processing}>
+                            <button type="submit" className="f3-tombol hijau" disabled={uploadForm.processing}>
                                 {uploadForm.processing ? (
                                     <>
                                         <i className="fas fa-circle-notch fa-spin mr-1"></i> Mengupload...

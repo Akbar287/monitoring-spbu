@@ -1,15 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
-import { Button, Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
 import { Petak } from '../../components/Tata';
 import { Persediaan } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
 import { liter } from '../../utils/format';
-import { useTema } from '../../theme';
 import { hariIni } from '../../utils/tanggal';
-import { rapikanTeks } from '../../utils/angka';
 
 /**
  * Catat pengukuran fisik satu dombak.
@@ -17,7 +15,6 @@ import { rapikanTeks } from '../../utils/angka';
  * ada di database, jadi tidak mungkin salah ketik nilai yang tak dikenal.
  */
 export default function StokTakingFormScreen({ navigation }) {
-    const { typography } = useTema();
     const { ambil: ambilOpsi } = useOpsi();
 
     const [dombakList, setDombakList] = useState(null);
@@ -70,12 +67,9 @@ export default function StokTakingFormScreen({ navigation }) {
         : null;
 
     return (
-        <Halaman judul="Catat Stok Taking" warna="oranye" keyboard>
-            {!!error && (
-                <Notice tone="danger">{error.fieldError?.('tinggi') || error.message}</Notice>
-            )}
-
-            <Card>
+        <Halaman judul="Catat Stok Taking" warna="oranye" keyboard
+            form={{ gambar: 'tangki', pesan: 'Ukur tinggi BBM, volume dan selisih dihitung otomatis.' }}>
+            <BagianForm nomor={1} judul="Tangki & waktu" ikon="server" warna="teal">
                 <Petak dalamKartu>
                     <SelectField
                         label="Dombak *"
@@ -86,7 +80,7 @@ export default function StokTakingFormScreen({ navigation }) {
                         hint="Hanya dombak yang sudah punya produk & tabel konversi."
                     />
                     <SelectField
-                        label="Jam Kerja *"
+                        cepat label="Jam Kerja *"
                         value={jamKerjaId}
                         onChange={setJamKerjaId}
                         options={ambilOpsi('jam_kerja')}
@@ -94,18 +88,18 @@ export default function StokTakingFormScreen({ navigation }) {
                     />
                     <DateField label="Tanggal *" value={tanggal} onChange={setTanggal} disabled={proses} />
                 </Petak>
-            </Card>
+            </BagianForm>
 
             {!!dombak && (
-                <Card tone="indigo">
-                    <Text style={typography.heading}>{rapikanTeks(dombak.label)}</Text>
-                    <Row label="Produk" value={dombak.produk} />
-                    <Row label="Saldo tercatat" value={liter(dombak.stok)} />
+                <Card gradien="teal">
+                    <Row terang label="Dombak" value={dombak.label} />
+                    <Row terang label="Produk" value={dombak.produk} />
+                    <Row terang label="Saldo tercatat" value={liter(dombak.stok)} />
                 </Card>
             )}
 
             {!!dombakId && (
-                <Card>
+                <BagianForm nomor={2} urutan={1} judul="Hasil ukur" ikon="resize" warna="oranye">
                     <SelectField
                         label="Tinggi terukur *"
                         value={tinggi}
@@ -128,15 +122,11 @@ export default function StokTakingFormScreen({ navigation }) {
                             </Notice>
                         </>
                     )}
-                </Card>
+                </BagianForm>
             )}
 
-            <Button label="Simpan Pengukuran" warna="oranye" disabled={!siap} loading={proses} onPress={kirim} />
-            <Text style={[typography.caption, styles.catatan]}>
-                Saldo dombak baru berubah setelah dokumen ini dikonfirmasi.
-            </Text>
+            <KakiForm error={error && (error.fieldError?.('tinggi') || error.message)} label="Simpan Pengukuran" warna="oranye"
+                siap={!!siap} loading={proses} onPress={kirim} catatan="Saldo dombak baru berubah setelah dokumen ini dikonfirmasi." />
         </Halaman>
     );
 }
-
-const styles = StyleSheet.create({ catatan: { textAlign: 'center' } });

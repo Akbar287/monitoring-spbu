@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
-import { Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { Button, Card, ErrorState, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm } from '../../components/Form';
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { Procurement } from '../../api/endpoints';
@@ -33,25 +34,26 @@ export default function Ms2Screen({ route, navigation }) {
         else navigation.goBack();
     });
 
-    return <Halaman judul="MS2" subjudul={data?.kode} warna="oranye" lebar>
+    return <Halaman judul="MS2" subjudul={data?.kode} warna="oranye" lebar
+        form={{ ikon: ['chatbubble-ellipses', 'time', 'water'], pesan: 'Tentukan shift tiap produk, kode SMS disusun otomatis.' }}>
         {error ? <ErrorState pesan={error.message} onCoba={muatUlang} /> : !data ? <Loading /> : <>
             <DuaPanel
                 kiri={<>
                     <Card gradien="oranye"><Row terang label="SPBU" value={data.spbu} /></Card>
-                    {data.items.map(item => <Card key={item.id}>
-                        <Row label={item.produk} value={liter(item.jumlah)} />
-                        <SelectField label="Shift pengiriman" options={data.shifts} value={shift(item)}
+                    {data.items.map((item, i) => <BagianForm key={item.id} urutan={i + 1} judul={item.produk} pesan={liter(item.jumlah)} ikon="water"
+                        warna={['oranye', 'teal', 'ungu', 'pink'][i % 4]}>
+                        <SelectField cepat label="Shift pengiriman *" options={data.shifts} value={shift(item)}
                             onChange={v => setPilihan(old => ({ ...old, [item.id]: v }))} disabled={!kelola || sibuk} />
-                    </Card>)}
+                    </BagianForm>)}
                 </>}
                 kanan={<>
-                    {kelola && <Button label={data.kode_sms ? 'Perbarui kode SMS' : 'Buat kode SMS'} onPress={simpan}
+                    {kelola && <Button utama ikon="chatbubble-ellipses" warna="oranye" label={data.kode_sms ? 'Perbarui kode SMS' : 'Buat kode SMS'} onPress={simpan}
                         disabled={sibuk || !data.items.length || !data.items.every(shift)} />}
                     {!!data.kode_sms && <Card tone="teal">
                         <Text style={typography.heading}>Kode SMS tersimpan</Text>
                         <Text selectable style={typography.body}>{data.kode_sms}</Text>
                         {berubah && <Notice tone="warning">Simpan pilihan shift terbaru sebelum melanjutkan.</Notice>}
-                        {kelola && <Button label="Lanjut ke Pembayaran" variant="success" onPress={lanjut} disabled={berubah || sibuk} />}
+                        {kelola && <Button label="Lanjut ke Pembayaran" ikon="arrow-forward-circle" variant="success" onPress={lanjut} disabled={berubah || sibuk} />}
                     </Card>}
                 </>}
             />

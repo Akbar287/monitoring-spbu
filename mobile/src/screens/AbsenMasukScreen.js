@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
 import { Halaman, Button, Card, Loading, Notice, Row } from '../components/ui';
+import { BagianForm, BingkaiFoto, KakiForm } from '../components/Form';
+import { Syarat } from '../components/Isian';
+import { IkonTimbul } from '../components/Dimensi';
 import { Jadwal } from '../api/endpoints';
 import { ambilLokasi } from '../utils/lokasi';
 import { infoPerangkat, offsetGmt } from '../utils/device';
@@ -95,12 +98,12 @@ export default function AbsenMasukScreen({ route, navigation }) {
                 <Halaman judul="Absen Masuk" warna="hijau">
                     <Card tone="hijau">
                         <View style={styles.tengah}>
-                            <Text style={styles.ikon}>📷</Text>
+                            <IkonTimbul nama="camera" warna="hijau" ukuran={68} />
                             <Text style={typography.heading}>Izin kamera diperlukan</Text>
                             <Text style={[typography.muted, styles.tengahTeks]}>
                                 Kamera dipakai untuk memindai QR code absensi yang ditampilkan Penanggung Jawab.
                             </Text>
-                            <Button label="Izinkan kamera" warna="hijau" onPress={mintaIzinKamera} />
+                            <Button label="Izinkan kamera" ikon="camera" warna="hijau" onPress={mintaIzinKamera} />
                         </View>
                     </Card>
                 </Halaman>
@@ -140,70 +143,46 @@ export default function AbsenMasukScreen({ route, navigation }) {
     const siap = !!barcode && !!selfie && !!lokasi;
 
     return (
-        <Halaman judul={'Absen Masuk'} warna="hijau">
-                {!!error && <Notice tone="danger">{error}</Notice>}
+        <Halaman judul="Absen Masuk" warna="hijau"
+            form={{ ikon: ['qr-code', 'camera', 'location'], pesan: 'QR terbaca. Tinggal selfie dan lokasi.' }}>
+            <Syarat terisi={barcode} />
+            <Syarat terisi={selfie} />
+            <Syarat terisi={lokasi} />
 
-                <Card>
-                    <Text style={typography.heading}>1. QR code</Text>
-                    <Notice tone="success">QR code terbaca.</Notice>
-                    <Button
-                        label="Pindai ulang"
-                        variant="ghost"
-                        onPress={() => { setBarcode(null); setError(null); }}
-                    />
-                </Card>
+            <BagianForm nomor={1} judul="QR code" pesan="QR code terbaca." ikon="qr-code" warna="hijau">
+                <Button label="Pindai ulang" ikon="scan" variant="outline" warna="hijau" disabled={proses}
+                    onPress={() => { setBarcode(null); setError(null); }} />
+            </BagianForm>
 
-                <Card>
-                    <Text style={typography.heading}>2. Foto selfie</Text>
-                    {selfie ? (
-                        <View style={styles.previewBaris}>
-                            <Image source={{ uri: selfie.uri }} style={styles.preview} />
-                            <View style={styles.previewAksi}>
-                                <Notice tone="success">Selfie siap dikirim.</Notice>
-                                <Button label="Ambil ulang" variant="ghost" onPress={ambilSelfie} />
-                            </View>
-                        </View>
-                    ) : (
-                        <>
-                            <Text style={typography.muted}>
-                                Selfie wajib sebagai bukti kehadiran.
-                            </Text>
-                            <Button label="Ambil selfie" icon="🤳" onPress={ambilSelfie} />
-                        </>
-                    )}
-                </Card>
+            <BagianForm nomor={2} judul="Foto selfie" pesan="Wajib sebagai bukti kehadiran." ikon="happy" warna="ungu">
+                {selfie ? (
+                    <BingkaiFoto key={selfie.uri} uri={selfie.uri}>
+                        <Notice tone="success">Selfie siap dikirim.</Notice>
+                        <Button label="Ambil ulang" ikon="camera-reverse" variant="outline" warna="ungu" disabled={proses} onPress={ambilSelfie} />
+                    </BingkaiFoto>
+                ) : <Button label="Ambil selfie" ikon="camera" warna="ungu" onPress={ambilSelfie} />}
+            </BagianForm>
 
-                <Card>
-                    <Text style={typography.heading}>3. Lokasi</Text>
-                    {memuatLokasi && <Text style={typography.muted}>Mengambil titik GPS…</Text>}
-                    {!!lokasi && (
-                        <>
-                            <Row label="Koordinat" value={`${lokasi.latitude.toFixed(5)}, ${lokasi.longitude.toFixed(5)}`} />
-                            <Row label="Akurasi" value={lokasi.akurasi ? `± ${Math.round(lokasi.akurasi)} m` : '-'} />
-                            {lokasi.palsu && <Notice tone="warning">Perangkat melaporkan lokasi palsu (mock location).</Notice>}
-                        </>
-                    )}
-                    {!lokasi && !memuatLokasi && (
-                        <Button label="Coba ambil lokasi lagi" variant="ghost" onPress={muatLokasi} />
-                    )}
-                </Card>
+            <BagianForm nomor={3} judul="Lokasi" pesan={memuatLokasi ? 'Mengambil titik GPS…' : 'Titik GPS tempat Anda absen.'} ikon="location" warna="merah">
+                {!!lokasi && (
+                    <>
+                        <Row label="Koordinat" value={`${lokasi.latitude.toFixed(5)}, ${lokasi.longitude.toFixed(5)}`} />
+                        <Row label="Akurasi" value={lokasi.akurasi ? `± ${Math.round(lokasi.akurasi)} m` : '-'} />
+                        {lokasi.palsu && <Notice tone="warning">Perangkat melaporkan lokasi palsu (mock location).</Notice>}
+                    </>
+                )}
+                {!lokasi && !memuatLokasi && (
+                    <Button label="Coba ambil lokasi lagi" ikon="refresh" variant="outline" warna="merah" onPress={muatLokasi} />
+                )}
+            </BagianForm>
 
-                <Button
-                    label="Kirim Absen Masuk"
-                    variant="success"
-                    disabled={!siap}
-                    loading={proses}
-                    onPress={kirim}
-                />
-                <Text style={[typography.caption, styles.catatan]}>
-                    QR code hanya berlaku beberapa saat. Bila gagal, minta Penanggung Jawab menampilkan ulang QR.
-                </Text>
-            </Halaman>
+            <KakiForm error={error} label="Kirim Absen Masuk" ikon="send" warna="hijau" siap={siap} loading={proses} onPress={kirim}
+                catatan="QR code hanya berlaku beberapa saat. Bila gagal, minta Penanggung Jawab menampilkan ulang QR." />
+        </Halaman>
     );
 }
 
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
+const gaya = buatGaya(() => ({
     screenGelap: { flex: 1, backgroundColor: '#000' },
     kembaliMengambang: {
         position: 'absolute',
@@ -216,8 +195,6 @@ const gaya = buatGaya(({ colors }) => ({
         alignItems: 'center',
         justifyContent: 'center',
     },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-
     kamera: { flex: 1 },
     overlay: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
     bingkai: {
@@ -232,11 +209,4 @@ const gaya = buatGaya(({ colors }) => ({
 
     tengah: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, gap: spacing.md },
     tengahTeks: { textAlign: 'center' },
-    ikon: { fontSize: 40 },
-
-    previewBaris: { flexDirection: 'row', gap: spacing.md },
-    preview: { width: 96, height: 128, borderRadius: radius.md, backgroundColor: colors.border },
-    previewAksi: { flex: 1, gap: spacing.sm, justifyContent: 'center' },
-
-    catatan: { textAlign: 'center' },
 }));

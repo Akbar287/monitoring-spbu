@@ -9,9 +9,9 @@
 | Backend | `https://spbu.cloud` (tertanam di dalam APK, dari `.env.production`) |
 | Tipe build | `release` **ditandatangani kunci debug** — bukan rilis produksi |
 | Kebutuhan tester | Hanya koneksi internet. **Tidak** perlu Metro/laptop developer |
-| Berkas | `mobile/dist/SPBU-24.345.20-1.1.4-uat.apk` — 58,6 MB |
+| Berkas | `mobile/dist/SPBU-24.345.20-1.1.6-uat.apk` — 58,6 MB |
 | Arsitektur | `arm64-v8a` + `armeabi-v7a` (semua HP Android; kode emulator x86 dibuang) |
-| versionCode | 15 (versionName 1.1.4) |
+| versionCode | 17 (versionName 1.1.6) |
 
 ### Kenapa bukan APK debug?
 
@@ -120,6 +120,22 @@ boleh punya lebih dari satu jabatan; cukup salah satunya masuk daftar di atas.
 8. Buka daftar dan detail Pembelian, Pembayaran, dan Monitoring Stok. Pastikan nominal dan liter tidak lagi menampilkan 6 angka di belakang koma.
 9. Buka Jadwal, Setoran, Laporan, Buku Besar, dan Jurnal Umum. Pastikan saringan awalnya tanggal 1 sampai tanggal terakhir bulan ini.
 
+## Pengujian tampilan form
+
+Tampilan form baru tersedia mulai APK 1.1.6.
+
+1. Buka beberapa form (mis. Stok Transfer, Penerimaan, Pegawai) di ponsel dan
+   tablet, tema terang dan gelap. Kartu muncul berurutan, lalu diam.
+2. Isi satu per satu. Batang kemajuan bertambah tiap isian wajib terisi dan
+   berhenti di "Semua isian wajib sudah terisi".
+3. Ketuk isian paling bawah. Isian itu harus tetap terlihat di atas papan ketik.
+4. Buka pilihan yang panjang (mis. tinggi dombak), ketik di kotak Cari, pilih
+   hasilnya. Tutup juga dengan mengetuk area gelap dan tombol kembali Android.
+5. Kirim form yang salah isi. Pesan galat muncul tepat di atas tombol simpan.
+6. Tablet direbahkan: ringkasan form menetap di kiri saat isian digulir.
+7. Aktifkan "Hapus animasi" / "Kurangi Gerakan" di setelan perangkat, lalu buka
+   ulang form. Isinya langsung tampil tanpa animasi.
+
 ## Pengujian tablet
 
 Tata letak tablet aktif bila sisi terpendek layar minimal 600 dp. Ponsel, termasuk saat dimiringkan, tetap memakai tata letak ponsel.
@@ -128,10 +144,10 @@ Tata letak tablet aktif bila sisi terpendek layar minimal 600 dp. Ponsel, termas
 2. Buka Setoran, Pegawai, dan Jadwal. Pastikan kartu tersusun lebih dari satu kolom bila layarnya cukup lebar. Tablet 7 inci tegak tetap satu kolom.
 3. Buka detail Pembayaran dan Pengiriman. Pastikan rincian tampil dalam dua panel dan tidak ada nominal atau status yang terpotong.
 4. Buka formulir Pegawai. Isi beberapa kolom, putar tablet, dan pastikan isian tidak hilang.
-5. Buka satu pilihan, misalnya Jenis Kelamin. Pastikan dialog muncul di tengah dan tertutup saat area luarnya diketuk.
+5. Buka satu pilihan, misalnya Status Pegawai. Pastikan dialog muncul di tengah dan tertutup saat area luarnya diketuk.
 6. Ulangi dengan tema **Gelap** dan dengan keyboard terbuka.
 7. Di iPad, coba Split View bila tersedia. Pada lebar sempit aplikasi kembali ke tata letak ponsel.
-8. Buka aplikasi di ponsel dan pastikan tampilannya sama seperti versi sebelumnya.
+8. Buka aplikasi di ponsel. Pastikan menu tetap di bawah dan isinya satu kolom.
 
 Sebagian tablet Android lama tetap tegak saat diputar. Itu sesuai pengaturan aplikasi.
 

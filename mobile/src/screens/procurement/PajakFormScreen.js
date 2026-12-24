@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
-import { Halaman, Button, Card, Notice, Row } from '../../components/ui';
+import { Text } from 'react-native';
+import { Halaman, Card } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
 import SelectField from '../../components/SelectField';
 import { Petak } from '../../components/Tata';
 import { Procurement } from '../../api/endpoints';
 import { rupiahRingkas } from '../../utils/format';
 import { angkaPenuh, angkaPolos } from '../../utils/angka';
-import { spacing, useTema, buatGaya } from '../../theme';
+import { useTema, buatGaya } from '../../theme';
 
 const METODE = [
     { value: 'hpp', label: 'Masuk HPP — PPN & PPBKB dikapitalisasi ke Persediaan' },
@@ -19,7 +20,7 @@ const METODE = [
  * tarif. Semua nilai dikirim sebagai string 6 desimal.
  */
 export default function PajakFormScreen({ route, navigation }) {
-    const { typography } = useTema();
+    const { styles } = useTema(gaya);
     const { id, pajak } = route.params;
 
     const [net, setNet] = useState(angkaPolos(pajak?.net_price));
@@ -61,51 +62,45 @@ export default function PajakFormScreen({ route, navigation }) {
     };
 
     return (
-        <Halaman judul={'Ubah Pajak Pembelian'} warna="oranye" keyboard>
-                    {!!error && <Notice tone="danger">{error.message}</Notice>}
+        <Halaman judul="Ubah Pajak Pembelian" warna="oranye" keyboard
+            form={{ ikon: ['calculator', 'receipt', 'cash'], pesan: 'Isi sesuai faktur. Total dijumlahkan otomatis.' }}>
+            <BagianForm nomor={1} judul="Nilai faktur" pesan="Nilai tidak dipaksa cocok dengan persentase tarif." ikon="receipt" warna="hijau">
+                <Petak dalamKartu>
+                    <AngkaField label="Net Price *" value={net} onChangeText={setNet} editable={!proses} />
+                    <AngkaField label="PPN *" ikon="receipt" warna="biru" value={ppn} onChangeText={setPpn} editable={!proses} />
+                    <AngkaField label="PPBKB *" ikon="car" warna="oranye" value={ppbkb} onChangeText={setPpbkb} editable={!proses} />
+                    <AngkaField label="PPh 22 *" ikon="document-text" warna="ungu" value={pph} onChangeText={setPph} editable={!proses} />
+                </Petak>
+            </BagianForm>
 
-                    <Notice tone="warning">
-                        Isi sesuai faktur. Nilai disimpan apa adanya sampai 6 angka di belakang koma,
-                        tanpa dipaksa cocok dengan persentase tarif.
-                    </Notice>
+            <Card gradien="hijau">
+                <Text style={styles.terang}>Total (pratinjau)</Text>
+                <Text style={styles.total}>{rupiahRingkas(total)}</Text>
+                <Text style={styles.terang}>Net + PPN + PPBKB + PPh</Text>
+                {!!pajak?.tarif && (
+                    <Text style={styles.terang}>
+                        Tarif aktif: PPN {angkaPenuh(pajak.tarif.ppn)}% · PPBKB {angkaPenuh(pajak.tarif.ppbkb)}% · PPh {angkaPenuh(pajak.tarif.pph)}%
+                    </Text>
+                )}
+            </Card>
 
-                    <Card>
-                        <Petak dalamKartu>
-                            <AngkaField label="Net Price *" value={net} onChangeText={setNet} editable={!proses} />
-                            <AngkaField label="PPN *" value={ppn} onChangeText={setPpn} editable={!proses} />
-                            <AngkaField label="PPBKB *" value={ppbkb} onChangeText={setPpbkb} editable={!proses} />
-                            <AngkaField label="PPh 22 *" value={pph} onChangeText={setPph} editable={!proses} />
-                        </Petak>
-                    </Card>
+            <BagianForm nomor={2} judul="Posting jurnal" ikon="book" warna="indigo">
+                <SelectField
+                    label="Metode Posting Pajak *"
+                    value={metode}
+                    options={METODE}
+                    onChange={setMetode}
+                    disabled={proses}
+                    hint="Menentukan bagaimana PPN & PPBKB masuk ke jurnal keuangan."
+                />
+            </BagianForm>
 
-                    <Card>
-                        <Text style={typography.heading}>Total (pratinjau)</Text>
-                        <Row label="Net + PPN + PPBKB + PPh" value={rupiahRingkas(total)} />
-                        {!!pajak?.tarif && (
-                            <Text style={typography.caption}>
-                                Tarif aktif: PPN {angkaPenuh(pajak.tarif.ppn)}% · PPBKB {angkaPenuh(pajak.tarif.ppbkb)}% · PPh {angkaPenuh(pajak.tarif.pph)}%
-                            </Text>
-                        )}
-                    </Card>
-
-                    <Card>
-                        <SelectField
-                            label="Metode Posting Pajak *"
-                            value={metode}
-                            options={METODE}
-                            onChange={setMetode}
-                            disabled={proses}
-                            hint="Menentukan bagaimana PPN & PPBKB masuk ke jurnal keuangan."
-                        />
-                    </Card>
-
-                    <Button label="Simpan Pajak" onPress={kirim} loading={proses} />
-                </Halaman>
+            <KakiForm error={error?.message} label="Simpan Pajak" warna="oranye" onPress={kirim} loading={proses} />
+        </Halaman>
     );
 }
 
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    flex: { flex: 1 },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
+const gaya = buatGaya(() => ({
+    terang: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: 'rgba(255,255,255,0.94)' },
+    total: { fontSize: 25, fontWeight: '900', color: '#fff', letterSpacing: -0.5 },
 }));

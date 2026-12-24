@@ -37,7 +37,7 @@ const gaya = buatGaya(({ colors }) => ({
     },
     opsi: {
         flex: 1, minHeight: 44, borderRadius: radius.sm, flexWrap: 'wrap', flexDirection: 'row',
-        alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.xs,
+        alignItems: 'center', alignContent: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.xs,
     },
     label: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
     aktif: { backgroundColor: colors.terpilih, boxShadow: '0px 2px 0px #3024AB' },

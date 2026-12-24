@@ -1,5 +1,8 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Ajukan MS2 (port create_pengiriman.blade + blok JS checkbox-drp):
@@ -8,7 +11,6 @@ import AppLayout from '../../Layouts/AppLayout';
 // render) + detail_rencana_pembelian_id_shift[] (shift per item, urutan sama)
 // — paritas perilaku name-attribute blade lama.
 export default function CreatePengiriman({ title, breadcrumbs = [], backUrl, action, tanggalDefault, shiftOptions = [], produkGroups = [] }) {
-    const { urls } = usePage().props;
     const defaultShift = shiftOptions.length ? String(shiftOptions[0].value) : '';
     const [picked, setPicked] = useState({}); // id -> shift value (terpilih) | undefined
     const { data, setData, post, processing, errors, transform } = useForm({ tanggal: tanggalDefault ?? '' });
@@ -46,109 +48,36 @@ export default function CreatePengiriman({ title, breadcrumbs = [], backUrl, act
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
-
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                <form onSubmit={submit}>
-                                    <div className="form-group row align-items-center">
-                                        <label className="col-md-4 col-form-label text-md-right">Tanggal</label>
-                                        <div className="col-md-7">
-                                            <input
-                                                type="date"
-                                                className={`form-control ${errors.tanggal ? 'is-invalid' : ''}`}
-                                                value={data.tanggal}
-                                                onChange={(e) => setData('tanggal', e.target.value)}
-                                            />
-                                            {errors.tanggal && <div className="invalid-feedback d-block">{errors.tanggal}</div>}
-                                        </div>
-                                    </div>
-
-                                    {produkGroups.map((g) => (
-                                        <div key={g.nama} className="form-group row">
-                                            <label className="col-md-4 col-form-label text-md-right">{g.nama}</label>
-                                            <div className="col-md-7">
-                                                {g.items.length === 0 && (
-                                                    <p className="text-muted mb-0" style={{ paddingTop: 8 }}>
-                                                        Tidak ada stok MS2 tersedia
-                                                    </p>
-                                                )}
-                                                {g.items.map((it) => (
-                                                    <div key={it.id} className="mb-2">
-                                                        <div className="custom-control custom-checkbox">
-                                                            <input
-                                                                type="checkbox"
-                                                                className="custom-control-input"
-                                                                id={it.id}
-                                                                checked={picked[it.id] !== undefined}
-                                                                onChange={() => toggle(it.id)}
-                                                            />
-                                                            <label className="custom-control-label" htmlFor={it.id}>
-                                                                {it.label}
-                                                            </label>
-                                                        </div>
-                                                        {picked[it.id] !== undefined && (
-                                                            <select
-                                                                className="custom-select mt-1"
-                                                                value={picked[it.id]}
-                                                                onChange={(e) => setPicked({ ...picked, [it.id]: e.target.value })}
-                                                            >
-                                                                {shiftOptions.map((s) => (
-                                                                    <option key={String(s.value)} value={String(s.value)}>
-                                                                        {s.label}
-                                                                    </option>
-                                                                ))}
-                                                            </select>
-                                                        )}
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ))}
-
-                                    <div className="d-flex align-items-center mt-3" style={{ gap: 10 }}>
-                                        <button type="submit" className="btn btn-primary" disabled={totalPicked === 0 || processing}>
-                                            {processing ? (
-                                                <>
-                                                    <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <i className="fas fa-save mr-1"></i> Ajukan MS2 ({totalPicked} item)
-                                                </>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}
+                nonaktif={totalPicked === 0} alasan="Pilih minimal satu produk." simpan={`Ajukan MS2 (${totalPicked} item)`} ikonSimpan="paper-plane">
+                <Bagian judul="Jadwal" ikon="calendar-alt" urut={1}>
+                    <Isian name="tanggal" label="Tanggal" tipe="date" lebar={6} value={data.tanggal} onChange={(v) => setData('tanggal', v)} />
+                </Bagian>
+                {produkGroups.map((g, n) => (
+                    <Bagian key={g.nama} judul={g.nama} ikon="gas-pump" urut={n + 2} ket={g.items.length ? undefined : 'Tidak ada stok MS2 tersedia'}>
+                        {g.items.length > 0 && (
+                            <div className="f3-barang">
+                                {g.items.map((it) => {
+                                    const aktif = picked[it.id] !== undefined;
+                                    return (
+                                        <div key={it.id} className={aktif ? 'pilih' : ''}>
+                                            <label htmlFor={it.id}>
+                                                <span><b>{it.label}</b></span>
+                                                <input type="checkbox" role="switch" className="f3-geser" id={it.id} checked={aktif} onChange={() => toggle(it.id)} />
+                                            </label>
+                                            {aktif && (
+                                                <Isian id={`shift-${it.id}`} label="Shift" tipe="select" kosong={null} value={picked[it.id]} opsi={shiftOptions}
+                                                    onChange={(v) => setPicked({ ...picked, [it.id]: v })} />
                                             )}
-                                        </button>
-                                        {backUrl && (
-                                            <a href={backUrl} className="btn btn-light">
-                                                Batal
-                                            </a>
-                                        )}
-                                    </div>
-                                </form>
+                                        </div>
+                                    );
+                                })}
                             </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                        )}
+                    </Bagian>
+                ))}
+            </LembarForm>
         </AppLayout>
     );
 }

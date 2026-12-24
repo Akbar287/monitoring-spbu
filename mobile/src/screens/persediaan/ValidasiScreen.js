@@ -7,11 +7,11 @@ import { Persediaan } from '../../api/endpoints';
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { Badge, Button, Card, ErrorState, Field, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm, TombolFoto } from '../../components/Form';
 import DaftarData from '../../components/DaftarData';
 import { useMuat } from '../../hooks/useMuat';
 import { useProses } from '../../hooks/useProses';
 import { LinearGradient } from 'expo-linear-gradient';
-import { IkonTimbul } from '../../components/Dimensi';
 import { Petak } from '../../components/Tata';
 import { ditekan, spacing, useTema, buatGaya } from '../../theme';
 import { rapikanTeks } from '../../utils/angka';
@@ -113,28 +113,21 @@ export function BuktiScreen({ route, navigation }) {
                     uri: API_URL + '/persediaan/validasi-penerimaan/' + id + '/foto/' + item.foto + '?v=' + encodeURIComponent(item.versi),
                     headers: { Authorization: 'Bearer ' + token }, cache: 'reload',
                 } : null);
-                return <Card key={item.id} tone={item.foto ? 'teal' : 'abu'}>
-                    <View style={styles.baris}>
-                        <IkonTimbul nama={item.foto ? 'checkmark' : 'camera'} warna={item.foto ? 'teal' : 'ungu'} ukuran={32} />
-                        <Text style={[typography.heading, styles.judul]}>{index + 1}. {item.nama}</Text>
-                        <Badge label={item.wajib ? 'Wajib' : 'Opsional'} tone={item.wajib ? 'oranye' : 'abu'} />
-                    </View>
-                    {!!item.petunjuk && <Text style={typography.caption}>{item.petunjuk}</Text>}
+                return <BagianForm key={item.id} nomor={index + 1} judul={item.nama} pesan={item.petunjuk !== item.nama ? item.petunjuk : undefined}
+                    ikon={item.foto ? 'checkmark' : 'camera'} warna={item.foto ? 'teal' : ['ungu', 'biru', 'pink', 'oranye'][index % 4]}
+                    aksi={<Badge label={item.wajib ? 'Wajib' : 'Opsional'} tone={item.wajib ? 'oranye' : 'abu'} />}>
                     {!!source && <Image source={source} style={styles.foto} resizeMode="contain" accessibilityLabel={item.nama} />}
                     {kelola ? <>
-                        <View style={styles.baris}>
-                            <Button label="Kamera" warna="ungu" style={styles.judul} disabled={sibuk} onPress={() => pilih(item.id, true)} />
-                            <Button label="Galeri" style={styles.judul} variant="outline" disabled={sibuk} onPress={() => pilih(item.id, false)} />
-                        </View>
+                        <TombolFoto ringkas onKamera={() => pilih(item.id, true)} onGaleri={() => pilih(item.id, false)} disabled={sibuk} />
                         <Field label="Catatan" multiline maxLength={2000} value={catatan} editable={!sibuk}
                             onChangeText={v => ubah(item.id, { catatan: v })} />
                         {edit ? <>
-                            <Button label="Simpan bukti" variant="success" onPress={() => simpan(item, catatan)}
+                            <Button utama label="Simpan bukti" ikon="cloud-upload" variant="success" onPress={() => simpan(item, catatan)}
                                 disabled={sibuk || !(item.foto || edit.foto)} />
                             <Button label="Batalkan perubahan" variant="ghost" onPress={() => bersihkan(item.id)} disabled={sibuk} />
                         </> : !!item.foto && <Badge label="Tersimpan" tone="hijau" />}
                     </> : !!catatan && <Text style={typography.body}>{catatan}</Text>}
-                </Card>;
+                </BagianForm>;
             })}</Petak>
             {!data.arsip && <>
                 <Notice tone={data.lengkap && !berubah ? 'success' : 'warning'}>
@@ -143,7 +136,7 @@ export function BuktiScreen({ route, navigation }) {
                             ? 'Bukti lengkap. Untuk bongkar, minta akses Lihat pada Pilihan Formulir dan Dombak.'
                             : 'Bukti lengkap. Penerimaan dapat diproses petugas yang berwenang.'}
                 </Notice>
-                {bisaTerima && <Button label="Lanjut ke Penerimaan Minyak" variant="success" disabled={!data.lengkap || berubah || sibuk}
+                {bisaTerima && <Button utama label="Lanjut ke Penerimaan Minyak" ikon="arrow-forward-circle" variant="success" disabled={!data.lengkap || berubah || sibuk}
                     onPress={() => navigation.replace('PenerimaanForm', { loId: id, judul: data.judul })} />}
             </>}
         </>}

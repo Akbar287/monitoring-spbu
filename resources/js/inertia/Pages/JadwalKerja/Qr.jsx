@@ -1,10 +1,12 @@
 import RecordTable from '../../Components/RecordTable';
-import { router, usePage } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Saringan } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 export default function Qr({ title, breadcrumbs = [], backUrl, filters, members = [], statuses = [], items = [] }) {
-    const { urls, flash } = usePage().props;
     const [tanggal, setTanggal] = useState(filters?.tanggal || '');
     const [member, setMember] = useState(filters?.member || 'all');
     const [status, setStatus] = useState(filters?.status_kehadiran_id || 'all');
@@ -20,60 +22,21 @@ export default function Qr({ title, breadcrumbs = [], backUrl, filters, members 
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">QR Code</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
 
             <div className="section-body">
-                {flash?.msg && <div dangerouslySetInnerHTML={{ __html: flash.msg }} />}
                 <div className="card">
                     <div className="card-header">
                         <h4>Filter QR Code</h4>
                     </div>
                     <div className="card-body">
-                        <form onSubmit={submit}>
-                            <div className="row">
-                                <div className="col-12 col-md-3 mb-2">
-                                    <input type="date" className="form-control" value={tanggal} onChange={(e) => setTanggal(e.target.value)} />
-                                </div>
-                                <div className="col-12 col-md-3 mb-2">
-                                    <select className="custom-select" value={status} onChange={(e) => setStatus(e.target.value)}>
-                                        <option value="all">Semua Status Kehadiran</option>
-                                        {statuses.map((s) => (
-                                            <option key={s.value} value={s.value}>
-                                                {s.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div className="col-12 col-md-3 mb-2">
-                                    <select className="custom-select" value={member} onChange={(e) => setMember(e.target.value)}>
-                                        <option value="all">Semua Pegawai</option>
-                                        {members.map((m) => (
-                                            <option key={m.value} value={m.value}>
-                                                {m.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div className="col-12 col-md-3 mb-2">
-                                    <button type="submit" className="btn btn-success btn-block">
-                                        <i className="fas fa-filter mr-1"></i> Filter
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
+                        <Saringan onSubmit={submit} label="Filter">
+                            <Isian id="tanggal" label="Tanggal" tipe="date" value={tanggal} onChange={setTanggal} />
+                            <Isian id="status" label="Status Kehadiran" tipe="select" kosong={null} value={status} onChange={setStatus}
+                                opsi={[{ value: 'all', label: 'Semua Status Kehadiran' }, ...statuses]} />
+                            <Isian id="member" label="Pegawai" tipe="select" kosong={null} value={member} onChange={setMember}
+                                opsi={[{ value: 'all', label: 'Semua Pegawai' }, ...members]} />
+                        </Saringan>
                     </div>
                 </div>
 

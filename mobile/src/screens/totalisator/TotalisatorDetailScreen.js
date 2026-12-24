@@ -3,7 +3,8 @@ import { boleh } from '../../auth/izin';
 import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, StyleSheet, Text, View } from 'react-native';
-import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { Badge, Button, Card, ErrorState, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
 import { angkaRingkas } from '../../utils/angka';
 import { DuaPanel } from '../../components/Tata';
@@ -104,9 +105,7 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
                 </>}
                 kanan={<>
                     {bolehUbah && (
-                        <>
-                            <SectionTitle>Tutup shift</SectionTitle>
-                            <Card tone="pink">
+                            <BagianForm judul="Tutup shift" pesan="Isi angka meter saat shift berakhir." ikon="speedometer" warna="pink">
                                 <AngkaField
                                     label="Angka meter akhir"
                                     value={akhir}
@@ -118,10 +117,9 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
                                 {akhir !== '' && (
                                     <Row label="Liter terjual (pratinjau)" value={liter(literPratinjau)} />
                                 )}
-                                <Button label="Simpan Angka Akhir" warna="pink" loading={proses}
+                                <Button utama label="Simpan Angka Akhir" ikon="checkmark-circle" warna="pink" loading={proses}
                                     disabled={akhir === ''} onPress={simpanAkhir} />
-                            </Card>
-                        </>
+                            </BagianForm>
                     )}
 
                     {!!data.dokumen_stok && (
@@ -136,12 +134,13 @@ export default function TotalisatorDetailScreen({ route, navigation }) {
                     {bolehUbah && (
                         <View style={styles.aksi}>
                             <Button
+                                ikon="checkmark-done"
                                 label="Konfirmasi & Potong Stok"
                                 variant="success"
                                 disabled={data.belum_diisi_akhir || proses}
                                 onPress={konfirmasi}
                             />
-                            <Button label="Hapus" variant="danger" onPress={hapus} disabled={proses} />
+                            <Button label="Hapus" ikon="trash" variant="danger" onPress={hapus} disabled={proses} />
                         </View>
                     )}
                 </>}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native';
-import { Halaman, Button, Card, Field, Loading, Notice } from '../../components/ui';
+import { Halaman, Field, Loading, Notice } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
+import { SaklarField } from '../../components/Saklar';
 import AngkaField from '../../components/AngkaField';
 import { angkaPolos } from '../../utils/angka';
 import SelectField from '../../components/SelectField';
@@ -9,9 +10,8 @@ import TimeField from '../../components/TimeField';
 import MultiSelectField from '../../components/MultiSelectField';
 import { Petak } from '../../components/Tata';
 import { Kelola } from '../../api/endpoints';
-import { REGISTRY, fieldUntuk } from '../../master/registry';
+import { REGISTRY, bagianForm, fieldUntuk } from '../../master/registry';
 import { useOpsi } from '../../master/OpsiContext';
-import { spacing, useTema, buatGaya } from '../../theme';
 
 /**
  * Form tambah/ubah generik untuk seluruh resource master.
@@ -19,7 +19,6 @@ import { spacing, useTema, buatGaya } from '../../theme';
  * melayani kesembilan resource.
  */
 export default function MasterFormScreen({ route, navigation }) {
-    const { colors, typography, styles } = useTema(gaya);
     const { resource, mode = 'buat', id } = route.params;
     const konf = REGISTRY[resource];
     const fields = useMemo(() => fieldUntuk(resource, mode), [resource, mode]);
@@ -82,34 +81,29 @@ export default function MasterFormScreen({ route, navigation }) {
         }
     };
 
-    if (memuat) return <Halaman judul={`${mode === 'ubah' ? 'Ubah' : 'Tambah'} ${konf?.label || 'Data'}`} warna="ungu" keyboard><Loading /></Halaman>;
+    const judul = `${mode === 'ubah' ? 'Ubah' : 'Tambah'} ${konf?.label || 'Data'}`;
+    if (memuat) return <Halaman judul={judul} warna="ungu" keyboard><Loading /></Halaman>;
+
+    const kelompok = bagianForm(fields);
 
     return (
-        <Halaman judul={`${mode === 'ubah' ? 'Ubah' : 'Tambah'} ${konf?.label || 'Data'}`} warna="ungu" keyboard>
-                    {!!error && error.status !== 422 && <Notice tone="danger">{error.message}</Notice>}
-                    {!!error && error.status === 422 && (
-                        <Notice tone="danger">Periksa kembali isian yang ditandai merah.</Notice>
-                    )}
-                    {!!konf?.catatanForm && <Notice tone="warning">{konf.catatanForm}</Notice>}
+        <Halaman judul={judul} warna="ungu" keyboard
+            form={{
+                ikon: [konf?.ikon?.replace('-outline', '') ?? 'albums', 'create', 'checkmark-circle'],
+                gambar: resource === 'spbu' ? 'stasiun' : resource === 'dombak' ? 'tangki' : undefined,
+                pesan: mode === 'ubah' ? `Perbarui data ${konf?.label ?? ''}, lalu simpan.` : `Lengkapi data ${konf?.label ?? ''} baru.`,
+            }}>
+            {!!konf?.catatanForm && <Notice tone="warning">{konf.catatanForm}</Notice>}
 
-                    <Card>
-                        <Petak dalamKartu>{fields.map((f) => {
+            {kelompok.map(({ isi, ...bagian }, i) => (
+                <BagianForm key={bagian.judul} {...bagian} nomor={kelompok.length > 1 ? i + 1 : undefined} urutan={i + 1}>
+                        <Petak dalamKartu>{isi.map((f) => {
                             const pesanError = error?.fieldError?.(f.name);
 
                             if (f.type === 'switch') {
                                 return (
-                                    <View key={f.name} style={styles.switchBaris}>
-                                        <View style={styles.switchTeks}>
-                                            <Text style={styles.switchLabel}>{f.label}</Text>
-                                            {!!f.hint && <Text style={typography.caption}>{f.hint}</Text>}
-                                        </View>
-                                        <Switch
-                                            value={Boolean(nilai[f.name])}
-                                            onValueChange={(v) => ubah(f.name, v)}
-                                            trackColor={{ true: colors.primary }}
-                                            disabled={proses}
-                                        />
-                                    </View>
+                                    <SaklarField key={f.name} label={f.label} hint={f.hint} value={Boolean(nilai[f.name])}
+                                        onChange={(v) => ubah(f.name, v)} disabled={proses} />
                                 );
                             }
 
@@ -117,6 +111,7 @@ export default function MasterFormScreen({ route, navigation }) {
                                 return (
                                     <SelectField
                                         key={f.name}
+                                        cepat
                                         label={f.label + (f.required ? ' *' : '')}
                                         value={nilai[f.name]}
                                         options={ambil(f.opsi)}
@@ -206,14 +201,15 @@ export default function MasterFormScreen({ route, navigation }) {
                                 />
                             );
                         })}</Petak>
-                    </Card>
+                </BagianForm>
+            ))}
 
-                    <Button
-                        label={mode === 'ubah' ? 'Simpan Perubahan' : 'Simpan'}
-                        onPress={kirim}
-                        loading={proses}
-                    />
-                </Halaman>
+            <KakiForm
+                error={error && (error.status === 422 ? 'Periksa kembali isian yang ditandai merah.' : error.message)}
+                label={mode === 'ubah' ? 'Simpan Perubahan' : 'Simpan'}
+                warna="ungu" loading={proses} onPress={kirim}
+            />
+        </Halaman>
     );
 }
 
@@ -262,18 +258,3 @@ function bangunPayload(fields, nilai) {
 
     return payload;
 }
-
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    flex: { flex: 1 },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-    switchBaris: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: spacing.md,
-        paddingVertical: spacing.xs,
-    },
-    switchTeks: { flex: 1, gap: 2 },
-    switchLabel: { fontSize: 14, fontWeight: '600', color: colors.text },
-}));

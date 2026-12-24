@@ -1,7 +1,8 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
-import AngkaInput from '../../Components/AngkaInput';
-import { rapikanTeks } from '../../lib/angka.mjs';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Stok Taking — port 1:1 dari blok `stok-taking.create` custom.js:
@@ -10,7 +11,6 @@ import AppLayout from '../../Layouts/AppLayout';
 //  - submit nonaktif selama konversi/volume belum valid ("Tidak ada Data")
 // Endpoint, parameter, dan format nilai sama persis dengan implementasi jQuery.
 export default function Create({ title, breadcrumbs = [], backUrl, action, options, api }) {
-    const { urls } = usePage().props;
     const { data, setData, post, processing, errors } = useForm({
         type_dokumen_id: '',
         dombak_id: '',
@@ -79,8 +79,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
         [api.konversi]
     );
 
-    const onDombakChange = (e) => {
-        const v = e.target.value;
+    const onDombakChange = (v) => {
         setData('dombak_id', v);
         checkKonversiDombak(v, data.tinggi_dombak, volumeSebelumnya);
         checkVolumeDombak(v, volume);
@@ -95,138 +94,24 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, optio
         post(action, { preserveScroll: true });
     };
 
-    const selectField = (name, label, opts, onChange) => (
-        <div className="form-group row align-items-center">
-            <label htmlFor={name} className="col-md-4 col-form-label text-md-right">
-                {label}
-            </label>
-            <div className="col-md-7">
-                <select
-                    id={name}
-                    className={`custom-select ${errors[name] ? 'is-invalid' : ''}`}
-                    value={data[name]}
-                    onChange={onChange || ((e) => setData(name, e.target.value))}
-                >
-                    <option value="">— Silakan Pilih —</option>
-                    {opts.map((o) => (
-                        <option key={String(o.value)} value={String(o.value)}>
-                            {rapikanTeks(o.label)}
-                        </option>
-                    ))}
-                </select>
-                {errors[name] && <div className="invalid-feedback d-block">{errors[name]}</div>}
-            </div>
-        </div>
-    );
-
-    const readonlyField = (label, value) => (
-        <div className="form-group row align-items-center">
-            <label className="col-md-4 col-form-label text-md-right text-muted">{label}</label>
-            <div className="col-md-7">
-                <AngkaInput readOnly className="form-control" value={value} />
-            </div>
-        </div>
-    );
-
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
-
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                <form onSubmit={submit}>
-                                    {selectField('type_dokumen_id', 'Tipe Dokumen', options.typeDokumen)}
-                                    {selectField('dombak_id', 'Dombak', options.dombak, onDombakChange)}
-
-                                    <div className="form-group row align-items-center">
-                                        <label htmlFor="tanggal" className="col-md-4 col-form-label text-md-right">
-                                            Tanggal
-                                        </label>
-                                        <div className="col-md-7">
-                                            <input
-                                                id="tanggal"
-                                                type="date"
-                                                className={`form-control ${errors.tanggal ? 'is-invalid' : ''}`}
-                                                value={data.tanggal}
-                                                onChange={(e) => setData('tanggal', e.target.value)}
-                                            />
-                                            {errors.tanggal && <div className="invalid-feedback d-block">{errors.tanggal}</div>}
-                                        </div>
-                                    </div>
-
-                                    {selectField('jam_kerja_id', 'Jam Kerja', options.jamKerja)}
-
-                                    <div className="form-group row align-items-center">
-                                        <label htmlFor="tinggi_dombak" className="col-md-4 col-form-label text-md-right">
-                                            Tinggi Dombak
-                                        </label>
-                                        <div className="col-md-7">
-                                            <AngkaInput
-                                                id="tinggi_dombak"
-                                                presisi
-                                                className={`form-control ${errors.tinggi_dombak ? 'is-invalid' : ''}`}
-                                                value={data.tinggi_dombak}
-                                                onChange={(v) => setData('tinggi_dombak', v)}
-                                                onBlur={onTinggiBlur}
-                                            />
-                                            {errors.tinggi_dombak && (
-                                                <div className="invalid-feedback d-block">{errors.tinggi_dombak}</div>
-                                            )}
-                                            <small className="form-text text-muted">
-                                                Volume terisi otomatis dari tabel konversi dombak.
-                                            </small>
-                                        </div>
-                                    </div>
-
-                                    {readonlyField('Volume Sebelumnya', volumeSebelumnya)}
-                                    {readonlyField('Volume', volume)}
-                                    {readonlyField('Volume Selisih', volumeSelisih)}
-
-                                    <div className="form-group row">
-                                        <div className="col-md-7 offset-md-4 d-flex" style={{ gap: 10 }}>
-                                            <button type="submit" className="btn btn-primary" disabled={!canSubmit || processing}>
-                                                {processing ? (
-                                                    <>
-                                                        <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-1"></i> Simpan
-                                                    </>
-                                                )}
-                                            </button>
-                                            {backUrl && (
-                                                <a href={backUrl} className="btn btn-light">
-                                                    Batal
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}
+                nonaktif={!canSubmit} alasan="Pilih dombak dan isi tingginya untuk menyimpan.">
+                <Bagian judul="Dokumen" ikon="clipboard-list" urut={1}>
+                    <Isian name="type_dokumen_id" label="Tipe Dokumen" tipe="select" value={data.type_dokumen_id} opsi={options.typeDokumen} onChange={(v) => setData('type_dokumen_id', v)} />
+                    <Isian name="tanggal" label="Tanggal" tipe="date" value={data.tanggal} onChange={(v) => setData('tanggal', v)} />
+                    <Isian name="jam_kerja_id" label="Jam Kerja" tipe="select" lebar={6} value={data.jam_kerja_id} opsi={options.jamKerja} onChange={(v) => setData('jam_kerja_id', v)} />
+                </Bagian>
+                <Bagian judul="Pengukuran dombak" ket="Volume terisi otomatis dari tabel konversi dombak." ikon="ruler-vertical" urut={2}>
+                    <Isian name="dombak_id" label="Dombak" tipe="select" value={data.dombak_id} opsi={options.dombak} onChange={onDombakChange} />
+                    <Isian name="tinggi_dombak" label="Tinggi Dombak" tipe="angka" presisi value={data.tinggi_dombak} onChange={(v) => setData('tinggi_dombak', v)} onBlur={onTinggiBlur} />
+                    <Isian label="Volume Sebelumnya" tipe="angka" value={volumeSebelumnya} readOnly lebar={2} />
+                    <Isian label="Volume" tipe="angka" value={volume} readOnly lebar={2} />
+                    <Isian label="Volume Selisih" tipe="angka" value={volumeSelisih} readOnly lebar={2} />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

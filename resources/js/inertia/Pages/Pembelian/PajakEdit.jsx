@@ -1,5 +1,7 @@
-import { useForm, usePage } from '@inertiajs/react';
-import AngkaInput from '../../Components/AngkaInput';
+import { useForm } from '@inertiajs/react';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import { angkaPolos } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -8,7 +10,6 @@ import AppLayout from '../../Layouts/AppLayout';
 const angka = (v) => parseFloat(String(v ?? '').replaceAll(',', '')) || 0;
 
 export default function PajakEdit({ title, breadcrumbs = [], backUrl, action, values }) {
-    const { urls } = usePage().props;
     const { data, setData, put, processing, errors } = useForm({
         net_price: angkaPolos(values.net_price),
         ppn: angkaPolos(values.ppn),
@@ -29,102 +30,31 @@ export default function PajakEdit({ title, breadcrumbs = [], backUrl, action, va
         put(action, { preserveScroll: true });
     };
 
-    const row = (name, label, readonly = false) => (
-        <div className="form-group row align-items-center" key={name}>
-            <label htmlFor={name} className="col-md-4 col-form-label text-md-right">
-                {label}
-            </label>
-            <div className="col-md-6">
-                <AngkaInput
-                    id={name}
-                    readOnly={readonly}
-                    className={`form-control ${errors[name] ? 'is-invalid' : ''}`}
-                    value={data[name]}
-                    onChange={(v) => recompute({ [name]: v })}
-                />
-                {errors[name] && <div className="invalid-feedback d-block">{errors[name]}</div>}
-            </div>
-        </div>
+    const nominal = (name, label, atribut) => (
+        <Isian name={name} label={label} tipe="angka" awalan="Rp" value={data[name]} onChange={(v) => recompute({ [name]: v })} {...atribut} />
     );
 
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
-
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                <form onSubmit={submit}>
-                                    {row('net_price', 'Net Price', true)}
-                                    {row('ppn', 'PPN')}
-                                    {row('pph', 'PPH')}
-                                    {row('ppbkb', 'PPBKB')}
-                                    {row('total_amount', 'Total Amount', true)}
-
-                                    <div className="form-group row align-items-center">
-                                        <label htmlFor="metode_posting_pajak" className="col-md-4 col-form-label text-md-right">
-                                            Posting Pajak (Akuntansi)
-                                        </label>
-                                        <div className="col-md-6">
-                                            <select
-                                                id="metode_posting_pajak"
-                                                className={`custom-select ${errors.metode_posting_pajak ? 'is-invalid' : ''}`}
-                                                value={data.metode_posting_pajak}
-                                                onChange={(e) => setData('metode_posting_pajak', e.target.value)}
-                                            >
-                                                <option value="hpp">Include ke HPP (PPN & PPBKB masuk nilai persediaan)</option>
-                                                <option value="terpisah">Terpisah (PPN Masukan & Beban PPBKB tersendiri)</option>
-                                            </select>
-                                            <small className="form-text text-muted">
-                                                Menentukan jurnal pembelian ini. PPh 22 selalu dicatat sebagai Beban PPh Final sesuai standar akuntansi.
-                                            </small>
-                                        </div>
-                                    </div>
-
-                                    <div className="form-group row">
-                                        <div className="col-md-6 offset-md-4 d-flex" style={{ gap: 10 }}>
-                                            <button type="submit" className="btn btn-primary" disabled={processing}>
-                                                {processing ? (
-                                                    <>
-                                                        <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-1"></i> Simpan
-                                                    </>
-                                                )}
-                                            </button>
-                                            {backUrl && (
-                                                <a href={backUrl} className="btn btn-light">
-                                                    Batal
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}>
+                <Bagian judul="Nilai pajak" ket="Total dihitung langsung saat Anda mengetik." ikon="coins" urut={1} warna="hijau">
+                    {nominal('net_price', 'Net Price', { readOnly: true, lebar: 6 })}
+                    {nominal('ppn', 'PPN', { lebar: 2 })}
+                    {nominal('pph', 'PPH', { lebar: 2 })}
+                    {nominal('ppbkb', 'PPBKB', { lebar: 2 })}
+                    {nominal('total_amount', 'Total Amount', { readOnly: true, lebar: 6 })}
+                </Bagian>
+                <Bagian judul="Akuntansi" ikon="book" urut={2} warna="indigo">
+                    <Isian name="metode_posting_pajak" label="Posting Pajak (Akuntansi)" tipe="select" lebar={6} kosong={null} value={data.metode_posting_pajak}
+                        opsi={[
+                            { value: 'hpp', label: 'Include ke HPP (PPN & PPBKB masuk nilai persediaan)' },
+                            { value: 'terpisah', label: 'Terpisah (PPN Masukan & Beban PPBKB tersendiri)' },
+                        ]}
+                        hint="Menentukan jurnal pembelian ini. PPh 22 selalu dicatat sebagai Beban PPh Final sesuai standar akuntansi."
+                        onChange={(v) => setData('metode_posting_pajak', v)} />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

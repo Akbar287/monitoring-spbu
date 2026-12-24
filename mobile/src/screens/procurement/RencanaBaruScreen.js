@@ -1,12 +1,11 @@
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
-import { Halaman, Button, Card, Field, Notice } from '../../components/ui';
+import { Halaman, Field, Notice } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import SelectField from '../../components/SelectField';
 import { Procurement } from '../../api/endpoints';
 import { useOpsi } from '../../master/OpsiContext';
-import { spacing, buatGaya } from '../../theme';
 
 export default function RencanaBaruScreen({ navigation }) {
     const { ambil } = useOpsi();
@@ -37,43 +36,39 @@ export default function RencanaBaruScreen({ navigation }) {
     };
 
     return (
-        <Halaman judul={'Rencana Pembelian Baru'} warna="oranye" keyboard>
-                {!opsi && <Notice tone="warning">Minta izin Lihat pada Pilihan Formulir untuk memilih SPBU.</Notice>}
-                {!!error && <Notice tone="danger">{error.fieldError?.('kode_pembelian') || error.message}</Notice>}
+        <Halaman judul="Rencana Pembelian Baru" warna="oranye" keyboard
+            form={{ gambar: 'mobil', pesan: 'Mulai pesanan BBM. Produknya diisi setelah ini.' }}>
+            {!opsi && <Notice tone="warning">Minta izin Lihat pada Pilihan Formulir untuk memilih SPBU.</Notice>}
 
-                <Card>
-                    <SelectField
-                        label="SPBU *"
-                        value={spbuId}
-                        options={ambil('spbu')}
-                        onChange={setSpbuId}
-                        error={error?.fieldError?.('spbu_id')}
-                        disabled={proses}
-                    />
-                    <Field
-                        label="Kode Pembelian"
-                        value={kode}
-                        onChangeText={setKode}
-                        autoCapitalize="characters"
-                        placeholder="Kosongkan untuk dibuat otomatis"
-                        hint="Format otomatis: A-YYYYMMDD-n"
-                        editable={!proses}
-                    />
-                    <Field
-                        label="Keterangan"
-                        value={keterangan}
-                        onChangeText={setKeterangan}
-                        multiline
-                        editable={!proses}
-                    />
-                </Card>
+            <BagianForm judul="Data rencana" ikon="clipboard" warna="oranye" urutan={1}>
+                <SelectField
+                    label="SPBU *"
+                    value={spbuId}
+                    options={ambil('spbu')}
+                    onChange={setSpbuId}
+                    error={error?.fieldError?.('spbu_id')}
+                    disabled={proses}
+                />
+                <Field
+                    label="Kode Pembelian"
+                    value={kode}
+                    onChangeText={setKode}
+                    autoCapitalize="characters"
+                    placeholder="Dibuat otomatis"
+                    hint="Kosongkan untuk format otomatis: A-YYYYMMDD-n"
+                    editable={!proses}
+                />
+                <Field
+                    label="Keterangan"
+                    value={keterangan}
+                    onChangeText={setKeterangan}
+                    multiline
+                    editable={!proses}
+                />
+            </BagianForm>
 
-                <Button label="Buat Rencana" onPress={kirim} loading={proses} disabled={!spbuId} />
-            </Halaman>
+            <KakiForm error={error && (error.fieldError?.('kode_pembelian') || error.message)} label="Buat Rencana" ikon="arrow-forward-circle"
+                warna="oranye" onPress={kirim} loading={proses} siap={!!spbuId} />
+        </Halaman>
     );
 }
-
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    isi: { padding: spacing.lg, gap: spacing.md },
-}));

@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Halaman, Button, Card, ErrorState, Loading, Notice } from '../../components/ui';
+import { Halaman, Button, ErrorState, Loading, Notice } from '../../components/ui';
+import { BagianForm } from '../../components/Form';
 import SelectField from '../../components/SelectField';
 import { DuaPanel } from '../../components/Tata';
 import { Kelola } from '../../api/endpoints';
@@ -52,16 +53,13 @@ export default function MemberRelasiScreen({ route, navigation }) {
         ]);
 
     return (
-        <Halaman judul="Jabatan & SPBU" subjudul={nama} warna="ungu" lebar>
+        <Halaman judul="Jabatan & SPBU" subjudul={nama} warna="ungu" lebar
+            form={{ ikon: ['ribbon', 'person', 'business'], pesan: 'Atur jabatan dan tempat kerja pegawai ini.' }}>
                 {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
                 <DuaPanel
                     kiri={<>
-                        <Card>
-                            <Text style={typography.heading}>Jabatan</Text>
-                            <Text style={typography.caption}>
-                                Jabatan menentukan level akses pegawai di web maupun aplikasi.
-                            </Text>
+                        <BagianForm nomor={1} judul="Jabatan" pesan="Menentukan level akses di web dan aplikasi." ikon="ribbon" warna="oranye">
 
                             {(data.daftar_jabatan || []).length === 0 ? (
                                 <Text style={typography.muted}>Belum ada jabatan.</Text>
@@ -93,22 +91,17 @@ export default function MemberRelasiScreen({ route, navigation }) {
                                 disabled={proses}
                             />
                             <Button
-                                label="Tambahkan Jabatan"
-                                variant="outline"
+                                label="Tambahkan Jabatan" ikon="add-circle" warna="oranye"
                                 disabled={!jabatanBaru || proses}
                                 onPress={() => jalankan(
                                     () => Kelola.member.tambahJabatan(id, jabatanBaru),
                                     'Jabatan ditambahkan.'
                                 ).then(() => setJabatanBaru(''))}
                             />
-                        </Card>
+                        </BagianForm>
                     </>}
                     kanan={<>
-                        <Card>
-                            <Text style={typography.heading}>Penempatan SPBU</Text>
-                            <Text style={typography.caption}>
-                                Menentukan cakupan data pada beranda dan referensi stok/harga.
-                            </Text>
+                        <BagianForm nomor={2} judul="Penempatan SPBU" pesan="Cakupan data beranda, stok, dan harga." ikon="business" warna="indigo">
 
                             {(data.daftar_spbu || []).length === 0 ? (
                                 <Text style={typography.muted}>Belum ada penempatan.</Text>
@@ -137,15 +130,14 @@ export default function MemberRelasiScreen({ route, navigation }) {
                                 disabled={proses}
                             />
                             <Button
-                                label="Tambahkan SPBU"
-                                variant="outline"
+                                label="Tambahkan SPBU" ikon="add-circle"
                                 disabled={!spbuBaru || proses}
                                 onPress={() => jalankan(
                                     () => Kelola.member.tambahSpbu(id, spbuBaru),
                                     'Penempatan ditambahkan.'
                                 ).then(() => setSpbuBaru(''))}
                             />
-                        </Card>
+                        </BagianForm>
                     </>}
                 />
             </Halaman>
@@ -153,15 +145,14 @@ export default function MemberRelasiScreen({ route, navigation }) {
 }
 
 const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
     chipBaris: {
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.md,
         padding: spacing.md,
         borderRadius: radius.md,
-        borderWidth: 1,
+        borderWidth: 1.5,
+        borderBottomWidth: 4,
         borderColor: colors.border,
         backgroundColor: colors.background,
     },

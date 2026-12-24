@@ -1,8 +1,10 @@
 import PageHeading from '../../Components/PageHeading';
 import { confirmAction } from '../../../confirmation';
 import { router, useForm } from '@inertiajs/react';
-import AngkaInput from '../../Components/AngkaInput';
-import { angkaPolos, rapikanTeks } from '../../lib/angka.mjs';
+import Isian, { IsianDaftar } from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import { angkaPolos } from '../../lib/angka.mjs';
+import { bagiIsian, lebarIsian } from '../../lib/isian.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 import FileDropzone from '../../Components/FileDropzone';
 
@@ -10,22 +12,20 @@ import FileDropzone from '../../Components/FileDropzone';
 // Props dari controller:
 //   title, breadcrumbs: [{label,url?}], backUrl,
 //   method: 'post' | 'put', action: url tujuan submit,
-//   fields: [{name, label, type: text|angka|number|date|time|textarea|select|list,
+//   fields: [{name, label, type: text|angka|number|date|time|textarea|select|multiselect|list|file|hidden,
 //             (angka: desimal?, presisi?, negatif? — lihat AngkaInput)
-//             value, options?: [{value,label}], placeholder?, hint?, rows?}]
+//             value, options?: [{value,label}], placeholder?, hint?, rows?, col?: 'col-md-4'}]
 // Error validasi Laravel otomatis tampil per-field lewat shared prop `errors`.
 export default function Index({ title, breadcrumbs = [], backUrl, method = 'post', action, fields = [], downloads = [], deleteUrl }) {
     const { data, setData, post, put, processing, errors, transform } = useForm(
         Object.fromEntries(fields.map((f) => [f.name, f.type === 'angka' ? angkaPolos(f.value) : f.value ?? '']))
     );
 
-    const hasFile = fields.some((f) => f.type === 'file');
-
     const submit = (e) => {
         e.preventDefault();
         if (processing) return; // cegah double-submit klik ganda cepat
         // multipart tidak bisa dikirim sebagai PUT asli — pakai POST + _method
-        if (method === 'put' && hasFile) {
+        if (method === 'put' && fields.some((f) => f.type === 'file')) {
             transform((d) => ({ ...d, _method: 'put' }));
             post(action, { preserveScroll: true });
             return;
@@ -33,10 +33,7 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
         (method === 'put' ? put : post)(action, { preserveScroll: true });
     };
 
-    const inputClass = (name) => `form-control ${errors[name] ? 'is-invalid' : ''}`;
-
-    const renderField = (f) => {
-        const value = data[f.name] ?? '';
+    const renderField = (f, lebar) => {
         const ubah = (nilai) => {
             const dependentFields = fields.filter((field) => field.filterBy === f.name || field.when?.[f.name] !== undefined);
             setData({
@@ -45,222 +42,52 @@ export default function Index({ title, breadcrumbs = [], backUrl, method = 'post
                 [f.name]: nilai,
             });
         };
-        const onChange = (e) => ubah(e.target.value);
-
-        if (f.type === 'textarea') {
-            return (
-                <textarea
-                    id={f.name}
-                    className={inputClass(f.name)}
-                    rows={f.rows || 3}
-                    value={value}
-                    placeholder={f.placeholder || ''}
-                    onChange={onChange}
-                />
-            );
-        }
-
-        if (f.type === 'hidden') {
-            return null; // nilai tetap terkirim via useForm data
-        }
-
-        if (f.type === 'file') {
-            // drag-n-drop (react-dropzone); useForm mengirim File sbg multipart
-            return (
-                <FileDropzone
-                    value={data[f.name] instanceof File ? data[f.name] : null}
-                    onChange={(file) => setData(f.name, file)}
-                    accept={f.accept}
-                    error={!!errors[f.name]}
-                />
-            );
-        }
+        const umum = { name: f.name, label: f.label, hint: f.hint, lebar, value: data[f.name] ?? '' };
 
         if (f.type === 'list') {
-            // beberapa isian teks untuk satu nama; terkirim sebagai array
-            const items = Array.isArray(value) && value.length ? value : [''];
+            return <IsianDaftar key={f.name} {...umum} max={f.max} addLabel={f.addLabel} placeholder={f.placeholder} onChange={(v) => setData(f.name, v)} />;
+        }
+        if (f.type === 'file') {
+            const file = data[f.name] instanceof File ? data[f.name] : null;
             return (
-                <>
-                    {items.map((item, i) => (
-                        <div className="mb-2" key={i}>
-                            <div className="input-group">
-                                <input
-                                    id={i ? `${f.name}_${i}` : f.name}
-                                    aria-label={`${f.label} ${i + 1}`}
-                                    type="text"
-                                    maxLength={255}
-                                    className={`form-control ${errors[`${f.name}.${i}`] ? 'is-invalid' : ''}`}
-                                    value={item ?? ''}
-                                    placeholder={f.placeholder || ''}
-                                    onChange={(e) => setData(f.name, items.map((v, n) => (n === i ? e.target.value : v)))}
-                                />
-                                {items.length > 1 && (
-                                    <div className="input-group-append">
-                                        <button
-                                            type="button"
-                                            className="btn btn-outline-danger"
-                                            aria-label={`Hapus ${f.label} ${i + 1}`}
-                                            onClick={() => setData(f.name, items.filter((_, n) => n !== i))}
-                                        >
-                                            <i className="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                            {errors[`${f.name}.${i}`] && (
-                                <div className="invalid-feedback d-block">{errors[`${f.name}.${i}`]}</div>
-                            )}
-                        </div>
-                    ))}
-                    {items.length < (f.max || Infinity) && (
-                        <button type="button" className="btn btn-light btn-sm" onClick={() => setData(f.name, [...items, ''])}>
-                            <i className="fas fa-plus mr-1"></i> {f.addLabel || 'Tambah'}
-                        </button>
-                    )}
-                </>
+                <Isian key={f.name} {...umum} value={file} className="unggah">
+                    <div className="f3-banyak">
+                        <FileDropzone value={file} onChange={(v) => setData(f.name, v)} accept={f.accept} error={!!errors[f.name]} />
+                    </div>
+                </Isian>
             );
         }
-
-        if (f.type === 'multiselect') {
-            const selected = Array.isArray(value) ? value.map(String) : [];
-            return (
-                <>
-                    <select
-                        id={f.name}
-                        multiple
-                        size={f.size || 6}
-                        className={`custom-select ${errors[f.name] ? 'is-invalid' : ''}`}
-                        value={selected}
-                        onChange={(e) => setData(f.name, Array.from(e.target.selectedOptions).map((o) => o.value))}
-                    >
-                        {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
-                            <option key={String(o.value)} value={String(o.value)}>
-                                {rapikanTeks(o.label)}
-                            </option>
-                        ))}
-                    </select>
-                    <small className="form-text text-muted">Tahan Ctrl/Cmd untuk memilih lebih dari satu.</small>
-                </>
-            );
-        }
-
-        if (f.type === 'select') {
-            return (
-                <select
-                    id={f.name}
-                    className={`custom-select ${errors[f.name] ? 'is-invalid' : ''}`}
-                    value={String(value)}
-                    onChange={onChange}
-                >
-                    <option value="">— Silakan Pilih —</option>
-                    {(f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]).map((o) => (
-                        <option key={String(o.value)} value={String(o.value)}>
-                            {rapikanTeks(o.label)}
-                        </option>
-                    ))}
-                </select>
-            );
-        }
-
-        if (f.type === 'angka') {
-            return (
-                <AngkaInput
-                    id={f.name}
-                    className={inputClass(f.name)}
-                    value={value}
-                    placeholder={f.placeholder || ''}
-                    readOnly={!!f.readonly}
-                    desimal={f.desimal}
-                    presisi={f.presisi}
-                    negatif={f.negatif}
-                    onChange={ubah}
-                />
-            );
-        }
-
+        const opsi = (f.options || []).filter((o) => !f.filterBy || String(o.filterValue) === data[f.filterBy]);
+        const angka = f.type === 'angka' ? { desimal: f.desimal, presisi: f.presisi, negatif: f.negatif } : {};
         return (
-            <input
-                id={f.name}
-                type={f.type || 'text'}
-                className={inputClass(f.name)}
-                value={value}
-                placeholder={f.placeholder || ''}
-                readOnly={!!f.readonly}
-                onChange={onChange}
-            />
+            <Isian key={f.name} {...umum} {...angka} tipe={f.type || 'text'} opsi={opsi} readOnly={f.readonly ? true : undefined}
+                placeholder={f.placeholder || undefined} rows={f.type === 'textarea' ? f.rows : undefined} onChange={ubah} />
         );
     };
+
+    const tampil = fields.filter((f) => f.type !== 'hidden' && Object.entries(f.when || {}).every(([key, value]) => data[key] === value));
 
     return (
         <AppLayout title={title}>
             <PageHeading title={title} breadcrumbs={breadcrumbs} />
-
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-body">
-                                {downloads.length > 0 && (
-                                    <div className="mb-3 d-flex flex-wrap" style={{ gap: 8 }}>
-                                        {downloads.map((d) => (
-                                            <a
-                                                key={d.url}
-                                                href={d.url}
-                                                className="btn btn-outline-primary btn-sm"
-                                            >
-                                                <i className="fas fa-file-download mr-1"></i> {d.label}
-                                            </a>
-                                        ))}
-                                    </div>
-                                )}
-                                <form onSubmit={submit}>
-                                    {Object.entries(errors).filter(([key]) => !fields.some((field) => key === field.name || (field.type === 'list' && key.startsWith(`${field.name}.`)))).map(([key, message]) => (
-                                        <div className="alert alert-danger" key={key}>{message}</div>
-                                    ))}
-                                    <div className="row">
-                                        {fields.filter((f) => f.type !== 'hidden' && Object.entries(f.when || {}).every(([key, value]) => data[key] === value)).map((f) => (
-                                            <div key={f.name} className={f.col || 'col-12'}>
-                                                <div className="form-group">
-                                                    <label htmlFor={f.name}>{f.label}</label>
-                                                    {renderField(f)}
-                                                    {errors[f.name] && (
-                                                        <div className="invalid-feedback d-block">{errors[f.name]}</div>
-                                                    )}
-                                                    {f.hint && <small className="form-text text-muted">{f.hint}</small>}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-
-                                    <div className="d-flex align-items-center mt-2" style={{ gap: 10 }}>
-                                        {deleteUrl && (
-                                            <button type="button" className="btn btn-outline-danger mr-2" onClick={async () => {
-                                                if (await confirmAction('Produk ini akan dihapus.', true)) router.delete(deleteUrl);
-                                            }}>Hapus</button>
-                                        )}
-                                        <button type="submit" className="btn btn-primary" disabled={processing}>
-                                            {processing ? (
-                                                <>
-                                                    <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <i className="fas fa-save mr-1"></i> Simpan
-                                                </>
-                                            )}
-                                        </button>
-                                        {backUrl && (
-                                            <a href={backUrl} className="btn btn-light">
-                                                Batal
-                                            </a>
-                                        )}
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}
+                kaki={deleteUrl && (
+                    <button type="button" className="f3-tombol merah" onClick={async () => {
+                        if (await confirmAction('Produk ini akan dihapus.', true)) router.delete(deleteUrl);
+                    }}><i className="fas fa-trash" aria-hidden="true" /> Hapus</button>
+                )}>
+                {downloads.length > 0 && (
+                    <div className="f3-unduhan">
+                        {downloads.map((d) => (
+                            <a key={d.url} href={d.url} className="f3-tombol hijau kecil"><i className="fas fa-download" aria-hidden="true" /> {d.label}</a>
+                        ))}
                     </div>
-                </div>
-            </div>
+                )}
+                {bagiIsian(tampil, title).map((b, i) => {
+                    const lebar = lebarIsian(b.fields);
+                    return <Bagian key={b.fields[0].name} judul={b.judul} ikon={b.ikon} urut={i + 1}>{b.fields.map((f, n) => renderField(f, lebar[n]))}</Bagian>;
+                })}
+            </LembarForm>
         </AppLayout>
     );
 }

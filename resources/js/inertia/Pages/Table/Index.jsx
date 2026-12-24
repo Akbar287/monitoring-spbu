@@ -3,6 +3,8 @@ import { confirmAction } from '../../../confirmation';
 import { router, usePage } from '@inertiajs/react';
 import { actionAllowed } from '../../lib/inertiaRoutes';
 import { useState } from 'react';
+import Isian from '../../Components/Isian';
+import { Saringan } from '../../Components/LembarForm';
 import AppLayout from '../../Layouts/AppLayout';
 import DataTable from '../../Components/DataTable';
 import MemberImport from '../../Components/MemberImport';
@@ -71,59 +73,18 @@ export default function Index({
                 {hasFilter && (
                     <div className="card mb-3">
                         <div className="card-body py-3">
-                            <form onSubmit={applyFilter} className="form-inline" style={{ gap: 12 }}>
+                            <Saringan onSubmit={applyFilter} label="Filter">
                                 {dateFilter && (
                                     <>
-                                        <div className="form-group" style={{ gap: 8 }}>
-                                            <label htmlFor="waktu_mulai" className="text-muted" style={{ fontSize: 13 }}>
-                                                <i className="fas fa-calendar mr-1"></i> Dari
-                                            </label>
-                                            <input
-                                                id="waktu_mulai"
-                                                type="date"
-                                                className="form-control form-control-sm"
-                                                value={mulai}
-                                                onChange={(e) => setMulai(e.target.value)}
-                                            />
-                                        </div>
-                                        <div className="form-group" style={{ gap: 8 }}>
-                                            <label htmlFor="waktu_selesai" className="text-muted" style={{ fontSize: 13 }}>
-                                                Sampai
-                                            </label>
-                                            <input
-                                                id="waktu_selesai"
-                                                type="date"
-                                                className="form-control form-control-sm"
-                                                value={selesai}
-                                                onChange={(e) => setSelesai(e.target.value)}
-                                            />
-                                        </div>
+                                        <Isian id="waktu_mulai" label="Dari" ikon="calendar-alt" warna="merah" tipe="date" value={mulai} onChange={setMulai} />
+                                        <Isian id="waktu_selesai" label="Sampai" ikon="calendar-alt" warna="merah" tipe="date" value={selesai} onChange={setSelesai} />
                                     </>
                                 )}
                                 {selectFilters.map((f) => (
-                                    <div key={f.name} className="form-group" style={{ gap: 8 }}>
-                                        <label htmlFor={f.name} className="text-muted" style={{ fontSize: 13 }}>
-                                            {f.label}
-                                        </label>
-                                        <select
-                                            id={f.name}
-                                            className="custom-select custom-select-sm"
-                                            style={{ minWidth: 140 }}
-                                            value={selects[f.name]}
-                                            onChange={(e) => setSelects({ ...selects, [f.name]: e.target.value })}
-                                        >
-                                            {(f.options || []).map((o) => (
-                                                <option key={o.value} value={String(o.value)}>
-                                                    {o.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
+                                    <Isian key={f.name} id={f.name} label={f.label} tipe="select" kosong={null} value={selects[f.name]} opsi={f.options || []}
+                                        onChange={(v) => setSelects({ ...selects, [f.name]: v })} />
                                 ))}
-                                <button type="submit" className="btn btn-primary btn-sm">
-                                    <i className="fas fa-filter mr-1"></i> Filter
-                                </button>
-                            </form>
+                            </Saringan>
                         </div>
                     </div>
                 )}

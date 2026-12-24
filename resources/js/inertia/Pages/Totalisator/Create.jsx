@@ -1,7 +1,8 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AngkaInput from '../../Components/AngkaInput';
-import { rapikanTeks } from '../../lib/angka.mjs';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian, Catatan } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import AppLayout from '../../Layouts/AppLayout';
 
 // Form Tambah Totalisator — port 1:1 dari blok `totalisator.create` custom.js:
@@ -15,7 +16,6 @@ import AppLayout from '../../Layouts/AppLayout';
 //      * stand_meter_akhir == 0 -> stand meter awal bisa diisi (mulai 0),
 //        selain itu readonly berisi stand meter akhir terakhir
 export default function Create({ title, breadcrumbs = [], backUrl, action, dombakOptions = [], apiUrl }) {
-    const { urls } = usePage().props;
     const { data, setData, post, processing, errors } = useForm({
         dombak_id: '',
         nozzle_id: '',
@@ -38,8 +38,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, domba
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         }).then((r) => r.json());
 
-    const onDombakChange = (e) => {
-        const v = e.target.value;
+    const onDombakChange = (v) => {
         // paritas beforeSend: reset seluruh field turunan
         setData((d) => ({ ...d, dombak_id: v, nozzle_id: '', tanggal: '', jam_kerja_id: '', stand_meter_awal: '' }));
         setNozzleOptions([]);
@@ -60,8 +59,7 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, domba
             .catch((err) => console.error(err));
     };
 
-    const onNozzleChange = (e) => {
-        const v = e.target.value;
+    const onNozzleChange = (v) => {
         setData('nozzle_id', v);
         if (v === '' || v === '0') return;
 
@@ -96,153 +94,25 @@ export default function Create({ title, breadcrumbs = [], backUrl, action, domba
         post(action, { preserveScroll: true });
     };
 
-    const row = (label, control, error) => (
-        <div className="form-group row align-items-center">
-            <label className="col-md-4 col-form-label text-md-right">{label}</label>
-            <div className="col-md-7">
-                {control}
-                {error && <div className="invalid-feedback d-block">{error}</div>}
-            </div>
-        </div>
-    );
-
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
-
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                {receive && (
-                                    <div className="alert alert-info">
-                                        Sistem mendeteksi ada Penerimaan BBM. Silakan isi tanggal dan jam kerja sesuai dengan keadaan.
-                                    </div>
-                                )}
-
-                                <form onSubmit={submit}>
-                                    {row(
-                                        'Dombak',
-                                        <select
-                                            className={`custom-select ${errors.dombak_id ? 'is-invalid' : ''}`}
-                                            value={data.dombak_id}
-                                            onChange={onDombakChange}
-                                        >
-                                            <option value="">— Silakan Pilih Dombak —</option>
-                                            {dombakOptions.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {rapikanTeks(o.label)}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.dombak_id
-                                    )}
-
-                                    {row(
-                                        'Nozzle',
-                                        <select
-                                            className={`custom-select ${errors.nozzle_id ? 'is-invalid' : ''}`}
-                                            value={data.nozzle_id}
-                                            onChange={onNozzleChange}
-                                            disabled={nozzleDisabled}
-                                        >
-                                            <option value="">{nozzleDisabled ? '— Pilih Dombak dahulu —' : 'Silakan Pilih Nozzle'}</option>
-                                            {nozzleOptions.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.nozzle_id
-                                    )}
-
-                                    {row(
-                                        'Tanggal',
-                                        <input
-                                            type="date"
-                                            className={`form-control ${errors.tanggal ? 'is-invalid' : ''}`}
-                                            value={data.tanggal}
-                                            readOnly={!tanggalEditable}
-                                            onChange={(e) => setData('tanggal', e.target.value)}
-                                        />,
-                                        errors.tanggal
-                                    )}
-
-                                    {row(
-                                        'Jam Kerja',
-                                        receive ? (
-                                            <select
-                                                className={`custom-select ${errors.jam_kerja_id ? 'is-invalid' : ''}`}
-                                                value={data.jam_kerja_id}
-                                                onChange={(e) => setData('jam_kerja_id', e.target.value)}
-                                            >
-                                                <option value="">— Pilih Jam Kerja —</option>
-                                                {jamOptions.map((o) => (
-                                                    <option key={String(o.value)} value={String(o.value)}>
-                                                        {o.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        ) : (
-                                            <input type="text" readOnly className="form-control" value={data.jam_kerja_id} />
-                                        ),
-                                        errors.jam_kerja_id
-                                    )}
-
-                                    {row(
-                                        'Stand Meter Awal',
-                                        <AngkaInput
-                                            className={`form-control ${errors.stand_meter_awal ? 'is-invalid' : ''}`}
-                                            value={data.stand_meter_awal}
-                                            readOnly={!awalEditable}
-                                            onChange={(v) => setData('stand_meter_awal', v)}
-                                        />,
-                                        errors.stand_meter_awal
-                                    )}
-
-                                    <div className="form-group row">
-                                        <div className="col-md-7 offset-md-4 d-flex" style={{ gap: 10 }}>
-                                            <button type="submit" className="btn btn-primary" disabled={!canSubmit || processing}>
-                                                {processing ? (
-                                                    <>
-                                                        <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-1"></i> Simpan
-                                                    </>
-                                                )}
-                                            </button>
-                                            {backUrl && (
-                                                <a href={backUrl} className="btn btn-light">
-                                                    Batal
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl}
+                nonaktif={!canSubmit} alasan="Pilih dombak dan nozzle untuk menyimpan.">
+                <Bagian judul="Pilih nozzle" ikon="gas-pump" urut={1} warna="oranye">
+                    <Isian name="dombak_id" label="Dombak" tipe="select" kosong="Silakan pilih dombak" value={data.dombak_id} opsi={dombakOptions} onChange={onDombakChange} />
+                    <Isian name="nozzle_id" label="Nozzle" tipe="select" kosong={nozzleDisabled ? 'Pilih dombak dahulu' : 'Silakan pilih nozzle'}
+                        disabled={nozzleDisabled} value={data.nozzle_id} opsi={nozzleOptions} onChange={onNozzleChange} />
+                </Bagian>
+                <Bagian judul="Pencatatan awal" ket="Terisi otomatis dari catatan terakhir nozzle." ikon="tachometer-alt" urut={2} warna="pink">
+                    {receive && <Catatan>Sistem mendeteksi ada Penerimaan BBM. Silakan isi tanggal dan jam kerja sesuai dengan keadaan.</Catatan>}
+                    <Isian name="tanggal" label="Tanggal" tipe="date" value={data.tanggal} readOnly={!tanggalEditable} onChange={(v) => setData('tanggal', v)} />
+                    {receive
+                        ? <Isian name="jam_kerja_id" label="Jam Kerja" tipe="select" value={data.jam_kerja_id} opsi={jamOptions} onChange={(v) => setData('jam_kerja_id', v)} />
+                        : <Isian name="jam_kerja_id" label="Jam Kerja" value={data.jam_kerja_id} readOnly />}
+                    <Isian name="stand_meter_awal" label="Stand Meter Awal" tipe="angka" lebar={6} value={data.stand_meter_awal} readOnly={!awalEditable} onChange={(v) => setData('stand_meter_awal', v)} />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

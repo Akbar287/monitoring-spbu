@@ -1,10 +1,11 @@
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Halaman, Button, Card, EmptyState, ErrorState, Loading, Notice } from '../../components/ui';
+import { Halaman, Card, EmptyState, ErrorState, Loading, Notice } from '../../components/ui';
+import { TombolFoto } from '../../components/Form';
 import { Petak } from '../../components/Tata';
 import { Kelola } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
@@ -93,10 +94,7 @@ export default function LampiranScreen({ route, navigation }) {
         <Halaman judul="Foto & Lampiran" subjudul={judul} warna="ungu" lebar>
                 {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
 
-                {kelola && <View style={styles.tombolBaris}>
-                    <Button label="Kamera" icon="📷" onPress={() => unggah(true)} loading={proses} style={styles.tombol} />
-                    <Button label="Galeri" icon="🖼️" variant="outline" onPress={() => unggah(false)} style={styles.tombol} />
-                </View>}
+                {kelola && <TombolFoto onKamera={() => unggah(true)} onGaleri={() => unggah(false)} disabled={proses} />}
 
                 {items.length === 0 ? (
                     <Card>
@@ -131,10 +129,6 @@ export default function LampiranScreen({ route, navigation }) {
 }
 
 const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-    tombolBaris: { flexDirection: 'row', gap: spacing.md },
-    tombol: { flex: 1 },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
     thumb: { width: 64, height: 64, borderRadius: radius.md, backgroundColor: colors.border },
     thumbBerkas: { alignItems: 'center', justifyContent: 'center' },

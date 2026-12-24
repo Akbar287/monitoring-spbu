@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Text } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Halaman, Button, Card, EmptyState, ErrorState, Field, Loading, Notice, Row } from '../../components/ui';
+import { Halaman, Button, EmptyState, ErrorState, Field, Loading, Notice } from '../../components/ui';
+import { BagianForm, BingkaiFoto, KakiForm, PilihKartu, TombolFoto } from '../../components/Form';
+import { Syarat } from '../../components/Isian';
+import { Petak } from '../../components/Tata';
 import { Procurement } from '../../api/endpoints';
 import { useMuat } from '../../hooks/useMuat';
 import { ringkas } from '../../utils/format';
-import { radius, spacing, useTema, buatGaya } from '../../theme';
+import { useTema } from '../../theme';
 
 /**
  * Unggah dokumen LO untuk satu baris produk. Kuantitas & satuan tidak
@@ -14,7 +16,7 @@ import { radius, spacing, useTema, buatGaya } from '../../theme';
  * angka LO persis sama dengan dokumen asalnya.
  */
 export default function LoFormScreen({ route, navigation }) {
-    const { colors, typography, styles } = useTema(gaya);
+    const { typography } = useTema();
     const { id } = route.params;
 
     const [detailId, setDetailId] = useState('');
@@ -73,87 +75,53 @@ export default function LoFormScreen({ route, navigation }) {
     };
 
     return (
-        <Halaman judul={'Unggah Dokumen LO'} warna="oranye" keyboard>
-                    {!!error && (
-                        <Notice tone="danger">
-                            {error.fieldError?.('gambar') || error.fieldError?.('no_lo') || error.message}
-                        </Notice>
-                    )}
+        <Halaman judul="Unggah Dokumen LO" subjudul={data.no_pol} warna="oranye" keyboard
+            form={{ gambar: 'mobil', pesan: 'Pilih produk, isi nomor LO, lalu foto dokumennya.' }}>
+            <Syarat terisi={detailId} />
+            <Syarat terisi={foto} />
 
-                    <Card>
-                        <Text style={typography.heading}>1. Pilih produk</Text>
-                        {kandidat.length === 0 ? (
-                            <EmptyState
-                                judul="Semua produk sudah punya LO"
-                                pesan="Tidak ada baris yang menunggu dokumen LO pada pengiriman ini."
-                            />
-                        ) : (
-                            kandidat.map((k) => {
-                                const aktif = detailId === k.id;
-                                return (
-                                    <Pressable key={k.id} onPress={() => setDetailId(k.id)}
-                                        style={[styles.kotak, aktif && styles.kotakAktif]}>
-                                        <View style={styles.barisAtas}>
-                                            <Text style={styles.produk}>{k.produk}</Text>
-                                            <Ionicons name={aktif ? 'radio-button-on' : 'radio-button-off'} size={20}
-                                                color={aktif ? colors.primary : colors.textMuted} />
-                                        </View>
-                                        <Row label="Dokumen" value={data.no_pol} />
-                                        <Row label="Kuantitas" value={`${ringkas(k.jumlah)} L`} />
-                                    </Pressable>
-                                );
-                            })
-                        )}
-                    </Card>
-
-                    <Card>
-                        <Text style={typography.heading}>2. Nomor dokumen</Text>
-                        <Field label="No. Faktur *" value={noFaktur} onChangeText={setNoFaktur} maxLength={16}
-                            autoCapitalize="characters" editable={!proses} error={error?.fieldError?.('no_faktur')} />
-                        <Field label="No. LO *" value={noLo} onChangeText={setNoLo} maxLength={16}
-                            autoCapitalize="characters" editable={!proses} error={error?.fieldError?.('no_lo')} />
-                    </Card>
-
-                    <Card>
-                        <Text style={typography.heading}>3. Foto dokumen</Text>
-                        {foto ? (
-                            <View style={styles.previewBaris}>
-                                <Image source={{ uri: foto.uri }} style={styles.preview} />
-                                <View style={styles.previewAksi}>
-                                    <Notice tone="success">Foto siap diunggah.</Notice>
-                                    <Button label="Ambil ulang" variant="ghost" onPress={() => ambilFoto(true)} />
-                                </View>
-                            </View>
-                        ) : (
-                            <View style={styles.tombolBaris}>
-                                <Button label="Kamera" icon="📷" style={styles.tombol} onPress={() => ambilFoto(true)} />
-                                <Button label="Galeri" icon="🖼️" variant="outline" style={styles.tombol}
-                                    onPress={() => ambilFoto(false)} />
-                            </View>
-                        )}
-                    </Card>
-
-                    <Button
-                        label="Unggah LO"
-                        onPress={kirim}
-                        loading={proses}
-                        disabled={!detailId || !noFaktur.trim() || !noLo.trim() || !foto}
+            <BagianForm nomor={1} judul="Pilih produk" ikon="water" warna="oranye">
+                {kandidat.length === 0 ? (
+                    <EmptyState
+                        judul="Semua produk sudah punya LO"
+                        pesan="Tidak ada baris yang menunggu dokumen LO pada pengiriman ini."
                     />
-                </Halaman>
+                ) : (
+                    <Petak dalamKartu>{kandidat.map((k) => (
+                        <PilihKartu key={k.id} jenis="radio" warna="oranye" label={k.produk} aktif={detailId === k.id} mati={proses}
+                            onPress={() => setDetailId(k.id)}>
+                            <Text style={typography.heading}>{k.produk}</Text>
+                            <Text style={typography.muted}>{ringkas(k.jumlah)} L</Text>
+                        </PilihKartu>
+                    ))}</Petak>
+                )}
+            </BagianForm>
+
+            <BagianForm nomor={2} judul="Nomor dokumen" ikon="barcode" warna="biru">
+                <Petak dalamKartu>
+                    <Field label="No. Faktur *" value={noFaktur} onChangeText={setNoFaktur} maxLength={16}
+                        autoCapitalize="characters" editable={!proses} error={error?.fieldError?.('no_faktur')} />
+                    <Field label="No. LO *" ikon="document" warna="teal" value={noLo} onChangeText={setNoLo} maxLength={16}
+                        autoCapitalize="characters" editable={!proses} error={error?.fieldError?.('no_lo')} />
+                </Petak>
+            </BagianForm>
+
+            <BagianForm nomor={3} judul="Foto dokumen" ikon="camera" warna="ungu">
+                {foto ? (
+                    <BingkaiFoto key={foto.uri} uri={foto.uri}>
+                        <Notice tone="success">Foto siap diunggah.</Notice>
+                        <Button label="Ambil ulang" ikon="camera-reverse" variant="outline" warna="ungu" disabled={proses} onPress={() => ambilFoto(true)} />
+                    </BingkaiFoto>
+                ) : <TombolFoto onKamera={() => ambilFoto(true)} onGaleri={() => ambilFoto(false)} disabled={proses} />}
+            </BagianForm>
+
+            <KakiForm
+                error={error && (error.fieldError?.('gambar') || error.fieldError?.('no_lo') || error.message)}
+                label="Unggah LO" ikon="cloud-upload" warna="oranye"
+                onPress={kirim}
+                loading={proses}
+                siap={!!(detailId && noFaktur.trim() && noLo.trim() && foto)}
+            />
+        </Halaman>
     );
 }
-
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    flex: { flex: 1 },
-    isi: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
-    barisAtas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-    kotak: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.md, gap: 2, backgroundColor: colors.background },
-    kotakAktif: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-    produk: { fontSize: 15, fontWeight: '700', color: colors.text },
-    tombolBaris: { flexDirection: 'row', gap: spacing.md },
-    tombol: { flex: 1 },
-    previewBaris: { flexDirection: 'row', gap: spacing.md },
-    preview: { width: 96, height: 128, borderRadius: radius.md, backgroundColor: colors.border },
-    previewAksi: { flex: 1, gap: spacing.sm, justifyContent: 'center' },
-}));

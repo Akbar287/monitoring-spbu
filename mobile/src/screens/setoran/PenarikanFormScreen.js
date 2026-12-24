@@ -3,6 +3,7 @@ import { Alert, Image, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Badge, Button, Card, Field, Halaman, Loading, Notice, SectionTitle } from '../../components/ui';
+import { BagianForm, KakiForm, TombolFoto } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
@@ -114,43 +115,42 @@ export default function PenarikanFormScreen({ route, navigation }) {
     const siap = Object.values(form).every((v) => String(v).trim() !== '');
 
     return (
-        <Halaman judul={ubah ? 'Ubah Setoran Bank' : 'Setor ke Bank'} warna="hijau" keyboard>
-            {!!error && (
-                <Notice tone="danger">
-                    {error.fieldError?.('total_uang') || error.fieldError?.('no_referensi') || error.message}
-                </Notice>
-            )}
+        <Halaman judul={ubah ? 'Ubah Setoran Bank' : 'Setor ke Bank'} warna="hijau" keyboard
+            form={{ ikon: ['cash', 'card', 'checkmark-circle'], pesan: 'Catat uang yang disetor ke bank sesuai bukti setor.' }}>
             {!!pesan && <Notice tone={pesan.tone}>{pesan.teks}</Notice>}
             {terkunci && <Notice tone="warning">Setoran sudah dikonfirmasi — cabut konfirmasi dulu untuk mengubah.</Notice>}
 
-            <Card>
+            <BagianForm nomor={1} judul="Setoran" ikon="cash" warna="hijau">
                 <Petak dalamKartu>
                     <DateField label="Tanggal setor *" value={form.tanggal} onChange={(v) => set('tanggal', v)} disabled={proses || terkunci} />
                     <SelectField label="Petugas penyetor *" value={form.member_id} onChange={(v) => set('member_id', v)}
                         options={petugas} disabled={proses || terkunci} />
+                    <AngkaField label="Total uang *" value={String(form.total_uang)} onChangeText={(v) => set('total_uang', v)}
+                        editable={!proses && !terkunci} />
+                </Petak>
+            </BagianForm>
+
+            <BagianForm nomor={2} judul="Bank tujuan" ikon="card" warna="biru">
+                <Petak dalamKartu>
                     <Field label="Nama bank *" value={form.nama_bank} onChangeText={(v) => set('nama_bank', v)}
                         maxLength={16} editable={!proses && !terkunci} placeholder="mis. BRI" />
                     <Field label="No. referensi *" value={form.no_referensi} onChangeText={(v) => set('no_referensi', v)}
                         maxLength={16} editable={!proses && !terkunci} />
                     <SelectField label="Metode transfer *" value={form.metode_transfer}
                         onChange={(v) => set('metode_transfer', v)} options={METODE} disabled={proses || terkunci} />
-                    <AngkaField label="Total uang *" value={String(form.total_uang)} onChangeText={(v) => set('total_uang', v)}
-                        editable={!proses && !terkunci} />
                 </Petak>
-                            </Card>
+            </BagianForm>
 
             {!terkunci && (
-                <Button label={ubah ? 'Simpan Perubahan' : 'Simpan Setoran'} variant="success"
-                    disabled={!siap} loading={proses} onPress={simpan} />
+                <KakiForm error={error && (error.fieldError?.('total_uang') || error.fieldError?.('no_referensi') || error.message)}
+                    label={ubah ? 'Simpan Perubahan' : 'Simpan Setoran'} warna="hijau" siap={siap} loading={proses} onPress={simpan} />
             )}
+            {terkunci && !!error && <Notice tone="danger">{error.message}</Notice>}
 
             {ubah && !!data && (
                 <>
                     <SectionTitle>Bukti setor ({data.lampiran.length})</SectionTitle>
-                    <View style={styles.tombolBaris}>
-                        <Button label="Kamera" icon="📷" style={styles.tombol} onPress={() => unggah(true)} disabled={proses} />
-                        <Button label="Galeri" icon="🖼️" variant="outline" style={styles.tombol} onPress={() => unggah(false)} disabled={proses} />
-                    </View>
+                    <TombolFoto onKamera={() => unggah(true)} onGaleri={() => unggah(false)} disabled={proses} />
 
                     {data.lampiran.map((l) => (
                         <Card key={l.id}>
@@ -185,6 +185,7 @@ export default function PenarikanFormScreen({ route, navigation }) {
                             Konfirmasi memposting jurnal Bank (debit) / Kas Operator (kredit).
                         </Text>
                         {data.boleh_konfirmasi && <Button
+                            ikon={data.is_accepted ? 'arrow-undo' : 'checkmark-done'}
                             label={data.is_accepted ? 'Cabut Konfirmasi' : 'Konfirmasi Setoran'}
                             variant={data.is_accepted ? 'ghost' : 'success'}
                             disabled={proses}
@@ -196,7 +197,7 @@ export default function PenarikanFormScreen({ route, navigation }) {
                     </Card>
 
                     {!data.is_accepted && (
-                        <Button label="Hapus Setoran Bank" variant="danger" disabled={proses}
+                        <Button label="Hapus Setoran Bank" ikon="trash" variant="danger" disabled={proses}
                             onPress={() => Alert.alert('Hapus setoran bank?', 'Lampirannya ikut terhapus.', [
                                 { text: 'Batal', style: 'cancel' },
                                 { text: 'Hapus', style: 'destructive', onPress: async () => {
@@ -212,8 +213,6 @@ export default function PenarikanFormScreen({ route, navigation }) {
 }
 
 const gaya = buatGaya(({ colors }) => ({
-    tombolBaris: { flexDirection: 'row', gap: spacing.md },
-    tombol: { flex: 1 },
     baris: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, justifyContent: 'space-between' },
     isi: { flex: 1, gap: 2 },
     thumb: { width: 56, height: 56, borderRadius: radius.md, backgroundColor: colors.border },

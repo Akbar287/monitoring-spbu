@@ -1,9 +1,9 @@
 import { useAuth } from '../../auth/AuthContext';
 import { boleh } from '../../auth/izin';
-import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Button, Card, Halaman, Loading, Notice, Row, SectionTitle } from '../../components/ui';
+import { useEffect, useState } from 'react';
+import { Text } from 'react-native';
+import { Button, Card, Halaman, Loading, Notice, Row } from '../../components/ui';
+import { BagianForm, KakiForm } from '../../components/Form';
 import AngkaField from '../../components/AngkaField';
 import SelectField from '../../components/SelectField';
 import DateField from '../../components/DateField';
@@ -20,7 +20,7 @@ const barisKosong = () => ({ dombak_id: '', tinggi_sebelum: '', tinggi_sesudah: 
 
 /** Bongkar satu LO ke satu atau beberapa dombak. */
 export default function PenerimaanFormScreen({ route, navigation }) {
-    const { colors, typography, styles } = useTema(gaya);
+    const { styles } = useTema(gaya);
     const { loId, judul } = route.params;
     const { user } = useAuth();
     const dapatIsi = boleh(user, 'persediaan/penerimaan', true) && boleh(user, 'opsi') && boleh(user, 'persediaan/dombak');
@@ -90,37 +90,24 @@ export default function PenerimaanFormScreen({ route, navigation }) {
     const lengkap = jamKerjaId && alokasi.every((b) => b.dombak_id && b.tinggi_sebelum && b.tinggi_sesudah && b.jumlah !== '');
 
     return (
-        <Halaman judul={judul || 'Penerimaan BBM'} warna="hijau" keyboard>
-            {!!error && <Notice tone="danger">{error.message}</Notice>}
+        <Halaman judul={judul || 'Penerimaan BBM'} warna="hijau" keyboard
+            form={{ gambar: 'mobil', pesan: 'Bongkar muatan ke dombak, volume terukur dihitung otomatis.' }}>
+            <Card gradien="teal">
+                <Text style={styles.labelTerang}>{rapikanTeks(lo.judul)}</Text>
+                <Text style={styles.angka}>{liter(lo.jumlah)}</Text>
+                <Row terang label="Produk" value={lo.produk} />
+                <Row terang label="No. Faktur" value={lo.no_faktur} />
+                <Row terang label="No. Polisi" value={lo.pengiriman?.no_pol} />
+            </Card>
 
-            {!!lo && (
-                <Card gradien="hijau">
-                    <Text style={styles.labelTerang}>{rapikanTeks(lo.judul)}</Text>
-                    <Text style={styles.angka}>{liter(lo.jumlah)}</Text>
-                    <Row terang label="Produk" value={lo.produk} />
-                    <Row terang label="No. Faktur" value={lo.no_faktur} />
-                    <Row terang label="No. Polisi" value={lo.pengiriman?.no_pol} />
-                </Card>
-            )}
-
-            <Card>
+            <BagianForm nomor={1} judul="Waktu bongkar" ikon="calendar" warna="biru">
                 <Petak dalamKartu>
                     <DateField label="Tanggal bongkar *" value={tanggal} onChange={setTanggal} disabled={proses} />
                     <TimeField label="Jam bongkar *" value={waktu} onChange={setWaktu} disabled={proses} />
-                    <SelectField label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
+                    <SelectField cepat label="Jam Kerja *" value={jamKerjaId} onChange={setJamKerjaId}
                         options={ambilOpsi('jam_kerja')} disabled={proses} />
                 </Petak>
-            </Card>
-
-            <SectionTitle
-                aksi={
-                    <Pressable onPress={() => setAlokasi((l) => [...l, barisKosong()])} hitSlop={10}>
-                        <Text style={styles.tautan}>+ Tambah dombak</Text>
-                    </Pressable>
-                }
-            >
-                Alokasi ke dombak
-            </SectionTitle>
+            </BagianForm>
 
             {alokasi.map((b, i) => {
                 const dombak = dombakList.find((d) => d.value === b.dombak_id);
@@ -132,16 +119,12 @@ export default function PenerimaanFormScreen({ route, navigation }) {
                     ? (Number(terukur) - Number(b.jumlah)).toFixed(6) : null;
 
                 return (
-                    <Card key={i} tone="hijau">
-                        <View style={styles.baris}>
-                            <Text style={typography.heading}>Dombak {i + 1}</Text>
-                            {alokasi.length > 1 && (
-                                <Pressable onPress={() => setAlokasi((l) => l.filter((_, x) => x !== i))} hitSlop={10}>
-                                    <Ionicons name="close-circle" size={20} color={colors.danger} />
-                                </Pressable>
-                            )}
-                        </View>
-
+                    <BagianForm key={i} nomor={i + 2} judul={'Dombak ' + (i + 1)} pesan="Pilih tangki, lalu tinggi sebelum dan sesudah."
+                        ikon="server" warna={['teal', 'ungu', 'oranye', 'pink'][i % 4]}
+                        aksi={alokasi.length > 1 && (
+                            <Button label="Hapus" ikon="trash" variant="danger" disabled={proses}
+                                onPress={() => setAlokasi((l) => l.filter((_, x) => x !== i))} />
+                        )}>
                         <SelectField label="Dombak *" value={b.dombak_id}
                             onChange={(v) => pilihDombak(i, v)} options={dombakList} disabled={proses} />
                         {!!dombak && <Row label="Saldo tercatat" value={liter(dombak.stok)} />}
@@ -169,22 +152,19 @@ export default function PenerimaanFormScreen({ route, navigation }) {
                                 )}
                             </>
                         )}
-                    </Card>
+                    </BagianForm>
                 );
             })}
+            <Button label="Tambah dombak" ikon="add-circle" variant="outline" warna="teal" disabled={proses}
+                onPress={() => setAlokasi((l) => [...l, barisKosong()])} />
 
-            <Button label="Simpan Penerimaan" variant="success" disabled={!lengkap} loading={proses} onPress={kirim} />
-            <Text style={[typography.caption, styles.catatan]}>
-                Saldo dombak berubah setelah penerimaan dikonfirmasi di tab Verifikasi.
-            </Text>
+            <KakiForm error={error?.message} label="Simpan Penerimaan" warna="hijau" siap={!!lengkap} loading={proses} onPress={kirim}
+                catatan="Saldo dombak berubah setelah penerimaan dikonfirmasi di tab Verifikasi." />
         </Halaman>
     );
 }
 
-const gaya = buatGaya(({ colors }) => ({
+const gaya = buatGaya(() => ({
     labelTerang: { fontSize: 13, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
     angka: { fontSize: 24, fontWeight: '800', color: '#fff' },
-    baris: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    tautan: { color: colors.primary, fontWeight: '700', fontSize: 13 },
-    catatan: { textAlign: 'center' },
 }));

@@ -1,6 +1,8 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
-import AngkaInput from '../../Components/AngkaInput';
+import Isian from '../../Components/Isian';
+import LembarForm, { Bagian } from '../../Components/LembarForm';
+import PageHeading from '../../Components/PageHeading';
 import { rapikanTeks } from '../../lib/angka.mjs';
 import AppLayout from '../../Layouts/AppLayout';
 
@@ -10,7 +12,6 @@ import AppLayout from '../../Layouts/AppLayout';
 // sebelumnya), Selisih = aktual - dibeli. Payload store identik dgn form lama
 // (array sejajar per dombak + tanggal/jam kerja/jam penerimaan).
 export default function Process({ title, breadcrumbs = [], backUrl, action, info = [], dombakRows = [], jamKerjaOptions = [], volumeDibeli, api }) {
-    const { urls } = usePage().props;
 
     const now = new Date();
     const pad = (n) => (n < 10 ? '0' + n : n);
@@ -66,148 +67,37 @@ export default function Process({ title, breadcrumbs = [], backUrl, action, info
         post(action, { preserveScroll: true });
     };
 
-    const row = (label, control, error) => (
-        <div className="form-group row align-items-center">
-            <label className="col-md-4 col-form-label text-md-right">{label}</label>
-            <div className="col-md-7">
-                {control}
-                {error && <div className="invalid-feedback d-block">{error}</div>}
-            </div>
-        </div>
-    );
-    const ro = (label, value) => row(label, <AngkaInput readOnly className="form-control" value={value ?? ''} />);
-
     return (
         <AppLayout title={title}>
-            <div className="section-header">
-                <h1>{title}</h1>
-                <div className="section-header-breadcrumb">
-                    <div className="breadcrumb-item">
-                        <a href={urls.home}>Dashboard</a>
-                    </div>
-                    {breadcrumbs.map((b) => (
-                        <div key={b.label} className="breadcrumb-item">
-                            {b.url ? <a href={b.url}>{b.label}</a> : b.label}
-                        </div>
-                    ))}
-                    <div className="breadcrumb-item">{title}</div>
-                </div>
-            </div>
+            <PageHeading title={title} breadcrumbs={breadcrumbs} />
+            <LembarForm judul={title} errors={errors} processing={processing} onSubmit={submit} backUrl={backUrl} simpan="Simpan Penerimaan">
+                <Bagian judul="Informasi LO dan rencana" ikon="truck" urut={1} warna="biru">
+                    <dl className="f3-info">
+                        {info.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{rapikanTeks(f.value) ?? '-'}</dd></div>)}
+                    </dl>
+                </Bagian>
 
-            <div className="section-body">
-                <div className="row justify-content-center">
-                    <div className="col-12 col-lg-9">
-                        <div className="card">
-                            <div className="card-header">
-                                <h4>{title}</h4>
-                            </div>
-                            <div className="card-body">
-                                <form onSubmit={submit}>
-                                    <h6 className="text-primary border-bottom pb-2">Informasi LO & Rencana</h6>
-                                    {info.map((f) => (
-                                        <div key={f.label} className="row py-1" style={{ fontSize: 14 }}>
-                                            <div className="col-md-4 text-md-right text-muted">{f.label}</div>
-                                            <div className="col-md-7" style={{ fontWeight: 600 }}>
-                                                {rapikanTeks(f.value) ?? '-'}
-                                            </div>
-                                        </div>
-                                    ))}
+                {rows.map((r, i) => (
+                    <Bagian key={r.id} judul={`Dombak: ${r.nama}`} ikon="database" urut={i + 2}>
+                        {[['tinggiSebelum', 'Tinggi Dombak Sebelumnya (cm)'], ['tinggiSetelah', 'Tinggi Dombak Setelahnya (cm)']].map(([k, label]) => (
+                            <Isian key={k} id={`${k}-${i}`} label={label} tipe="angka" presisi desimal={1} min={r.min} max={r.max}
+                                value={r[k]} onChange={(v) => setRow(i, k, v)} onBlur={() => onTinggiBlur(i, k)} />
+                        ))}
+                        <Isian id={`alokasi-${i}`} label="Alokasi Dombak (liter)" tipe="angka" lebar={2} value={r.alokasi} onChange={(v) => setRow(i, 'alokasi', v)} />
+                        <Isian label="Volume Sebelumnya (liter)" tipe="angka" lebar={2} value={r.volSebelum} readOnly />
+                        <Isian label="Volume Penerimaan (liter)" tipe="angka" lebar={2} value={r.volPenerimaan} readOnly />
+                    </Bagian>
+                ))}
 
-                                    {rows.map((r, i) => (
-                                        <div key={r.id}>
-                                            <h6 className="text-primary border-bottom pb-2 mt-4">Dombak: {r.nama}</h6>
-                                            {row(
-                                                'Tinggi Dombak (cm) Sebelumnya',
-                                                <AngkaInput
-                                                    presisi
-                                                    desimal={1}
-                                                    min={r.min}
-                                                    max={r.max}
-                                                    className="form-control"
-                                                    value={r.tinggiSebelum}
-                                                    onChange={(v) => setRow(i, 'tinggiSebelum', v)}
-                                                    onBlur={() => onTinggiBlur(i, 'tinggiSebelum')}
-                                                />
-                                            )}
-                                            {row(
-                                                'Tinggi Dombak (cm) Setelahnya',
-                                                <AngkaInput
-                                                    presisi
-                                                    desimal={1}
-                                                    min={r.min}
-                                                    max={r.max}
-                                                    className="form-control"
-                                                    value={r.tinggiSetelah}
-                                                    onChange={(v) => setRow(i, 'tinggiSetelah', v)}
-                                                    onBlur={() => onTinggiBlur(i, 'tinggiSetelah')}
-                                                />
-                                            )}
-                                            {row(
-                                                'Alokasi Dombak (liter)',
-                                                <AngkaInput
-                                                    className="form-control"
-                                                    value={r.alokasi}
-                                                    onChange={(v) => setRow(i, 'alokasi', v)}
-                                                />
-                                            )}
-                                            {ro('Volume (liter) Sebelumnya', r.volSebelum)}
-                                            {ro('Volume (liter) (Penerimaan)', r.volPenerimaan)}
-                                        </div>
-                                    ))}
-
-                                    <h6 className="text-primary border-bottom pb-2 mt-4">Penerimaan</h6>
-                                    {row(
-                                        'Tanggal',
-                                        <input type="date" className={`form-control ${errors.tanggal ? 'is-invalid' : ''}`} value={data.tanggal} onChange={(e) => setData('tanggal', e.target.value)} />,
-                                        errors.tanggal
-                                    )}
-                                    {row(
-                                        'Jam Kerja',
-                                        <select className={`custom-select ${errors.jam_kerja_id ? 'is-invalid' : ''}`} value={data.jam_kerja_id} onChange={(e) => setData('jam_kerja_id', e.target.value)}>
-                                            <option value="">— Silakan Pilih —</option>
-                                            {jamKerjaOptions.map((o) => (
-                                                <option key={String(o.value)} value={String(o.value)}>
-                                                    {o.label}
-                                                </option>
-                                            ))}
-                                        </select>,
-                                        errors.jam_kerja_id
-                                    )}
-                                    {row(
-                                        'Jam Penerimaan',
-                                        <input type="time" className={`form-control ${errors.jam_penerimaan ? 'is-invalid' : ''}`} value={data.jam_penerimaan} onChange={(e) => setData('jam_penerimaan', e.target.value)} />,
-                                        errors.jam_penerimaan
-                                    )}
-                                    {ro('Volume (liter) Dibeli', volumeDibeli)}
-                                    {ro('Volume (liter) Aktual', totalAktual.toFixed(6))}
-                                    {ro('Volume (liter) (Loss/Profit)', selisih.toFixed(6))}
-
-                                    <div className="form-group row">
-                                        <div className="col-md-7 offset-md-4 d-flex" style={{ gap: 10 }}>
-                                            <button type="submit" className="btn btn-primary" disabled={processing}>
-                                                {processing ? (
-                                                    <>
-                                                        <i className="fas fa-circle-notch fa-spin mr-1"></i> Menyimpan...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <i className="fas fa-save mr-1"></i> Simpan Penerimaan
-                                                    </>
-                                                )}
-                                            </button>
-                                            {backUrl && (
-                                                <a href={backUrl} className="btn btn-light">
-                                                    Batal
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                <Bagian judul="Penerimaan" ikon="clipboard-check" urut={rows.length + 2} warna="hijau">
+                    <Isian name="tanggal" label="Tanggal" tipe="date" value={data.tanggal} onChange={(v) => setData('tanggal', v)} />
+                    <Isian name="jam_penerimaan" label="Jam Penerimaan" tipe="time" value={data.jam_penerimaan} onChange={(v) => setData('jam_penerimaan', v)} />
+                    <Isian name="jam_kerja_id" label="Jam Kerja" tipe="select" lebar={6} value={data.jam_kerja_id} opsi={jamKerjaOptions} onChange={(v) => setData('jam_kerja_id', v)} />
+                    <Isian label="Volume Dibeli (liter)" tipe="angka" lebar={2} value={volumeDibeli} readOnly />
+                    <Isian label="Volume Aktual (liter)" tipe="angka" lebar={2} value={totalAktual.toFixed(6)} readOnly />
+                    <Isian label="Loss/Profit (liter)" tipe="angka" lebar={2} value={selisih.toFixed(6)} readOnly />
+                </Bagian>
+            </LembarForm>
         </AppLayout>
     );
 }

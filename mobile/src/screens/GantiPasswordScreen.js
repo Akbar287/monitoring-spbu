@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
-import { Halaman, Button, Card, Field, Notice } from '../components/ui';
+import { Halaman, Field, Notice } from '../components/ui';
+import { BagianForm, KakiForm } from '../components/Form';
 import { Profil } from '../api/endpoints';
 import { setToken } from '../api/client';
-import { spacing, buatGaya } from '../theme';
 
 export default function GantiPasswordScreen({ navigation }) {
     const [form, setForm] = useState({ lama: '', baru: '', konfirmasi: '' });
@@ -40,51 +39,21 @@ export default function GantiPasswordScreen({ navigation }) {
     };
 
     return (
-        <Halaman judul={'Ganti Password'} warna="biru" keyboard>
-                {!!error && (
-                    <Notice tone="danger">
-                        {error.fieldError?.('password') || error.fieldError?.('password_lama') || error.message}
-                    </Notice>
-                )}
+        <Halaman judul="Ganti Password" warna="biru" keyboard
+            form={{ ikon: ['lock-closed', 'key', 'shield-checkmark'], pesan: 'Jaga akun Anda dengan password baru yang kuat.' }}>
+            <BagianForm nomor={1} judul="Password sekarang" ikon="key" warna="oranye">
+                <Field label="Password lama *" value={form.lama} onChangeText={ubah('lama')} secureTextEntry autoCapitalize="none"
+                    editable={!proses} error={error?.fieldError?.('password_lama')} />
+            </BagianForm>
+            <BagianForm nomor={2} judul="Password baru" ikon="lock-closed" warna="biru">
+                <Field label="Password baru *" value={form.baru} onChangeText={ubah('baru')} secureTextEntry autoCapitalize="none"
+                    hint="Minimal 8 karakter." editable={!proses} error={error?.fieldError?.('password')} />
+                <Field label="Ulangi password baru *" value={form.konfirmasi} onChangeText={ubah('konfirmasi')} secureTextEntry
+                    autoCapitalize="none" editable={!proses} />
+            </BagianForm>
 
-                <Card>
-                    <Field
-                        label="Password lama"
-                        value={form.lama}
-                        onChangeText={ubah('lama')}
-                        secureTextEntry
-                        autoCapitalize="none"
-                        editable={!proses}
-                    />
-                    <Field
-                        label="Password baru"
-                        value={form.baru}
-                        onChangeText={ubah('baru')}
-                        secureTextEntry
-                        autoCapitalize="none"
-                        hint="Minimal 8 karakter."
-                        editable={!proses}
-                    />
-                    <Field
-                        label="Ulangi password baru"
-                        value={form.konfirmasi}
-                        onChangeText={ubah('konfirmasi')}
-                        secureTextEntry
-                        autoCapitalize="none"
-                        editable={!proses}
-                    />
-                </Card>
-
-                <Notice tone="warning">
-                    Setelah password diubah, sesi di perangkat lain akan dikeluarkan.
-                </Notice>
-
-                <Button label="Simpan password" onPress={kirim} loading={proses} />
-            </Halaman>
+            <Notice tone="warning">Setelah password diubah, sesi di perangkat lain akan dikeluarkan.</Notice>
+            <KakiForm error={error?.message} label="Simpan password" ikon="shield-checkmark" warna="biru" loading={proses} onPress={kirim} />
+        </Halaman>
     );
 }
-
-const gaya = buatGaya(({ colors }) => ({
-    screen: { flex: 1, backgroundColor: colors.background },
-    isi: { padding: spacing.lg, gap: spacing.md },
-}));
